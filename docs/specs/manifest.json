@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-11-24T15:06:02Z",
+    "generatedAt": "2026-12-03T07:48:05Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -3366,6 +3366,14 @@
                         {
                             "file": "tests/Feature/Networks/SiteNetworkTest.php",
                             "test": "testLoadingTheMainSiteRecordsRestartersAsTheUsersNetwork"
+                        },
+                        {
+                            "file": "tests/Feature/Usage/UsageLoggingTest.php",
+                            "test": "testApiRequestsCarryTheSessionAndUserWithTheSessionHeader"
+                        },
+                        {
+                            "file": "tests/Feature/Usage/UsageLoggingTest.php",
+                            "test": "testTheSessionEndpointSaysWhenLoggingIsOff"
                         }
                     ]
                 },

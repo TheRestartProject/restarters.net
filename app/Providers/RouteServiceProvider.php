@@ -80,6 +80,12 @@ class RouteServiceProvider extends ServiceProvider
             ];
         });
 
+        // Batches of browser events for usage logging (UsageController), per real client as above.
+        RateLimiter::for('usage', function (Request $request) {
+            return Limit::perMinute((int) config('restarters.usage_logging.batches_per_minute'))
+                ->by('usage:'.($request->header('Fly-Client-IP') ?: $request->ip()));
+        });
+
         $this->routes(function () {
             $this->mapApiRoutes();
             $this->mapWebRoutes();

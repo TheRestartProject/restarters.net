@@ -7,6 +7,19 @@ return [
         // Disabled on preview/staging apps, which share the production image bucket.
         'image_upload' => env('FEATURE__IMAGE_UPLOAD', true),
         'wordpress_integration' => env('FEATURE__WORDPRESS_INTEGRATION', true) && !empty(env('WP_XMLRPC_ENDPOINT')),
+        // Usage logging (see docs/usage-instrumentation-design.md): API requests and, for visitors who said yes
+        // to analytics, their page views, clicks and form submits, written as JSON lines for Grafana Alloy to
+        // ship to Loki. Off unless switched on, because nothing collects the files until restarters-loki exists.
+        // GET /api/v2/session tells the client, so this one switch turns both sides on.
+        'usage_logging' => (bool) env('FEATURE__USAGE_LOGGING', false),
+    ],
+
+    'usage_logging' => [
+        // Where the JSON-lines files go, one per source per day. On Fly, storage/logs is a link to
+        // /var/log/laravel on the persistent volume, so this survives deploys until Alloy has shipped it.
+        'path' => env('USAGE_LOG_PATH', storage_path('logs/usage')),
+        // Batches of browser events accepted per minute from one visitor's address.
+        'batches_per_minute' => (int) env('USAGE_LOG_BATCHES_PER_MINUTE', 60),
     ],
 
     'wiki' => [

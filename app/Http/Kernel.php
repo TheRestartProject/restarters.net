@@ -32,6 +32,8 @@ class Kernel extends HttpKernel
      */
     protected $middlewareGroups = [
         'web' => [
+            // First, so its timing covers the rest of the stack.
+            \App\Http\Middleware\RecordApiUsage::class,
             \App\Http\Middleware\EncryptCookies::class,
             \Illuminate\Session\Middleware\StartSession::class,
             \App\Http\Middleware\CheckForRepairNetwork::class,
@@ -48,6 +50,8 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\VerifyTranslationAccess::class,
         ],
         'api' => [
+            // First, so its timing covers the rest of the stack.
+            \App\Http\Middleware\RecordApiUsage::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
