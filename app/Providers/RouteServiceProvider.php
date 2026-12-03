@@ -80,10 +80,17 @@ class RouteServiceProvider extends ServiceProvider
             ];
         });
 
-        // Batches of browser events for usage logging (UsageController), per real client as above.
+        // Batches of browser events for usage logging (UsageController). Per browser session, so the
+        // volunteers at a venue, sharing its wifi, don't share one limit; and ten times that per real client
+        // (Fly-Client-IP, as above), so making up new session ids doesn't lift it.
         RateLimiter::for('usage', function (Request $request) {
-            return Limit::perMinute((int) config('restarters.usage_logging.batches_per_minute'))
-                ->by('usage:'.($request->header('Fly-Client-IP') ?: $request->ip()));
+            $perMinute = (int) config('restarters.usage_logging.batches_per_minute');
+            $client = $request->header('Fly-Client-IP') ?: $request->ip();
+
+            return [
+                Limit::perMinute($perMinute)->by('usage:'.(\App\Services\UsageLog::sessionId($request) ?? $client)),
+                Limit::perMinute($perMinute * 10)->by('usage-client:'.$client),
+            ];
         });
 
         $this->routes(function () {

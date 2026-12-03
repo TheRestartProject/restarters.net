@@ -241,7 +241,25 @@ class UsageLoggingTest extends TestCase
         $this->postEvents($events, $headers)->assertNoContent();
         $this->postEvents($events, $headers)->assertStatus(429);
 
-        $this->assertCount(2, $this->lines('client'));
+        // Another browser on the same address, say at a venue's wifi, has its own allowance.
+        $this->postEvents($events, ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        $this->assertCount(3, $this->lines('client'));
+    }
+
+    public function testMakingUpSessionIdsDoesNotLiftTheLimitForAnAddress(): void
+    {
+        $this->withExceptionHandling();
+        config(['restarters.usage_logging.batches_per_minute' => 1]);
+        $events = [['type' => 'page_view', 'page' => '/']];
+
+        // Ten times the per-session limit from one address, then no more.
+        for ($i = 0; $i < 10; $i++) {
+            $this->postEvents($events, ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+        }
+
+        $this->postEvents($events, ['X-Session-ID' => (string) Str::uuid()])->assertStatus(429);
+        $this->assertCount(10, $this->lines('client'));
     }
 
     public function testApiRequestsAreLoggedByRouteWithoutIdsTokensOrAddresses(): void

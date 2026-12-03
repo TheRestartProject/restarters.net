@@ -205,10 +205,14 @@ function isButtonLike(el) {
   )
 }
 
-// Button text or an ARIA label. Links and fields get only their ARIA label
-// or title: a link's text can be a group or person's name, and a field's
-// text is what was typed.
+// Button text or an ARIA label, only for elements without a data-testid,
+// which already says what they are; that keeps out labels built from data,
+// like the user menu showing the person's name. Links and fields get only
+// their ARIA label or title: a link's text can be a group or person's name,
+// and a field's text is what was typed.
 function labelOf(el) {
+  if (el.getAttribute('data-testid')) return null
+
   const explicit = el.getAttribute('aria-label') || el.getAttribute('title')
 
   if (explicit) return explicit.trim().slice(0, 64)

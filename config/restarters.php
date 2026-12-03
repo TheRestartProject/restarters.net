@@ -18,7 +18,8 @@ return [
         // Where the JSON-lines files go, one per source per day. On Fly, storage/logs is a link to
         // /var/log/laravel on the persistent volume, so this survives deploys until Alloy has shipped it.
         'path' => env('USAGE_LOG_PATH', storage_path('logs/usage')),
-        // Batches of browser events accepted per minute from one visitor's address.
+        // Batches of browser events accepted per minute from one browser session (ten times that from one
+        // address).
         'batches_per_minute' => (int) env('USAGE_LOG_BATCHES_PER_MINUTE', 60),
     ],
 

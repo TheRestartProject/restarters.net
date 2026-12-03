@@ -133,18 +133,26 @@ describe('utils/usageLog - describing what was done', () => {
     expect(linkPath('mailto:jane@example.org')).toBeNull()
   })
 
-  it('describes a clicked button by its text, test id and tag', () => {
-    document.body.innerHTML = '<button data-testid="group-save" id="save"><span>Save   group</span></button>'
+  it('describes a clicked button by its test id and tag, without its text', () => {
+    // A test id already names the control; the text might be built from data,
+    // like the user menu showing the person's name.
+    document.body.innerHTML = '<button data-testid="nav-user-menu" id="menu"><span>Jane   Bloggs</span></button>'
 
     expect(describeTarget(document.querySelector('span'))).toEqual({
       tag: 'button',
-      testid: 'group-save',
-      id: 'save',
+      testid: 'nav-user-menu',
+      id: 'menu',
       role: null,
       component: null,
-      label: 'Save group',
+      label: null,
       href: null,
     })
+  })
+
+  it('labels a button that has no test id by its text', () => {
+    document.body.innerHTML = '<button class="btn"><span>Save   group</span></button>'
+
+    expect(describeTarget(document.querySelector('span'))).toMatchObject({ tag: 'button', testid: null, label: 'Save group' })
   })
 
   it("uses a link's ARIA label and path, never its text", () => {

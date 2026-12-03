@@ -38,7 +38,9 @@ Two streams, joined by one browser session id.
 after the response has gone: the route pattern (`/api/v2/groups/{id}`, never
 the URL, so no ids, query strings or `api_token`), the method the route
 answered and the method sent (Laravel applies `_method` overrides before any
-middleware), the status and the time taken. No IP address. This is
+middleware), the status and the time taken. No IP address. Only requests that
+match a route are logged; a request for an API path that doesn't exist is
+left to the nginx access log. This is
 route-level operational logging under legitimate interest. Only when the
 request carries the `X-Session-ID` header, which the client sends only for
 visitors who said yes to analytics, are the session id and user id added.
@@ -63,7 +65,8 @@ the tab is hidden or closed, with `fetch` keepalive) to
 for a signed-in visitor, their token. The server checks everything again:
 only known fields, each against a narrow pattern; email addresses and long
 numbers in labels replaced; numbers in link paths replaced; at most 50 events
-and 64KB a batch; 60 batches a minute per visitor address. It answers 204 and
+and 64KB a batch; 60 batches a minute per browser session and ten times that
+per address, so volunteers sharing a venue's wifi don't share one limit. It answers 204 and
 writes nothing without a valid session id or while logging is switched off.
 
 **Session id.** A random UUID in `sessionStorage`
@@ -85,7 +88,7 @@ Nuxt client                                  Laravel
                                      App\Services\UsageLog: JSON lines
                                      storage/logs/usage/{api,client}-YYYY-MM-DD.log
                                      (Fly: /var/log/laravel/usage on the volume;
-                                      files over 3 days old deleted hourly)
+                                      files over 7 days old deleted hourly)
                                                        │
                                      Grafana Alloy 1.4.2, under supervisord
                                      (docker/alloy-run.sh, docker/alloy-usage.alloy)
@@ -133,6 +136,11 @@ cookies, which nothing sets.
 
 Two tiers: route-level server logging for everyone; the session and user ids
 on it, and every browser event, only with a yes.
+
+The consent answer lives in the browser, so the browser is the gate: the
+server takes the `X-Session-ID` header as the sign of a yes and cannot check
+it further. Saying no takes effect at once in that tab and in other open tabs
+when they next load a page.
 
 ## Mining correctness (round-2 fitness findings, all binding)
 
@@ -219,7 +227,7 @@ Production mining output is not trusted until this gate passes.
   with ids, IP addresses, link or field text, mouse paths, scrolling, keys.
 - Numeric user ids only. Everything stays on our own Fly apps; nothing goes
   to a third party.
-- Erasure: the raw files on the app's volume are deleted after 3 days; Loki
+- Erasure: the raw files on the app's volume are deleted after 7 days; Loki
   deletes after 90 days. A person's lines can be found by `user_id` (or
   `session_id`) in Loki if asked; flowmine exports (phase 2+) are k≥5
   aggregates with no identifiers, and the LLM-facing brief contains nothing
