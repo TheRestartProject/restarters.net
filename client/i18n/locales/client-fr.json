@@ -20,7 +20,7 @@
       "persistent_html": "<strong>Cookies persistants.</strong> Ces cookies restent sur votre appareil pendant la durée précisée dans le cookie. Ils sont utilisés à chaque fois que vous visitez le site qui les a déposés.",
       "persistent_intro_html": "Les cookies peuvent aussi être <strong>persistants</strong> ou de <strong>session</strong>.",
       "reopen_settings": "paramètres de cookies",
-      "row_analytics_description": "Seulement si vous acceptez les statistiques : un numéro aléatoire conservé dans votre navigateur jusqu’à ce que vous le fermiez. Il relie les pages que vous visitez et ce sur quoi vous cliquez pendant une visite, pour que nous puissions voir comment le site est utilisé et l’améliorer. Ces données restent sur nos propres serveurs pendant 90 jours et ne sont pas partagées.",
+      "row_analytics_description": "Seulement si vous acceptez les statistiques : un numéro aléatoire conservé dans votre navigateur jusqu’à ce que vous le fermiez. Pendant une visite, il relie les pages que vous visitez, ce sur quoi vous cliquez et ce que vous saisissez dans les champs qui sont de toute façon publics (informations sur les groupes, les événements et les réparations), pour que nous puissions voir comment le site est utilisé et l’améliorer. Jamais les mots de passe, les adresses e-mail ni d’autres informations privées. Ces données restent sur nos propres serveurs pendant 90 jours et ne sont pas partagées.",
       "row_analytics_name": "restarters_usage_session",
       "row_domain": ".restarters.net",
       "row_mediawiki_description": "Utilisé par Mediawiki",
@@ -254,7 +254,7 @@
       "reveal_filters": "Afficher les filtres"
     },
     "cookies": {
-      "banner_text": "Nous utilisons des cookies pour faire fonctionner notre site web. Si vous êtes d’accord, nous enregistrons aussi les pages que vous visitez et ce sur quoi vous cliquez, sur nos propres serveurs, pour nous aider à améliorer le site. Nous n’enregistrons jamais ce que vous tapez.",
+      "banner_text": "Nous utilisons des cookies pour faire fonctionner notre site web. Si vous êtes d’accord, nous enregistrons aussi les pages que vous visitez, ce sur quoi vous cliquez et ce que vous saisissez dans les champs qui sont de toute façon publics (informations sur les groupes, les événements et les réparations), sur nos propres serveurs, pour nous aider à améliorer le site. Nous n’enregistrons jamais les mots de passe, les adresses e-mail ni d’autres informations privées.",
       "analytics_question": "Pouvons-nous enregistrer la façon dont vous utilisez le site ?",
       "analytics_yes": "Oui",
       "analytics_no": "Non",
@@ -268,7 +268,7 @@
       "performance_title": "Cookies de performance",
       "performance_desc": "Ces cookies servent à améliorer les performances et les fonctionnalités de nos sites, sans être essentiels à leur utilisation. Ils sont par exemple utilisés par notre hébergeur pour la répartition de charge.",
       "analytics_title": "Cookies analytiques",
-      "analytics_desc": "Si vous répondez oui, nous enregistrons les pages que vous visitez et ce sur quoi vous cliquez, reliés par un numéro aléatoire qui disparaît quand vous fermez votre navigateur. Ces données restent sur nos propres serveurs pendant 90 jours et nous aident à voir quelles parties du site fonctionnent bien. Nous n’enregistrons jamais ce que vous tapez.",
+      "analytics_desc": "Si vous répondez oui, nous enregistrons les pages que vous visitez, ce sur quoi vous cliquez et ce que vous saisissez dans les champs qui sont de toute façon publics, comme les informations sur les groupes, les événements et les réparations, reliés par un numéro aléatoire qui disparaît quand vous fermez votre navigateur. Nous n’enregistrons jamais les mots de passe, les adresses e-mail ni d’autres informations privées. Ces données restent sur nos propres serveurs pendant 90 jours et nous aident à voir quelles parties du site fonctionnent bien.",
       "marketing_title": "Cookies marketing",
       "marketing_desc": "Nous n'utilisons aucun cookie marketing."
     },
