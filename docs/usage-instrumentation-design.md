@@ -53,8 +53,10 @@ visitors who said yes to analytics, are the session id and user id added.
 - `click`, on interactive elements only (links, buttons, ARIA buttons/tabs/
   menu items, fields, labels): tag, id, `data-testid`, ARIA role, Vue component
   name, a label (button text or `aria-label`/`title`; a link's or field's own
-  text is never taken, as it can be a name or what was typed), and a link's
-  path or, off the site, `external:<host>`.
+  text is never taken, as it can be a name or what was typed), and the route
+  a link leads to (`/party/invite/:code()`, resolved by the router, never the
+  path, which can hold an invite code) or, off the site, `external:<host>`. A
+  link the router does not know is dropped.
 - `change`, when a field's value changes (fields outside a form, such as
   filters and searches, only show up here): the field's key, whether it is
   filled, and what it holds if the field is public (below).
@@ -94,21 +96,35 @@ Events are queued and sent in batches (20 at most, after 5 seconds, or when
 the tab is hidden or closed, with `fetch` keepalive) to
 `POST /api/v2/usage/events` (`UsageController`), with the session id and,
 for a signed-in visitor, their token. The server checks everything again:
-only known fields, each against a narrow pattern; values only for fields the
-client sent one for, dropped again for keys containing a private word (the
-same list as the client's, which a test checks), cut to 500 characters; email
-addresses however written, and runs of 6 or more digits however separated,
-replaced in labels and values (a whole value that is a date, a time or a
-coordinate with at most 8 decimals is kept); numbers in link paths replaced; at most 50 events
-and 64KB a batch; 60 batches a minute per browser session and ten times that
-per address, so volunteers sharing a venue's wifi don't share one limit. It answers 204 and
-writes nothing without a valid session id or while logging is switched off.
+only known fields, each against a narrow pattern. It keeps a value only for
+a field that `usageFields.json` lists as recorded (it reads the same file,
+which ships in the Fly image with the rest of `client/app`; without the file
+it keeps none), and drops it again for keys containing a private word (the
+same list as the client's, which a test checks). Values are cut to 500
+characters, at most 2KB of them are kept from one event and 16KB from one
+batch, and email addresses however written and runs of 6 or more digits
+however separated are replaced (a whole value that is a date, a time or a
+coordinate with at most 8 decimals is kept). Batches are at most 50 events
+and 64KB, 60 a minute per browser session and 120 a minute per address, so a
+venue's wifi is covered and making up session ids gains nothing. It answers
+204 and writes nothing without a valid session id or while logging is
+switched off.
+
+**Disk.** The usage log shares the `/var/log` volume with nginx, Laravel and
+the database backups, and the intake is public. `UsageLog` writes at most
+200MB a day across its files (`restarters.usage_logging.daily_bytes`); past
+that it drops lines and writes one `budget-<date>.log` line saying so.
+`docker/usage-log-cleanup.sh` runs hourly from cron: it deletes files over 14
+days old, then the oldest files until the folder is under 1GB.
 
 **Session id.** A random UUID in `sessionStorage`
 (`restarters_usage_session`): one per tab, gone when the tab closes. It goes
 on every API request (`BaseAPI` `getHeaders`) and with every batch of events,
 so the two streams join. Saying no later, or reopening the cookie settings,
-drops the queue and the id at once.
+drops the queue and the id at once. The consent cookie is read afresh before
+anything is recorded or sent and before the header is added, and again when
+a tab comes to the front, so a No (or a Yes) in one tab counts in the others
+straight away.
 
 ## Architecture
 
@@ -123,13 +139,15 @@ Nuxt client                                  Laravel
                                      App\Services\UsageLog: JSON lines
                                      storage/logs/usage/{api,client}-YYYY-MM-DD.log
                                      (Fly: /var/log/laravel/usage on the volume;
-                                      files over 7 days old deleted hourly)
+                                      at most 200MB a day; files deleted
+                                      after 14 days or past 1GB)
                                                        │
                                      Grafana Alloy 1.4.2, under supervisord
                                      (docker/alloy-run.sh, docker/alloy-usage.alloy)
                                                        │
-                                     restarters-loki: private Fly app, Loki 3.0,
-                                     one volume, 90-day retention (fly-loki.toml)
+                                     restarters-loki: Fly app with no public
+                                     address, Loki 3.0, one volume, 90-day
+                                     retention (fly-loki.toml)
                                                        │
                                      flowmine (phase 2+, future)
 ```
@@ -149,7 +167,8 @@ yesterday app never set the switch.
 
 1. Create the Loki app, once: `fly apps create restarters-loki`,
    `fly volumes create loki_data --app restarters-loki --region lhr --size 3`,
-   then `fly deploy --config fly-loki.toml` from a clean worktree.
+   then `fly deploy --config fly-loki.toml --ha=false` from a clean worktree
+   (one machine, one volume).
 2. In `fly.toml`, set `FEATURE__USAGE_LOGGING = "true"` and deploy
    restarters. `USAGE_LOKI_URL` already names `restarters-loki.internal:3100`.
    `GET /api/v2/session` passes the switch to the client as
@@ -176,8 +195,8 @@ on it, and every browser event, only with a yes.
 
 The consent answer lives in the browser, so the browser is the gate: the
 server takes the `X-Session-ID` header as the sign of a yes and cannot check
-it further. Saying no takes effect at once in that tab and in other open tabs
-when they next load a page.
+it further. Saying no takes effect at once in every open tab, because the
+cookie is read afresh before each record, send and header.
 
 ## Mining correctness (round-2 fitness findings, all binding)
 
@@ -268,21 +287,49 @@ Production mining output is not trusted until this gate passes.
   mouse paths, scrolling, keystrokes.
 - Numeric user ids only. Everything stays on our own Fly apps; nothing goes
   to a third party.
-- Erasure: the raw files on the app's volume are deleted after 7 days; Loki
-  deletes after 90 days. A person's lines can be found by `user_id` (or
-  `session_id`) in Loki if asked; flowmine exports (phase 2+) are k≥5
+- Erasure: the raw files on the app's volume are deleted after at most 14
+  days; Loki deletes after 90 days. Deleting one person's lines sooner is
+  manual, with the runbook below. flowmine exports (phase 2+) are k≥5
   aggregates with no identifiers, and the LLM-facing brief contains nothing
   Sentry-joinable.
+- Access: `restarters-loki` has no public address, but Loki's
+  `auth_enabled` is false, so any app in the Fly organisation's private
+  network, preview apps included, can read, write and delete its logs.
+
+### Runbook: deleting one person's lines
+
+Loki has deletion on (`deletion_mode: filter-and-delete`, compactor
+retention). A request can be cancelled for an hour, then the compactor
+removes the lines.
+
+1. `fly proxy 3100:3100 -a restarters-loki`
+2. For a user, by id (the `[,}]` stops 42 also matching 421):
+   `curl -X POST -G http://localhost:3100/loki/api/v1/delete --data-urlencode 'query={app="restarters"} |~ "\"user_id\":42[,}]"' --data-urlencode "start=$(date -d '-91 days' +%s)"`
+3. For a browser session, by id:
+   `curl -X POST -G http://localhost:3100/loki/api/v1/delete --data-urlencode 'query={app="restarters"} |= "\"session_id\":\"<uuid>\""' --data-urlencode "start=$(date -d '-91 days' +%s)"`
+4. Check it is listed: `curl http://localhost:3100/loki/api/v1/delete`.
+5. The same lines may still be in `storage/logs/usage/` on the restarters
+   machine for up to 14 days. To remove them at once, `fly ssh console -a
+   restarters` and delete the matching lines from those files with `sed -i`.
+
+Session lines carry the user id only when the person was signed in, so
+deleting by user id may leave their signed-out sessions; delete those by
+session id if known.
 
 ## Deployment & cost
 
 - New infra: `restarters-loki` only (shared-cpu-1x, 512MB, one 3GB volume,
-  roughly $4/month; private, version pinned, volume not backed up — losing
-  it restarts collection).
-- Alloy runs inside the existing restarters machine (installed from Grafana's
-  Debian repository, pinned to 1.4.2, the version Freegle runs). It reads
-  where it left off from `/var/log/alloy` on the volume, so a deploy does not
-  resend lines, and buffers while Loki is unreachable.
+  roughly $4/month; no public address; Loki and Alpine pinned by digest;
+  volume not backed up — losing it restarts collection).
+- Alloy runs inside the existing restarters machine: the 1.4.2 package (the
+  version Freegle runs) from Grafana's GitHub release, checked against that
+  release's SHA256 checksum. It reads where it left off from `/var/log/alloy`
+  on the volume, so a deploy does not resend lines.
+- Loki down: Alloy keeps retrying the batch in hand (2000 tries, at most 5
+  minutes apart, about a week) and stops reading the files meanwhile, so the
+  backlog waits on disk and is sent when Loki is back. Lines are lost if the
+  outage outlasts that, if the clean-up deletes the files first (14 days or
+  1GB), or, for the one batch in hand, if Alloy restarts during the outage.
 - Local dev: the files appear in `storage/logs/usage/` when
   `FEATURE__USAGE_LOGGING=true`; no Alloy or Loki needed to see them.
 

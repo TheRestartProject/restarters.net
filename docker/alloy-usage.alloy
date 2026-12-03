@@ -63,6 +63,17 @@ loki.process "usage" {
 loki.write "loki" {
   endpoint {
     url = sys.env("USAGE_LOKI_URL") + "/loki/api/v1/push"
+
+    // While Loki is down, keep retrying the batch in hand rather than drop it
+    // after the default 10 tries (about 10 minutes). Alloy stops reading the
+    // files while it waits, so the backlog stays on disk and is sent when Loki
+    // is back: 2000 tries at most 5 minutes apart is about a week. Past that,
+    // or once docker/usage-log-cleanup.sh deletes the files (14 days or 1GB),
+    // lines are lost. Lines in hand when Alloy restarts mid-outage (one batch)
+    // are lost too.
+    min_backoff_period  = "1s"
+    max_backoff_period  = "5m"
+    max_backoff_retries = 2000
   }
 
   external_labels = {

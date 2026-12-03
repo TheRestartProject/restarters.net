@@ -3,13 +3,18 @@ primary_region = "lhr"
 
 # Loki for the usage log (docs/usage-instrumentation-design.md): the restarters app's Alloy sends to it at
 # http://restarters-loki.internal:3100 over Fly's private network. There is no [http_service], so the app gets
-# no public address and nothing outside the organisation can reach it. Keeps 90 days (docker/loki-config.yaml).
+# no public address and nothing outside the Fly organisation can reach it. Loki's auth_enabled is false, so
+# any app inside the organisation's private network, preview apps included, can read, write and delete its
+# logs. Keeps 90 days (docker/loki-config.yaml).
+#
+# One machine and one volume: --ha=false stops fly deploy adding a second machine, which would need a
+# second volume and would not share the first one's data.
 #
 # Create once, then deploy from a clean worktree of this branch:
 #   fly apps create restarters-loki
 #   fly volumes create loki_data --app restarters-loki --region lhr --size 3
-#   fly deploy --config fly-loki.toml
-# Query from your machine:
+#   fly deploy --config fly-loki.toml --ha=false
+# Query or delete from your machine (the delete runbook is in docs/usage-instrumentation-design.md):
 #   fly proxy 3100:3100 -a restarters-loki
 #   curl -G http://localhost:3100/loki/api/v1/query_range --data-urlencode 'query={app="restarters"}'
 

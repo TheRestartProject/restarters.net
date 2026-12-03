@@ -2,9 +2,10 @@
 #
 # Grafana's Loki binary on plain Alpine. The container starts as root only so docker/loki-start.sh can hand
 # the Fly volume, which is mounted owned by root, to the loki user; Loki itself then runs as that user.
-FROM grafana/loki:3.0.0 AS loki
+# Pinned by digest as well as tag, so a re-pushed tag can't change what is built.
+FROM grafana/loki:3.0.0@sha256:757b5fadf816a1396f1fea598152947421fa49cb8b2db1ddd2a6e30fae003253 AS loki
 
-FROM alpine:3.20
+FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
 RUN apk add --no-cache ca-certificates su-exec tzdata \
     && addgroup -g 10001 -S loki \
     && adduser -u 10001 -S -G loki loki
