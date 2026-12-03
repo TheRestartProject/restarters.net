@@ -76,7 +76,7 @@ class EmailConfirmation
 
     private static function emailHash(User $user): string
     {
-        return sha1(strtolower(trim($user->getEmailForVerification())));
+        return hash('sha256', strtolower(trim($user->getEmailForVerification())));
     }
 
     private static function sign(int $id, string $hash, int $expires): string
