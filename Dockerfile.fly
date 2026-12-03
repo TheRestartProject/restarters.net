@@ -103,7 +103,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Grafana Alloy ships the usage log to Loki (docker/alloy-usage.alloy, started by docker/alloy-run.sh only
 # when usage logging is switched on). From Grafana's Debian repository, pinned to the version Freegle runs.
 RUN mkdir -p /etc/apt/keyrings \
-    && curl -fsSL https://apt.grafana.com/gpg.key | gpg --dearmor -o /etc/apt/keyrings/grafana.gpg \
+    && curl -fsSL --proto '=https' --tlsv1.2 https://apt.grafana.com/gpg.key | gpg --dearmor -o /etc/apt/keyrings/grafana.gpg \
     && echo "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main" > /etc/apt/sources.list.d/grafana.list \
     && apt-get update && apt-get install -y --no-install-recommends alloy=1.4.2-1 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*

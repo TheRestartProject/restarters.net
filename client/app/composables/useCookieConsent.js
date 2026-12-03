@@ -69,7 +69,7 @@ export function useCookieConsent() {
   // has answered, so neither answer is chosen for them.
   const choices = computed(() => ({
     ...DEFAULTS,
-    ...(stored.value || {}),
+    ...stored.value,
     analytics: answeredAnalytics(stored.value) ? stored.value.analytics : null,
   }))
 
@@ -81,7 +81,7 @@ export function useCookieConsent() {
 
   // The banner's Yes and No buttons.
   function answer(analytics) {
-    persist({ ...DEFAULTS, ...(stored.value || {}), analytics: analytics === true })
+    persist({ ...DEFAULTS, ...stored.value, analytics: analytics === true })
   }
 
   // The settings dialog's Save, which needs an answer to analytics.

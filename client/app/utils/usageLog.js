@@ -59,7 +59,7 @@ function newId() {
   }
 
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
+    const r = Math.trunc(Math.random() * 16)
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
   })
 }
@@ -179,12 +179,19 @@ export function linkPath(href) {
   }
 }
 
+// MyThing from .../components/MyThing.vue.
+function fileComponentName(file) {
+  if (typeof file !== 'string' || !file.endsWith('.vue')) return null
+
+  return file.split(/[/\\]/).pop().slice(0, -'.vue'.length) || null
+}
+
 function componentName(el) {
   let node = el
 
   while (node && node !== document.body) {
     const type = node.__vueParentComponent?.type
-    const name = type?.name || type?.__name || type?.__file?.match(/([^/\\]+)\.vue$/)?.[1]
+    const name = type?.name || type?.__name || fileComponentName(type?.__file)
 
     if (name && !name.startsWith('_') && !/^B[A-Z]/.test(name)) return name
 
@@ -211,7 +218,7 @@ function isButtonLike(el) {
 // their ARIA label or title: a link's text can be a group or person's name,
 // and a field's text is what was typed.
 function labelOf(el) {
-  if (el.getAttribute('data-testid')) return null
+  if (el.dataset.testid) return null
 
   const explicit = el.getAttribute('aria-label') || el.getAttribute('title')
 
@@ -234,7 +241,7 @@ export function describeTarget(node) {
 
   return {
     tag: target.tagName.toLowerCase(),
-    testid: target.getAttribute('data-testid') || null,
+    testid: target.dataset.testid || null,
     id: target.id || null,
     role: target.getAttribute('role') || null,
     component: componentName(target),
@@ -245,7 +252,7 @@ export function describeTarget(node) {
 
 export function describeForm(form) {
   return {
-    testid: form.getAttribute('data-testid') || null,
+    testid: form.dataset.testid || null,
     id: form.id || null,
     name: form.getAttribute('name') || null,
     component: componentName(form),
@@ -262,7 +269,7 @@ export function filledFields(form) {
 
     if (SKIPPED_FIELD_TYPES.has(type)) continue
 
-    const name = field.getAttribute('name') || field.id || field.getAttribute('data-testid')
+    const name = field.getAttribute('name') || field.id || field.dataset?.testid
 
     if (!name) continue
 

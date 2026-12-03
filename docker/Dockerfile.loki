@@ -1,10 +1,17 @@
 # Loki for the usage log: the private Fly app restarters-loki (fly-loki.toml).
-FROM grafana/loki:3.0.0
+#
+# Grafana's Loki binary on plain Alpine. The container starts as root only so docker/loki-start.sh can hand
+# the Fly volume, which is mounted owned by root, to the loki user; Loki itself then runs as that user.
+FROM grafana/loki:3.0.0 AS loki
 
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates su-exec tzdata \
+    && addgroup -g 10001 -S loki \
+    && adduser -u 10001 -S -G loki loki
+COPY --from=loki /usr/bin/loki /usr/bin/loki
 COPY docker/loki-config.yaml /etc/loki/config.yaml
+COPY docker/loki-start.sh /usr/local/bin/loki-start.sh
+RUN chmod +x /usr/local/bin/loki-start.sh
 
-# The image runs Loki as an unprivileged user, but a Fly volume is mounted owned by root, so Loki could not
-# write to /loki. The app has no public address.
-USER root
-
-CMD ["-config.file=/etc/loki/config.yaml"]
+EXPOSE 3100
+ENTRYPOINT ["/usr/local/bin/loki-start.sh"]

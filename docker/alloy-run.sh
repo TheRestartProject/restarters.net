@@ -5,7 +5,7 @@
 # app. Otherwise it sleeps, so supervisord does not restart it over and over and nothing tries to reach a
 # Loki that does not exist (PR previews, the yesterday app, or production before restarters-loki is made).
 
-if [ "${FEATURE__USAGE_LOGGING}" != "true" ] || [ -z "${USAGE_LOKI_URL}" ]; then
+if [[ "${FEATURE__USAGE_LOGGING}" != "true" || -z "${USAGE_LOKI_URL}" ]]; then
     echo "alloy: usage logging is off, not shipping"
     exec sleep infinity
 fi
