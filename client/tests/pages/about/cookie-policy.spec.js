@@ -82,7 +82,7 @@ describe('pages/about/cookie-policy', () => {
     const table = wrapper.find('[data-testid="cookie-policy-table"]').text()
 
     expect(table).toContain('Only if you agree to analytics')
-    expect(table).toContain('fields that are shown publicly anyway')
+    expect(table).toContain('fields that other members or the public can see anyway')
     expect(table).toContain('Never passwords, email addresses or other private details')
     expect(table).toContain('stay on our own servers for 90 days')
     expect(table).not.toContain('_ga')

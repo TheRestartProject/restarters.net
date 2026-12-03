@@ -9,8 +9,8 @@
 // What is sent: route patterns, an element's tag, id, data-testid, ARIA role
 // and Vue component name, button text, link paths, the names of form fields
 // that were filled in or changed, and what was typed into the fields that
-// utils/usageFields.js marks as shown publicly anyway (group, event and repair
-// details) or as non-personal choices. Never passwords, email addresses or
+// utils/usageFields.js marks as ones other members or the public can see
+// anyway (group, event and repair details) or as non-personal choices. Never passwords, email addresses or
 // other private details, never a query string. The server checks every field
 // again (UsageController), so this file is not the only guard.
 //
@@ -280,10 +280,12 @@ function isCombobox(el) {
 
 // The key usage logging records for a field, and that utils/usageFields.js
 // classifies: its data-testid, else an id that was not generated, else its
-// name. A rich-text editor takes its wrapper's data-testid.
+// name. A rich-text editor takes the data-testid on its own root, which
+// RichTextEditor.vue marks with data-usage-editor; an editor without one has
+// no key, so its text is never recorded under some ancestor's key.
 export function fieldKey(el) {
   if (!el?.getAttribute) return null
-  if (isEditor(el)) return el.closest('[data-testid]')?.dataset.testid || null
+  if (isEditor(el)) return el.closest('[data-usage-editor]')?.dataset.testid || null
 
   const testid = el.dataset?.testid
 
@@ -376,8 +378,21 @@ export function formValues(form) {
   return values
 }
 
+// Inside a form, a change carries a value only for a choice: a select, a
+// ticked box or a picker. Typed text travels only with the submit, so text
+// typed and deleted before saving is never sent. Outside a form (filters and
+// searches) any public value goes with the change.
+function changeCarriesValue(el) {
+  if (!(el.form || el.closest('form'))) return true
+
+  const type = (el.type || '').toLowerCase()
+
+  return el.tagName.toLowerCase() === 'select' || type === 'checkbox' || type === 'radio' || isCombobox(el)
+}
+
 // One field changed (a change event): its key, whether it is filled, and
-// what it holds if usageFields.js allows. Null for fields with no key.
+// what it holds if usageFields.js and changeCarriesValue() allow. Null for
+// fields with no key.
 export function describeChange(node) {
   const el = node instanceof Element ? node : null
 
@@ -387,5 +402,7 @@ export function describeChange(node) {
 
   if (!field) return null
 
-  return { field, filled: isFilled(el), value: fieldValue(el, field) ?? null }
+  const value = changeCarriesValue(el) ? fieldValue(el, field) : undefined
+
+  return { field, filled: isFilled(el), value: value ?? null }
 }

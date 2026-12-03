@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Usage;
 
+use App\Http\Controllers\API\UsageController;
 use App\User;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -242,6 +243,67 @@ class UsageLoggingTest extends TestCase
         $this->assertTrue($change['filled']);
         $this->assertNull($change['value']);
         $this->assertStringNotContainsString('secret', $this->raw());
+    }
+
+    /**
+     * @dataProvider bypassProvider
+     */
+    public function testEmailAddressesAndPhoneNumbersAreBlankedHoweverWritten(string $typed, string $kept): void
+    {
+        $this->postEvents([
+            ['type' => 'change', 'page' => '/', 'field' => 'device-search-comments', 'filled' => true, 'value' => $typed],
+        ], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        $this->assertSame($kept, $this->lines('client')[0]['message']['value']);
+    }
+
+    public static function bypassProvider(): array
+    {
+        return [
+            'spaces around the @' => ['mail jane @ example.org please', 'mail [email] please'],
+            '(at)' => ['jane(at)example.org', '[email]'],
+            '[at] with spaces' => ['jane [at] example.org', '[email]'],
+            '{AT}' => ['jane{AT}example.org', '[email]'],
+            'fullwidth @' => ['jane＠example.org', '[email]'],
+            'small @' => ['jane﹫example.org', '[email]'],
+            'dots' => ['ring 07700.900.123 later', 'ring [number] later'],
+            'brackets' => ['ring (07700) 900123', 'ring ([number]'],
+            'international' => ['ring +44 (0)7700 900123', 'ring [number]'],
+            'slashes' => ['020/7946/0000', '[number]'],
+            'six digits' => ['code 123 456', 'code [number]'],
+            'five digits are kept' => ['postcode 12345', 'postcode 12345'],
+            'model numbers are kept' => ['KD-55X8505, 230 V, 2015', 'KD-55X8505, 230 V, 2015'],
+            'a coordinate is kept' => ['51.5073509', '51.5073509'],
+            'a negative coordinate is kept' => ['-0.12775830', '-0.12775830'],
+            'too many decimals is not a coordinate' => ['51.123456789012', '[number]'],
+            'a coordinate inside text is not kept' => ['at 51.5073509 now', 'at [number] now'],
+            'a date is kept' => ['2026-12-03', '2026-12-03'],
+        ];
+    }
+
+    public function testThePrivateWordsMatchTheClientAndCatchNoPublicField(): void
+    {
+        $client = file_get_contents(base_path('client/app/utils/usageFields.js'));
+
+        preg_match('/PRIVATE_KEY_PARTS = \[([^\]]*)\]/', $client, $list);
+        preg_match_all("/'([^']+)'/", $list[1], $parts);
+        $this->assertSame(UsageController::PRIVATE_KEY_PARTS, $parts[1]);
+
+        preg_match_all("/^\s*'([^']+)': VALUE,/m", $client, $values);
+        $this->assertGreaterThan(90, count($values[1]));
+
+        $caught = array_filter($values[1], fn ($key) => UsageController::privateField(str_replace('*', 'x', $key)));
+        $this->assertSame([], array_values($caught), 'Fields the client marks public that the server would drop');
+
+        // The names the old whole-word match let through.
+        foreach (['birthdate', 'telephone', 'phonenumber', 'useremail', 'e-mail', 'dob', 'contact', 'user_pwd'] as $name) {
+            $this->assertTrue(UsageController::privateField("profile-$name"), $name);
+        }
+
+        // Group and event locations are public.
+        foreach (['location-picker-input', 'location-picker-postcode', 'group-form-area'] as $name) {
+            $this->assertFalse(UsageController::privateField($name), $name);
+        }
     }
 
     public function testChangeEventsKeepTheFieldAndAPublicValue(): void

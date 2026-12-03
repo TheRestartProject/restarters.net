@@ -2,8 +2,8 @@ import { readFileSync, globSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { FIELDS, OMIT, UNKEYED, VALUE, decide, listed, privateKey } from '../../app/utils/usageFields.js'
-import { describeChange, fieldValue, formValues } from '../../app/utils/usageLog.js'
+import { FIELDS, OMIT, UNKEYED, VALUE, decide, listed, privateKey, privateValue } from '../../app/utils/usageFields.js'
+import { describeChange, fieldKey, fieldValue, formValues } from '../../app/utils/usageLog.js'
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '../../app')
 
@@ -23,15 +23,22 @@ describe('utils/usageFields - decisions', () => {
   it('never records passwords, email addresses, private details or invites', () => {
     for (const key of ['login-password', 'register-password-confirmation', 'register-email', 'profile-email',
       'group-form-email', 'group-form-phone', 'register-age', 'profile-gender', 'event-invite-message',
-      'group-invite-emails', 'event-invite-all-members', 'register-honeypot', 'device-form-notes']) {
+      'group-invite-emails', 'event-invite-all-members', 'register-honeypot', 'device-form-notes',
+      'register-invites', 'consent-invites']) {
       expect(decide(key), key).toBe(OMIT)
     }
   })
 
   it('lets the hard rules win over the list', () => {
-    // Keys that name something private, whatever the list says.
-    for (const key of ['new-email-field', 'contact-phone', 'invite-anything', 'user-password-hint']) {
+    // Keys that name something private, whatever the list says, matched
+    // anywhere in the key.
+    for (const key of ['new-email-field', 'contact-phone', 'invite-anything', 'user-password-hint', 'birthdate',
+      'telephone', 'phonenumber', 'useremail', 'e-mail', 'dob', 'contact', 'user_pwd']) {
       expect(privateKey(key), key).toBe(true)
+    }
+    // Group and event locations are public.
+    for (const key of ['location-picker-input', 'location-picker-postcode', 'group-form-area']) {
+      expect(privateKey(key), key).toBe(false)
     }
     // A device's age is not a person's age.
     expect(privateKey('device-form-age')).toBe(false)
@@ -44,10 +51,24 @@ describe('utils/usageFields - decisions', () => {
     expect(decide('group-form-name', { type: 'text', disabled: true })).toBe(OMIT)
   })
 
-  it('never sends a value that looks like an email address', () => {
+  it('catches no field it marks public with the private-key rule', () => {
+    const caught = Object.entries(FIELDS)
+      .filter(([key, decision]) => decision === VALUE && privateKey(key.replace('*', 'x')))
+      .map(([key]) => key)
+
+    expect(caught).toEqual([])
+  })
+
+  it('never sends a value that looks like an email address, however written', () => {
     document.body.innerHTML = '<input data-testid="group-form-name" value="jane@example.org">'
 
     expect(fieldValue(document.querySelector('input'))).toBeUndefined()
+
+    for (const value of ['jane @ example.org', 'jane(at)example.org', 'jane [at] example.org', 'jane{AT}example.org',
+      'jane＠example.org', 'jane﹫example.org']) {
+      expect(privateValue(value), value).toBe(true)
+    }
+    expect(privateValue('Restart Cafe Penge')).toBe(false)
   })
 
   it('takes the longest matching prefix', () => {
@@ -68,7 +89,8 @@ describe('utils/usageLog - values from the page', () => {
         <input data-testid="unclassified-field" value="anything">
         <input data-testid="calendars-user-url" readonly value="https://example.org/cal/secret">
         <div role="combobox" data-testid="device-form-status" data-value="1"></div>
-        <div data-testid="group-form-description"><div contenteditable="true">We fix things</div></div>
+        <div data-testid="group-form-description" data-usage-editor><div contenteditable="true">We fix things</div></div>
+        <div data-testid="group-form-name"><div contenteditable="true">An editor with no key of its own</div></div>
         <input data-testid="event-form-online" type="checkbox" checked>
         <input data-testid="group-form-website" value="">
       </form>`
@@ -85,6 +107,50 @@ describe('utils/usageLog - values from the page', () => {
     document.body.innerHTML = `<textarea data-testid="device-form-problem">${'x'.repeat(600)}</textarea>`
 
     expect(fieldValue(document.querySelector('textarea'))).toHaveLength(500)
+  })
+
+  it('never keys an editor by an ancestor outside its own root', () => {
+    document.body.innerHTML = `
+      <div data-testid="group-form-name"><div contenteditable="true">Draft</div></div>
+      <div data-testid="event-form-description" data-usage-editor><div><div contenteditable="true">Ours</div></div></div>`
+    const [stray, editor] = document.querySelectorAll('[contenteditable]')
+
+    expect(fieldKey(stray)).toBeNull()
+    expect(fieldValue(stray)).toBeUndefined()
+    expect(fieldKey(editor)).toBe('event-form-description')
+    expect(fieldValue(editor)).toBe('Ours')
+  })
+
+  it('inside a form, sends values on change only for choices, never for typed text', () => {
+    document.body.innerHTML = `
+      <form>
+        <input data-testid="group-form-name" value="Half-typed draft">
+        <textarea data-testid="device-form-problem">Typed then deleted</textarea>
+        <select data-testid="device-form-quantity"><option value="1">1</option><option value="3" selected>3</option></select>
+        <input data-testid="event-form-online" type="checkbox" checked>
+        <input data-testid="cookie-analytics-yes" type="radio" value="true" checked>
+      </form>`
+    const [text, textarea, select, checkbox, radio] = document.querySelectorAll('input, textarea, select')
+
+    expect(describeChange(text)).toEqual({ field: 'group-form-name', filled: true, value: null })
+    expect(describeChange(textarea)).toEqual({ field: 'device-form-problem', filled: true, value: null })
+    expect(describeChange(select)).toEqual({ field: 'device-form-quantity', filled: true, value: '3' })
+    expect(describeChange(checkbox)).toEqual({ field: 'event-form-online', filled: true, value: 'true' })
+    expect(describeChange(radio)).toEqual({ field: 'cookie-analytics-yes', filled: true, value: 'true' })
+
+    // The typed text goes with the submit instead.
+    expect(formValues(document.querySelector('form'))).toMatchObject({
+      'group-form-name': 'Half-typed draft',
+      'device-form-problem': 'Typed then deleted',
+    })
+  })
+
+  it('outside a form, sends a public value on change, as for filters and searches', () => {
+    document.body.innerHTML = '<input data-testid="device-search-brand" value="Dyson"><textarea data-testid="device-search-comments">hum</textarea>'
+    const [input, textarea] = document.querySelectorAll('input, textarea')
+
+    expect(describeChange(input)).toEqual({ field: 'device-search-brand', filled: true, value: 'Dyson' })
+    expect(describeChange(textarea)).toEqual({ field: 'device-search-comments', filled: true, value: 'hum' })
   })
 
   it('describes a changed field, with a value only when it is public', () => {

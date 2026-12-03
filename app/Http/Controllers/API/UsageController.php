@@ -21,10 +21,26 @@ class UsageController extends Controller
 
     private const TYPES = ['page_view', 'click', 'change', 'submit'];
 
-    // Words that mark a field as private whatever the client sent: its value
-    // is dropped. The client's own list (client/app/utils/usageFields.js)
-    // decides which fields send a value at all; this is the backstop.
-    private const PRIVATE_KEY_WORDS = ['password', 'passwd', 'email', 'phone', 'tel', 'mobile', 'gender', 'birth', 'invite', 'honeypot'];
+    // Parts of a field name that mark it as private whatever the client sent:
+    // its value is dropped. Matched anywhere in the name, so 'mail' catches
+    // email, e-mail and useremail. The client's own list
+    // (client/app/utils/usageFields.js) decides which fields send a value at
+    // all; this is the backstop. Must match the client's PRIVATE_KEY_PARTS,
+    // which UsageLoggingTest checks, along with that no field the client
+    // marks as public is caught.
+    public const PRIVATE_KEY_PARTS = ['pass', 'pwd', 'mail', 'phone', 'tel', 'mobile', 'contact', 'gender', 'sex', 'birth', 'dob', 'invite', 'honeypot', 'token', 'secret'];
+
+    // An email address, including written with spaces around the @, as (at),
+    // [at] or {at}, or with a fullwidth or small @. Same as the client's EMAIL.
+    private const EMAIL = '/[^\s@＠﹫()\[\]{}]+\s*(?:[@＠﹫]|[(\[{]\s*at\s*[)\]}])\s*[^\s@＠﹫]+/iu';
+
+    // Six or more digits, counted across spaces, dots, dashes, slashes,
+    // brackets and plus signs, so phone numbers however they are written.
+    private const LONG_NUMBER = '/\+?\d(?:[\s.\-\/()+]*\d){5,}/u';
+
+    // A whole value that is a date, a time or a coordinate (at most 8
+    // decimals) is kept as it is: LONG_NUMBER would blank it.
+    private const DATE_TIME_OR_COORDINATE = '/^(\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?|\d{2}:\d{2}(:\d{2})?|-?\d{1,3}\.\d{1,8})$/';
 
     // A route pattern or link path, e.g. /group/view/:id(); or, for a link
     // off the site, external:<host>.
@@ -43,7 +59,7 @@ class UsageController extends Controller
      *      operationId="usageEventsv2",
      *      tags={"Usage"},
      *      summary="Record page views, clicks, field changes and form submits for usage logging",
-     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only when the client sends it, which it does only for fields shown publicly anyway (client/app/utils/usageFields.js): never for a field whose name marks it as a password, email address, phone number, gender, birth date, invite or honeypot. Values are cut to 500 characters, with email addresses and long numbers blanked. Rate-limited per visitor.",
+     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only when the client sends it, which it does only for fields that other members or the public can see anyway (client/app/utils/usageFields.js): never for a field whose name contains a word marking it as private (password, mail, phone, tel, contact, gender, birth, invite and the like). Values are cut to 500 characters. Email addresses, however written, and runs of 6 or more digits, however separated, are blanked. Rate-limited per visitor.",
      *      @OA\Parameter(
      *          name="X-Session-ID",
      *          in="header",
@@ -210,9 +226,7 @@ class UsageController extends Controller
      */
     private function fieldValue(string $field, $value): ?string
     {
-        $words = preg_split('/[^a-z0-9]+/', strtolower($field));
-
-        if (array_intersect($words, self::PRIVATE_KEY_WORDS)) {
+        if (self::privateField($field)) {
             return null;
         }
 
@@ -226,20 +240,34 @@ class UsageController extends Controller
 
         $value = trim(preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', (string) $value) ?? '');
 
-        // A date, time or coordinate is kept whole: the long-number rule
-        // below would blank it.
-        if (! preg_match('/^(\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?|\d{2}:\d{2}(:\d{2})?|-?\d{1,3}\.\d+)$/', $value)) {
+        if (! preg_match(self::DATE_TIME_OR_COORDINATE, $value)) {
             $value = $this->scrub($value);
         }
 
         return $value === '' ? null : mb_substr($value, 0, self::MAX_VALUE);
     }
 
+    /**
+     * Whether a field's name marks it as private (see PRIVATE_KEY_PARTS).
+     */
+    public static function privateField(string $field): bool
+    {
+        $field = strtolower($field);
+
+        foreach (self::PRIVATE_KEY_PARTS as $part) {
+            if (str_contains($field, $part)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function scrub(string $value): string
     {
-        $value = preg_replace('/\S+@\S+/u', '[email]', $value);
+        $value = preg_replace(self::EMAIL, '[email]', $value) ?? '';
 
-        return preg_replace('/\d[\d\s\-]{4,}\d/u', '[number]', $value);
+        return preg_replace(self::LONG_NUMBER, '[number]', $value) ?? '';
     }
 
     private function match($value, string $pattern): ?string

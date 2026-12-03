@@ -2,19 +2,21 @@
 // (utils/usageLog.js). Every other field records only whether it was filled
 // in. This file is the one place to read every decision.
 //
-// The rule: we record what is typed into fields whose content is shown
-// publicly anyway (group, event and repair details, a person's public profile)
+// The rule: we record what is typed into fields that other members or the
+// public can see anyway (group, event and repair details, a person's profile)
 // and non-personal choices (filters, settings, admin reference data). Never
 // passwords, email addresses or other private details.
 //
 // decide() applies hard rules first, whatever this list says: password,
 // email, phone, hidden and file inputs, read-only and disabled fields, keys
-// naming a password, email, phone, gender, birth date, invite or honeypot, and
-// any value that looks like an email address are never recorded.
+// containing any of PRIVATE_KEY_PARTS, and any value that looks like an email
+// address are never recorded. The server (UsageController) drops values for
+// the same keys, and a PHPUnit test checks the two lists match.
 //
 // Keys are what usageLog.js records for a field: its data-testid, else an id
 // that bootstrap-vue-next did not generate, else its name. A rich-text editor
-// is keyed by its wrapper's data-testid. A key ending in * covers every key
+// is keyed by the data-testid on its own root (data-usage-editor), so one
+// without a key is never recorded. A key ending in * covers every key
 // with that prefix. A field not listed here is never recorded with its value,
 // so a new field stays private until someone decides. tests/utils/usageFields.spec.js
 // fails when a field in client/app is missing from this list, or when an
@@ -24,7 +26,7 @@ export const VALUE = 'value'
 export const OMIT = 'omit'
 
 export const FIELDS = {
-  // Groups: shown on the group page.
+  // Groups: on the group page, which any member can see.
   'group-form-name': VALUE,
   'group-form-website': VALUE,
   'group-form-description': VALUE,
@@ -42,13 +44,13 @@ export const FIELDS = {
   'group-network-data-field-*': OMIT,
   'group-network-data-new-label': OMIT,
 
-  // Addresses of groups and events (LocationPicker): shown on their pages and maps.
+  // Addresses of groups and events (LocationPicker): on their pages and maps.
   'location-picker-input': VALUE,
   'location-picker-postcode': VALUE,
   'location-picker-lat': VALUE,
   'location-picker-lng': VALUE,
 
-  // Events: shown on the event page.
+  // Events: on the event page.
   'event-form-venue': VALUE,
   'event-form-online': VALUE,
   'event-form-link': VALUE,
@@ -74,7 +76,7 @@ export const FIELDS = {
   // The same key for every tag picker, including the invite address entry.
   'tag-multiselect-input': OMIT,
 
-  // Repair records: shown in the event's device list and the repair data export.
+  // Repair records: in the event's device list and the repair data export.
   'device-form-item-type': VALUE,
   'device-form-category': VALUE,
   'device-form-brand': VALUE,
@@ -92,7 +94,7 @@ export const FIELDS = {
   // A group's own cross-reference id; not shown anywhere.
   'device-form-reference': OMIT,
 
-  // Profile: the public profile.
+  // Profile: the profile page, which any member can see.
   'profile-name': VALUE,
   'profile-country': VALUE,
   'profile-town-city': VALUE,
@@ -106,13 +108,15 @@ export const FIELDS = {
   // A yes/no, but its key names email, so the hard rule omits it.
   'email-preferences-invites': OMIT,
 
-  // Registration and the consent page: the same public profile details and choices.
+  // Registration and the consent page: the same profile details and choices.
   'register-name': VALUE,
   'register-city': VALUE,
   'register-country': VALUE,
   'register-skill-*': VALUE,
   'register-newsletter': VALUE,
-  'register-invites': VALUE,
+  // A yes/no to invites to nearby events, but the key contains 'invite', so
+  // the hard rule omits it.
+  'register-invites': OMIT,
   'register-consent-gdpr': VALUE,
   'register-consent-future-data': VALUE,
   'register-email': OMIT,
@@ -127,7 +131,8 @@ export const FIELDS = {
   'consent-country': VALUE,
   'consent-skill-*': VALUE,
   'consent-newsletter': VALUE,
-  'consent-invites': VALUE,
+  // As register-invites.
+  'consent-invites': OMIT,
   'consent-gdpr': VALUE,
   'consent-future-data': VALUE,
   'consent-email': OMIT,
@@ -234,12 +239,19 @@ export const UNKEYED = {
   'components/profile/ProfilePhotoTab.vue': 1,
 }
 
-// Words that mark a key as private whatever FIELDS says.
-const PRIVATE_KEY_WORDS = new Set(['password', 'passwd', 'email', 'phone', 'tel', 'mobile', 'gender', 'birth', 'invite', 'honeypot'])
+// Parts of a key that mark it as private whatever FIELDS says, matched
+// anywhere in the key: 'mail' catches email, e-mail and useremail, 'tel' and
+// 'phone' catch telephone and phonenumber. Chosen so that no VALUE key above
+// contains one (tests/utils/usageFields.spec.js checks), and so that the
+// group and event location fields are not caught. Keep in step with
+// UsageController::PRIVATE_KEY_PARTS; a PHPUnit test checks they match.
+export const PRIVATE_KEY_PARTS = ['pass', 'pwd', 'mail', 'phone', 'tel', 'mobile', 'contact', 'gender', 'sex', 'birth', 'dob', 'invite', 'honeypot', 'token', 'secret']
 
 const PRIVATE_TYPES = new Set(['password', 'email', 'tel', 'hidden', 'file'])
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/
+// An email address, including written with spaces around the @, as (at),
+// [at] or {at}, or with a fullwidth or small @. Same as UsageController::EMAIL.
+const EMAIL = /[^\s@＠﹫()[\]{}]+\s*(?:[@＠﹫]|[([{]\s*at\s*[)\]}])\s*[^\s@＠﹫]+/iu
 
 export function listed(key) {
   if (!key) return undefined
@@ -257,7 +269,9 @@ export function listed(key) {
 }
 
 export function privateKey(key) {
-  return key.toLowerCase().split(/[^a-z0-9]+/).some((word) => PRIVATE_KEY_WORDS.has(word))
+  const lower = key.toLowerCase()
+
+  return PRIVATE_KEY_PARTS.some((part) => lower.includes(part))
 }
 
 // VALUE if what was typed into this field may be recorded, else OMIT.

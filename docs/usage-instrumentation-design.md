@@ -67,31 +67,38 @@ visitors who said yes to analytics, are the session id and user id added.
 lists every form field in the client as `value` or `omit`; it is the one
 place to read every decision. A field's key is its `data-testid`, else an id
 bootstrap-vue-next did not generate, else its name. The rule: record what is
-typed into fields shown publicly anyway (group, event and repair details, a
-person's public profile) and non-personal choices (filters, settings, admin
-reference data); never passwords, email addresses or other private details.
-Hard rules win over the list: password, email, phone, hidden and file inputs,
-read-only and disabled fields, keys naming a password, email, phone, gender,
-birth date, invite or honeypot, and values that look like an email address
-are never recorded. A field not in the list records only filled or empty, so a
+typed into fields that other members or the public can see anyway (group,
+event and repair details, a person's profile) and non-personal choices
+(filters, settings, admin reference data); never passwords, email addresses
+or other private details. Hard rules win over the list: password, email,
+phone, hidden and file inputs, read-only and disabled fields, keys containing
+a private word (`pass`, `mail`, `phone`, `tel`, `contact`, `gender`, `birth`,
+`dob`, `invite` and others, matched anywhere in the key), and values that look
+like an email address however written, are never recorded. Inside a form, a
+`change` carries a value only for a choice (select, tick box, picker): typed
+text goes only with the submit, so text typed and deleted before saving is
+never sent. Outside a form (filters and searches) public values go with each
+`change`. A rich-text editor is keyed only by the `data-testid` on its own
+root (`data-usage-editor`). A field not in the list records only filled or empty, so a
 new field stays private until someone decides, and
 `client/tests/utils/usageFields.spec.js` scans every `.vue` file and fails
 when a field is unclassified or an entry no longer matches a field. Omitted
-fields include group email and phone (shown on the group page, but email
-addresses are never kept and the phone is often a person's mobile), device
-notes and reference (not shown publicly), people's age and gender, invite
-address lists and messages, admin searches for people, and read-only links
-that hold private calendar keys.
+fields include group email and phone (on the group page, but email addresses
+are never kept and the phone is often a person's mobile), device notes and
+reference (not shown on any page or in the export), people's age and gender,
+invite address lists and messages, admin searches for people, and read-only
+links that hold private calendar keys.
 
 Events are queued and sent in batches (20 at most, after 5 seconds, or when
 the tab is hidden or closed, with `fetch` keepalive) to
 `POST /api/v2/usage/events` (`UsageController`), with the session id and,
 for a signed-in visitor, their token. The server checks everything again:
 only known fields, each against a narrow pattern; values only for fields the
-client sent one for, dropped again for keys naming a password, email, phone,
-gender, birth date, invite or honeypot, cut to 500 characters; email
-addresses and long numbers in labels and values replaced (dates, times and
-coordinates kept whole); numbers in link paths replaced; at most 50 events
+client sent one for, dropped again for keys containing a private word (the
+same list as the client's, which a test checks), cut to 500 characters; email
+addresses however written, and runs of 6 or more digits however separated,
+replaced in labels and values (a whole value that is a date, a time or a
+coordinate with at most 8 decimals is kept); numbers in link paths replaced; at most 50 events
 and 64KB a batch; 60 batches a minute per browser session and ten times that
 per address, so volunteers sharing a venue's wifi don't share one limit. It answers 204 and
 writes nothing without a valid session id or while logging is switched off.
@@ -152,8 +159,8 @@ yesterday app never set the switch.
 ## Consent ✔
 
 The cookie banner says we record pages, clicks and what is typed into fields
-shown publicly anyway, never passwords, email addresses or other private
-details, and asks "Can we record how you use the site?" with Yes and No
+that other members or the public can see anyway, never passwords, email
+addresses or other private details, and asks "Can we record how you use the site?" with Yes and No
 buttons styled alike. In the settings dialog the same question is a pair of
 radio buttons with neither chosen, and Save stays disabled until it is
 answered. The answer is stored in the existing `gdprcookienotice` cookie,
@@ -252,8 +259,9 @@ Production mining output is not trusted until this gate passes.
 - Server stream for everyone at route level only (no behavioural detail;
   strictly less than the nginx access logs already kept); session and user
   ids only with a yes.
-- Typed text only for fields shown publicly anyway, as listed in
-  `client/app/utils/usageFields.js`. Never collected: passwords, email
+- Typed text only for fields that other members or the public can see
+  anyway, as listed in `client/app/utils/usageFields.js`, and only when saved
+  (fields outside a form, such as filters, on each change). Never collected: passwords, email
   addresses, people's phone numbers, age or gender, invite lists and
   messages, files, query strings, URLs with ids, IP addresses, link text,
   mouse paths, scrolling, keystrokes.
@@ -299,7 +307,7 @@ Production mining output is not trusted until this gate passes.
 |---|---|
 | Consent model | Two-tier: route-level server logs for everyone; session/user ids and browser events only with an explicit yes (v3) |
 | Client transport | Own endpoint, `POST /api/v2/usage/events` (v3; was Matomo) |
-| Typed values | Decided field by field in `client/app/utils/usageFields.js`: kept for fields shown publicly anyway, never for passwords, email addresses or other private details; unlisted fields omitted (v3) |
+| Typed values | Decided field by field in `client/app/utils/usageFields.js`: kept for fields other members or the public can see anyway, never for passwords, email addresses or other private details; unlisted fields omitted (v3) |
 | Store of record | Loki for both streams, self-hosted on Fly (v3) |
 | Matomo | Retired from this design; the Nuxt client does not load it (v3) |
 | Session recording | Not needed (v3) |
