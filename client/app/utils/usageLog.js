@@ -7,14 +7,18 @@
 // cookie banner (plugins/usage-log.client.ts wires both in).
 //
 // What is sent: route patterns, an element's tag, id, data-testid, ARIA role
-// and Vue component name, button text, link paths, and the NAMES of form
-// fields that were filled in. Never what was typed, never a query string.
-// The server checks every field again (UsageController), so this file is not
-// the only guard.
+// and Vue component name, button text, link paths, the names of form fields
+// that were filled in or changed, and what was typed into the fields that
+// utils/usageFields.js marks as shown publicly anyway (group, event and repair
+// details) or as non-personal choices. Never passwords, email addresses or
+// other private details, never a query string. The server checks every field
+// again (UsageController), so this file is not the only guard.
 //
 // The same session id goes on every API request (usageHeaders(), via
 // BaseAPI), so the server's request log and these events can be joined. It
 // lives in sessionStorage: one id per tab, gone when the tab closes.
+
+import { VALUE, decide, privateValue } from './usageFields.js'
 
 const SESSION_KEY = 'restarters_usage_session'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -259,32 +263,129 @@ export function describeForm(form) {
   }
 }
 
-// The names of the fields that were filled in. Values are only looked at to
-// tell filled from empty, and are never returned.
+// Ids bootstrap-vue-next makes up for a component given none: they change
+// between page loads, so they are no use as keys.
+const GENERATED_ID = /^(BootstrapVueNext__|__BVID__)/
+
+// The longest value sent for a field.
+export const MAX_VALUE = 500
+
+function isEditor(el) {
+  return el.getAttribute?.('contenteditable') === 'true'
+}
+
+function isCombobox(el) {
+  return el.getAttribute?.('role') === 'combobox' && el.hasAttribute('data-value')
+}
+
+// The key usage logging records for a field, and that utils/usageFields.js
+// classifies: its data-testid, else an id that was not generated, else its
+// name. A rich-text editor takes its wrapper's data-testid.
+export function fieldKey(el) {
+  if (!el?.getAttribute) return null
+  if (isEditor(el)) return el.closest('[data-testid]')?.dataset.testid || null
+
+  const testid = el.dataset?.testid
+
+  if (testid) return testid
+  if (el.id && !GENERATED_ID.test(el.id)) return el.id
+
+  return el.getAttribute('name') || null
+}
+
+// What a field holds, as text: the typed text, the chosen option(s), a ticked
+// box's value, a custom picker's data-value, or an editor's text.
+function rawValue(el) {
+  if (isEditor(el)) return el.innerText || el.textContent || ''
+  if (isCombobox(el)) return el.dataset.value || ''
+
+  const type = (el.type || '').toLowerCase()
+
+  if (type === 'checkbox') return el.checked ? (el.value && el.value !== 'on' ? el.value : 'true') : 'false'
+  if (type === 'radio') return el.checked ? el.value || 'true' : ''
+  if (el.tagName.toLowerCase() === 'select' && el.multiple) {
+    return Array.from(el.selectedOptions).map((o) => o.value).join(', ')
+  }
+
+  return typeof el.value === 'string' ? el.value : ''
+}
+
+function isFilled(el) {
+  const type = (el.type || '').toLowerCase()
+
+  if (type === 'checkbox' || type === 'radio') return el.checked
+  if (type === 'file') return el.files?.length > 0
+
+  return rawValue(el).trim() !== ''
+}
+
+// What was typed, only for a field usageFields.js marks as public, and never a
+// value that looks like an email address.
+export function fieldValue(el, key = fieldKey(el)) {
+  if (decide(key, el) !== VALUE || !isFilled(el)) return undefined
+
+  const value = rawValue(el).trim()
+
+  if (value === '' || privateValue(value)) return undefined
+
+  return value.slice(0, MAX_VALUE)
+}
+
+function skipped(el) {
+  return SKIPPED_FIELD_TYPES.has((el.type || '').toLowerCase())
+}
+
+// A form's inputs, plus the custom pickers (role=combobox with data-value)
+// and rich-text editors inside it, which are not form elements.
+function formFields(form) {
+  return [
+    ...Array.from(form.elements || []),
+    ...Array.from(form.querySelectorAll('[role="combobox"][data-value], [contenteditable="true"]')),
+  ]
+}
+
+// The names of the fields that were filled in.
 export function filledFields(form) {
   const names = []
 
-  for (const field of Array.from(form.elements || [])) {
-    const type = (field.type || '').toLowerCase()
+  for (const field of formFields(form)) {
+    if (skipped(field)) continue
 
-    if (SKIPPED_FIELD_TYPES.has(type)) continue
+    const name = fieldKey(field)
 
-    const name = field.getAttribute('name') || field.id || field.dataset?.testid
-
-    if (!name) continue
-
-    let filled
-
-    if (type === 'checkbox' || type === 'radio') {
-      filled = field.checked
-    } else if (type === 'file') {
-      filled = field.files?.length > 0
-    } else {
-      filled = typeof field.value === 'string' && field.value.trim() !== ''
-    }
-
-    if (filled && !names.includes(name)) names.push(name)
+    if (name && isFilled(field) && !names.includes(name)) names.push(name)
   }
 
   return names.slice(0, 50)
+}
+
+// What was typed into the form's public fields, by key.
+export function formValues(form) {
+  const values = {}
+
+  for (const field of formFields(form)) {
+    if (skipped(field)) continue
+
+    const key = fieldKey(field)
+    const value = key ? fieldValue(field, key) : undefined
+
+    if (value !== undefined && !(key in values)) values[key] = value
+    if (Object.keys(values).length >= 50) break
+  }
+
+  return values
+}
+
+// One field changed (a change event): its key, whether it is filled, and
+// what it holds if usageFields.js allows. Null for fields with no key.
+export function describeChange(node) {
+  const el = node instanceof Element ? node : null
+
+  if (!el || skipped(el)) return null
+
+  const field = fieldKey(el)
+
+  if (!field) return null
+
+  return { field, filled: isFilled(el), value: fieldValue(el, field) ?? null }
 }

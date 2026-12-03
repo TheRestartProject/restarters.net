@@ -90,7 +90,8 @@ class UsageLoggingTest extends TestCase
                 'page' => '/user/register',
                 'form' => ['testid' => 'register-form', 'action' => 'https://evil.example'],
                 'fields' => ['name', 'email', 'name', '<script>', 'x'.str_repeat('y', 80)],
-                'values' => ['name' => 'typed-secret-value'],
+                // A private field's value is dropped even if a client sends it.
+                'values' => ['register-password' => 'typed-secret-value'],
             ],
         ];
     }
@@ -168,7 +169,7 @@ class UsageLoggingTest extends TestCase
         $this->assertArrayNotHasKey('action', $submit['form']);
         // Field names only, each once, and only ones that look like names.
         $this->assertSame(['name', 'email'], $submit['fields']);
-        $this->assertArrayNotHasKey('values', $submit);
+        $this->assertSame([], $submit['values']);
 
         $raw = $this->raw();
         $this->assertStringNotContainsString('typed-secret-value', $raw);
@@ -176,6 +177,99 @@ class UsageLoggingTest extends TestCase
         $this->assertStringNotContainsString('10.1.2.3', $raw);
         $this->assertStringNotContainsString('token=abc', $raw);
         $this->assertStringNotContainsString($token, $raw);
+    }
+
+    public function testPublicFieldValuesAreKeptCutAndScrubbed(): void
+    {
+        $this->postEvents([[
+            'type' => 'submit',
+            'page' => '/group/create',
+            'form' => ['testid' => 'group-form'],
+            'fields' => ['group-form-name'],
+            'values' => [
+                'group-form-name' => '  Restart Cafe Penge ',
+                'group-form-description' => str_repeat('fixing ', 100),
+                'device-form-problem' => 'Owner jane.doe@example.org on 07700 900123 says it hums',
+                'event-form-date-native' => '2026-12-03',
+                'event-form-start' => '10:30',
+                'location-picker-lat' => '51.5073509',
+                'device-form-age' => 5,
+                'event-form-online' => true,
+                'device-form-brand' => ['not', 'a', 'string'],
+                'bad key!' => 'dropped',
+            ],
+        ]], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        $values = $this->lines('client')[0]['message']['values'];
+
+        $this->assertSame('Restart Cafe Penge', $values['group-form-name']);
+        // Cut to 500 characters.
+        $this->assertSame(500, mb_strlen($values['group-form-description']));
+        $this->assertSame('Owner [email] on [number] says it hums', $values['device-form-problem']);
+        // Dates, times and coordinates are not taken for long numbers.
+        $this->assertSame('2026-12-03', $values['event-form-date-native']);
+        $this->assertSame('10:30', $values['event-form-start']);
+        $this->assertSame('51.5073509', $values['location-picker-lat']);
+        $this->assertSame('5', $values['device-form-age']);
+        $this->assertSame('true', $values['event-form-online']);
+        $this->assertArrayNotHasKey('device-form-brand', $values);
+        $this->assertArrayNotHasKey('bad key!', $values);
+        $this->assertStringNotContainsString('jane.doe', $this->raw());
+    }
+
+    public function testPrivateFieldValuesAreDroppedWhateverTheClientSends(): void
+    {
+        $private = [
+            'register-password' => 'hunter2-secret',
+            'reset-password-confirmation' => 'hunter2-secret',
+            'login-email' => 'someone-secret',
+            'group-form-phone' => 'phone-secret',
+            'profile-gender' => 'gender-secret',
+            'event-invite-message' => 'invite-secret',
+            'group-invite-emails' => 'invite-list-secret',
+            'register-honeypot' => 'bot-secret',
+        ];
+
+        $this->postEvents([
+            ['type' => 'submit', 'page' => '/', 'values' => $private],
+            ['type' => 'change', 'page' => '/', 'field' => 'login-password', 'filled' => true, 'value' => 'hunter2-secret'],
+        ], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        [$submit, $change] = array_column($this->lines('client'), 'message');
+
+        $this->assertSame([], $submit['values']);
+        $this->assertSame('login-password', $change['field']);
+        $this->assertTrue($change['filled']);
+        $this->assertNull($change['value']);
+        $this->assertStringNotContainsString('secret', $this->raw());
+    }
+
+    public function testChangeEventsKeepTheFieldAndAPublicValue(): void
+    {
+        $this->postEvents([
+            ['type' => 'change', 'page' => '/fixometer', 'field' => 'device-search-brand', 'filled' => true, 'value' => 'Dyson'],
+            ['type' => 'change', 'page' => '/fixometer', 'field' => 'device-search-status', 'filled' => false, 'value' => null],
+            ['type' => 'change', 'page' => '/fixometer', 'value' => 'no field'],
+            ['type' => 'change', 'page' => '/fixometer', 'field' => 'device-search-model', 'filled' => true, 'value' => str_repeat('m', 700)],
+        ], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        $lines = $this->lines('client');
+        // The change with no field is dropped.
+        $this->assertCount(3, $lines);
+        $this->assertSame('change', $lines[0]['labels']['event_type']);
+        $this->assertSame(['device-search-brand', true, 'Dyson'], [$lines[0]['message']['field'], $lines[0]['message']['filled'], $lines[0]['message']['value']]);
+        $this->assertSame(['device-search-status', false, null], [$lines[1]['message']['field'], $lines[1]['message']['filled'], $lines[1]['message']['value']]);
+        $this->assertSame(500, mb_strlen($lines[2]['message']['value']));
+    }
+
+    public function testValuesAreDroppedWithoutAnalyticsConsent(): void
+    {
+        $this->postEvents([
+            ['type' => 'change', 'page' => '/', 'field' => 'group-form-name', 'filled' => true, 'value' => 'Repair Cafe'],
+            ['type' => 'submit', 'page' => '/', 'values' => ['group-form-name' => 'Repair Cafe']],
+        ])->assertNoContent();
+
+        $this->assertSame([], $this->lines('client'));
     }
 
     public function testEventsFromAGuestHaveNoUserId(): void

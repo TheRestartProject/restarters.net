@@ -17,7 +17,14 @@ class UsageController extends Controller
 
     public const MAX_BODY_BYTES = 65536;
 
-    private const TYPES = ['page_view', 'click', 'submit'];
+    public const MAX_VALUE = 500;
+
+    private const TYPES = ['page_view', 'click', 'change', 'submit'];
+
+    // Words that mark a field as private whatever the client sent: its value
+    // is dropped. The client's own list (client/app/utils/usageFields.js)
+    // decides which fields send a value at all; this is the backstop.
+    private const PRIVATE_KEY_WORDS = ['password', 'passwd', 'email', 'phone', 'tel', 'mobile', 'gender', 'birth', 'invite', 'honeypot'];
 
     // A route pattern or link path, e.g. /group/view/:id(); or, for a link
     // off the site, external:<host>.
@@ -35,8 +42,8 @@ class UsageController extends Controller
      *      path="/api/v2/usage/events",
      *      operationId="usageEventsv2",
      *      tags={"Usage"},
-     *      summary="Record page views, clicks and form submits for usage logging",
-     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern; anything else, including what was typed into a form, is discarded. Rate-limited per visitor.",
+     *      summary="Record page views, clicks, field changes and form submits for usage logging",
+     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only when the client sends it, which it does only for fields shown publicly anyway (client/app/utils/usageFields.js): never for a field whose name marks it as a password, email address, phone number, gender, birth date, invite or honeypot. Values are cut to 500 characters, with email addresses and long numbers blanked. Rate-limited per visitor.",
      *      @OA\Parameter(
      *          name="X-Session-ID",
      *          in="header",
@@ -56,7 +63,7 @@ class UsageController extends Controller
      *                  @OA\Items(
      *                      type="object",
      *                      required={"type"},
-     *                      @OA\Property(property="type", type="string", enum={"page_view", "click", "submit"}),
+     *                      @OA\Property(property="type", type="string", enum={"page_view", "click", "change", "submit"}),
      *                      @OA\Property(property="at", type="string", format="date-time", description="When it happened in the browser"),
      *                      @OA\Property(property="page", type="string", example="/group/view/:id()", description="Route pattern of the page"),
      *                      @OA\Property(property="route_name", type="string", example="group-view-id"),
@@ -76,7 +83,11 @@ class UsageController extends Controller
      *                          @OA\Property(property="name", type="string"),
      *                          @OA\Property(property="component", type="string")
      *                      ),
-     *                      @OA\Property(property="fields", type="array", description="submit only: names of the fields that were filled in, never their values", @OA\Items(type="string"))
+     *                      @OA\Property(property="fields", type="array", description="submit only: names of the fields that were filled in", @OA\Items(type="string")),
+     *                      @OA\Property(property="values", type="object", description="submit only: what was typed into the public fields, by field name, at most 500 characters each", additionalProperties=true),
+     *                      @OA\Property(property="field", type="string", description="change only: the field's name"),
+     *                      @OA\Property(property="filled", type="boolean", description="change only: whether the field now holds something"),
+     *                      @OA\Property(property="value", type="string", nullable=true, description="change only: what the public field now holds, at most 500 characters")
      *                  )
      *              )
      *          )
@@ -141,6 +152,16 @@ class UsageController extends Controller
 
         if ($type === 'page_view') {
             $clean['from_page'] = $this->path($event['from_page'] ?? null);
+        } elseif ($type === 'change') {
+            $field = $this->match($event['field'] ?? null, self::NAME);
+
+            if (! $field) {
+                return null;
+            }
+
+            $clean['field'] = $field;
+            $clean['filled'] = (bool) ($event['filled'] ?? false);
+            $clean['value'] = $this->fieldValue($field, $event['value'] ?? null);
         } elseif ($type === 'click') {
             $target = is_array($event['target'] ?? null) ? $event['target'] : [];
             $clean['target'] = [
@@ -164,9 +185,61 @@ class UsageController extends Controller
             $clean['fields'] = array_values(array_unique(array_filter(
                 array_map(fn ($f) => $this->match($f, self::NAME), array_slice($fields, 0, self::MAX_EVENTS))
             )));
+
+            $values = [];
+
+            foreach (array_slice(is_array($event['values'] ?? null) ? $event['values'] : [], 0, self::MAX_EVENTS, true) as $field => $value) {
+                $field = $this->match((string) $field, self::NAME);
+                $value = $field ? $this->fieldValue($field, $value) : null;
+
+                if ($value !== null) {
+                    $values[$field] = $value;
+                }
+            }
+
+            $clean['values'] = (object) $values;
         }
 
         return $clean;
+    }
+
+    /**
+     * What was typed into a field, or null: never for a private field, never
+     * anything but a string, number or true/false, cut to 500 characters with
+     * email addresses and long numbers blanked.
+     */
+    private function fieldValue(string $field, $value): ?string
+    {
+        $words = preg_split('/[^a-z0-9]+/', strtolower($field));
+
+        if (array_intersect($words, self::PRIVATE_KEY_WORDS)) {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        }
+
+        if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            return null;
+        }
+
+        $value = trim(preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', (string) $value) ?? '');
+
+        // A date, time or coordinate is kept whole: the long-number rule
+        // below would blank it.
+        if (! preg_match('/^(\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?|\d{2}:\d{2}(:\d{2})?|-?\d{1,3}\.\d+)$/', $value)) {
+            $value = $this->scrub($value);
+        }
+
+        return $value === '' ? null : mb_substr($value, 0, self::MAX_VALUE);
+    }
+
+    private function scrub(string $value): string
+    {
+        $value = preg_replace('/\S+@\S+/u', '[email]', $value);
+
+        return preg_replace('/\d[\d\s\-]{4,}\d/u', '[number]', $value);
     }
 
     private function match($value, string $pattern): ?string
@@ -220,9 +293,7 @@ class UsageController extends Controller
         }
 
         $value = preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', $value) ?? '';
-        $value = preg_replace('/\S+@\S+/u', '[email]', $value);
-        $value = preg_replace('/\d[\d\s\-]{4,}\d/u', '[number]', $value);
-        $value = trim(preg_replace('/\s+/u', ' ', $value));
+        $value = trim(preg_replace('/\s+/u', ' ', $this->scrub($value)));
 
         return $value === '' ? null : mb_substr($value, 0, 64);
     }

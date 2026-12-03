@@ -4,17 +4,20 @@ import { useSessionStore } from '~/stores/session.js'
 import { useCookieConsent } from '~/composables/useCookieConsent.js'
 import {
   configureUsageLog,
+  describeChange,
   describeForm,
   describeTarget,
   filledFields,
   flush,
   forget,
+  formValues,
   record,
   routePattern,
 } from '~/utils/usageLog.js'
 
-// Usage logging: records page views, clicks and form submits (see
-// utils/usageLog.js for what is and is not sent). Active only while the
+// Usage logging: records page views, clicks, field changes and form submits
+// (see utils/usageLog.js for what is sent, and utils/usageFields.js for which
+// fields have what was typed recorded). Active only while the
 // server has it switched on (GET /api/v2/session's config.usage_logging,
 // loaded by plugins/session.ts before this runs) and the visitor has said yes
 // to analytics on the cookie banner. Saying no later stops it at once and
@@ -59,11 +62,24 @@ export default defineNuxtPlugin(() => {
     if (target) record({ type: 'click', page: currentPage, target })
   }, options)
 
+  // Filters, searches and other fields outside a form only show up here.
+  document.addEventListener('change', (event) => {
+    const change = describeChange(event.target)
+
+    if (change) record({ type: 'change', page: currentPage, ...change })
+  }, options)
+
   document.addEventListener('submit', (event) => {
     const form = event.target
 
     if (form instanceof HTMLFormElement) {
-      record({ type: 'submit', page: currentPage, form: describeForm(form), fields: filledFields(form) })
+      record({
+        type: 'submit',
+        page: currentPage,
+        form: describeForm(form),
+        fields: filledFields(form),
+        values: formValues(form),
+      })
     }
   }, options)
 
