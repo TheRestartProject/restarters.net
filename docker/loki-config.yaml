@@ -1,0 +1,65 @@
+# Loki for the usage log (docs/usage-instrumentation-design.md), run as the private Fly app restarters-loki
+# (fly-loki.toml). Single process, everything on the /loki volume.
+#
+# auth_enabled is false: Loki asks no one who they are. The app has no public address, so nothing outside the
+# Fly organisation can reach it, but any app inside the organisation's private network, preview apps
+# included, can reach restarters-loki.internal:3100 and read, write or delete logs.
+
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+ingester:
+  # Restarters sends little, so chunks are flushed after a quiet half hour or two hours at most rather than
+  # Loki's defaults, which suit busier sites. Recent lines are queryable from memory until then.
+  chunk_idle_period: 30m
+  max_chunk_age: 2h
+
+limits_config:
+  # Keep 90 days, then the compactor deletes.
+  retention_period: 2160h
+  # A line over the size limit is cut short rather than dropped.
+  max_line_size_truncate: true
+  # Alloy keeps lines that could not be sent and sends them later, so accept older timestamps.
+  reject_old_samples: false
+  volume_enabled: true
+  # Lets POST /loki/api/v1/delete remove the matching lines.
+  deletion_mode: filter-and-delete
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  # Deleting one person's lines on request (the runbook is in the design doc). A delete request can be
+  # cancelled for this long, then the compactor removes the lines.
+  delete_request_store: filesystem
+  delete_request_cancel_period: 1h
+
+analytics:
+  reporting_enabled: false

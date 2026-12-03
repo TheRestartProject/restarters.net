@@ -58,6 +58,7 @@ class SessionController extends Controller
      *                      @OA\Property(property="gtm_id", type="string", nullable=true),
      *                      @OA\Property(property="frontend_url", type="string"),
      *                      @OA\Property(property="community_test", type="boolean"),
+     *                      @OA\Property(property="usage_logging", type="boolean", description="Whether the client should send page views, clicks and form submits to POST /api/v2/usage/events, for visitors who said yes to analytics"),
      *                      @OA\Property(property="branch_banner", type="object", nullable=true,
      *                          @OA\Property(property="label", type="string", nullable=true),
      *                          @OA\Property(property="mailpit_url", type="string", nullable=true)
@@ -156,6 +157,7 @@ class SessionController extends Controller
                 'gtm_id' => config('restarters.client.gtm_id'),
                 'frontend_url' => config('restarters.frontend_url'),
                 'community_test' => (bool) config('restarters.client.community_test'),
+                'usage_logging' => (bool) config('restarters.features.usage_logging'),
                 'branch_banner' => config('restarters.client.show_branch_banner') ? [
                     'label' => config('restarters.client.branch_label') ?: config('app.env'),
                     'mailpit_url' => config('restarters.client.mailpit_url'),

@@ -219,7 +219,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="rich-text-editor" :class="{ 'has-error': hasError }" :data-testid="testid">
+  <!-- data-usage-editor: usage logging takes this editor's key from this
+       element's data-testid and no other (utils/usageLog.js fieldKey). -->
+  <div class="rich-text-editor" :class="{ 'has-error': hasError }" :data-testid="testid" data-usage-editor>
     <div ref="editorEl" />
   </div>
 </template>

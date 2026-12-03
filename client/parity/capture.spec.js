@@ -176,8 +176,9 @@ const SYSTEMS = [
 // That cost a real verification - the groups-list row/header restack could not
 // be checked at 390px because the banner sat over it in both captures.
 //
-//   new  = Nuxt reads localStorage 'restarters_cookie_consent' === 'accepted'
-//          (client/app/composables/useCookieConsent.js)
+//   new  = Nuxt hides it once the gdprcookienotice cookie holds a version 2
+//          answer to analytics (client/app/composables/useCookieConsent.js).
+//          The answer here is No, so the captures send no usage events.
 //   old  = legacy gates gdprCookieNotice() on `!window.noCookieNotice`
 //          (origin/develop resources/js/app.js:334)
 //
@@ -187,9 +188,10 @@ async function suppressCookieNotice(page) {
   await page.addInitScript(() => {
     try {
       window.noCookieNotice = true
-      localStorage.setItem('restarters_cookie_consent', 'accepted')
+      const consent = { necessary: true, performace: true, analytics: false, marketing: false, v: 2, date: new Date().toISOString() }
+      document.cookie = `gdprcookienotice=${encodeURIComponent(JSON.stringify(consent))}; path=/; SameSite=Lax`
     } catch {
-      // storage unavailable before navigation - the click fallback still runs
+      // no document or cookies before navigation - the click fallback still runs
     }
   })
 }
@@ -198,7 +200,7 @@ async function suppressCookieNotice(page) {
 // something else). Kept deliberately: belt-and-braces, since a banner in a
 // screenshot invalidates that page's comparison rather than merely looking untidy.
 async function dismissCookieBanner(page) {
-  for (const sel of ['#cookie-ok', 'button:has-text("OK")', '.cookie-settings-ok', '#cookiescript_accept']) {
+  for (const sel of ['[data-testid="cookie-consent-no"]', '#cookie-ok', 'button:has-text("OK")', '.cookie-settings-ok', '#cookiescript_accept']) {
     try {
       const el = page.locator(sel).first()
       if (await el.isVisible({ timeout: 800 })) {

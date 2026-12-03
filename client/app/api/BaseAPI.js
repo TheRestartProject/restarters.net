@@ -14,6 +14,8 @@ import APIError from './APIError.js'
  *   getLocale()     - returns the current i18n locale code, or null/undefined
  *   onUnauthorized() - called when a 401 comes back from /session (see §4.4
  *                      client conventions: a 401 elsewhere must NOT log out)
+ *   getHeaders()    - extra headers for every request (the usage-logging
+ *                      session id, for visitors who said yes to analytics)
  */
 export default class BaseAPI {
   constructor(config = {}) {
@@ -21,6 +23,7 @@ export default class BaseAPI {
     this.getToken = config.getToken || (() => null)
     this.getLocale = config.getLocale || (() => null)
     this.onUnauthorized = config.onUnauthorized || (() => {})
+    this.getHeaders = config.getHeaders || (() => ({}))
   }
 
   async $request(method, path, { params, body } = {}) {
@@ -34,7 +37,7 @@ export default class BaseAPI {
       query.locale = locale
     }
 
-    const headers = {}
+    const headers = { ...this.getHeaders() }
     if (token) {
       headers.Authorization = `Bearer ${token}`
     }

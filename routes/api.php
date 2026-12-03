@@ -77,6 +77,12 @@ Route::get('/talk/topics/{tag?}', [API\DiscourseController::class, 'discussionTo
 // Timezones
 Route::get('/timezones', [App\Http\Controllers\ApiController::class, 'timezones']);
 
+// Usage logging intake (UsageController). Outside VerifyUserConsentApi below: it changes nobody's data, and the
+// client sends it without waiting for an answer.
+Route::prefix('v2')->middleware('throttle:usage')->group(function () {
+    Route::post('/usage/events', [API\UsageController::class, 'eventsv2']);
+});
+
 // We are working towards a new and more coherent API.
 // VerifyUserConsentApi gates v2 mutations for authenticated-but-unconsented
 // users (self-exempts reads, the auth family and /session).

@@ -1,10 +1,13 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCookieConsent, COOKIE_CATEGORIES } from '~/composables/useCookieConsent.js'
 
-// Fixed cookie-consent bar, matching gdpr-cookie-notice: the description, a
-// "Cookie settings" control, and an "OK" accept-all button.
+// Fixed cookie-consent bar, styled as gdpr-cookie-notice: the description, a
+// "Cookie settings" control, and Yes and No buttons answering whether we may
+// record how the visitor uses the site (usage logging). Neither answer is
+// chosen for them and both buttons look the same; live's "OK" accepted
+// analytics without asking.
 //
 // "Cookie settings" opens the per-category modal (gdpr-cookie-notice's
 // modal.html), it does NOT navigate to the policy article - that is develop's
@@ -12,7 +15,7 @@ import { useCookieConsent, COOKIE_CATEGORIES } from '~/composables/useCookieCons
 // settings control to a static article left a visitor no way to decline
 // analytics at all.
 const { t } = useI18n()
-const { decided, choices, acceptAll, save } = useCookieConsent()
+const { decided, choices, answer, save } = useCookieConsent()
 
 const showSettings = ref(false)
 
@@ -29,16 +32,26 @@ watch(showSettings, (open) => {
 const CATEGORY_KEYS = { performace: 'performance', analytics: 'analytics', marketing: 'marketing' }
 const categoryKey = (category) => CATEGORY_KEYS[category] ?? category
 
-function onSave() {
-  save(draft.value)
+const analyticsAnswered = computed(() => typeof draft.value.analytics === 'boolean')
+
+function onSave(event) {
+  if (!save(draft.value)) {
+    // Save stays disabled until analytics is answered; this is the backstop.
+    event?.preventDefault?.()
+    return
+  }
+
   showSettings.value = false
 }
 </script>
 
 <template>
   <div v-if="!decided" class="cookie-consent" role="region" aria-label="Cookie notice" data-testid="cookie-consent">
-    <!-- eslint-disable-next-line vue/no-v-html -- fixed lang string (bold "Cookie Settings", as live) -->
-    <p class="cookie-consent__text mb-0" v-html="t('client.cookies.banner_text')" />
+    <div class="cookie-consent__text">
+      <!-- eslint-disable-next-line vue/no-v-html -- fixed lang string -->
+      <p class="mb-1" v-html="t('client.cookies.banner_text')" />
+      <p class="cookie-consent__question mb-0">{{ t('client.cookies.analytics_question') }}</p>
+    </div>
     <div class="cookie-consent__actions">
       <button
         type="button"
@@ -48,8 +61,21 @@ function onSave() {
       >
         {{ t('client.cookies.settings') }}
       </button>
-      <button type="button" class="cookie-consent__item cookie-consent__accept" data-testid="cookie-consent-accept" @click="acceptAll">
-        {{ t('client.cookies.accept') }}
+      <button
+        type="button"
+        class="cookie-consent__item cookie-consent__answer"
+        data-testid="cookie-consent-yes"
+        @click="answer(true)"
+      >
+        {{ t('client.cookies.analytics_yes') }}
+      </button>
+      <button
+        type="button"
+        class="cookie-consent__item cookie-consent__answer"
+        data-testid="cookie-consent-no"
+        @click="answer(false)"
+      >
+        {{ t('client.cookies.analytics_no') }}
       </button>
     </div>
 
@@ -58,6 +84,7 @@ function onSave() {
       :title="t('client.cookies.settings')"
       :ok-title="t('client.cookies.save')"
       ok-only
+      :ok-disabled="!analyticsAnswered"
       data-testid="cookie-consent-modal"
       @ok="onSave"
     >
@@ -79,7 +106,39 @@ function onSave() {
       >
         <div class="d-flex justify-content-between align-items-start gap-3">
           <h3 class="h6 mb-1">{{ t(`client.cookies.${categoryKey(category)}_title`) }}</h3>
+          <!-- Analytics is a yes/no question with neither answer chosen in
+               advance, not a switch that starts on or off. -->
+          <div
+            v-if="category === 'analytics'"
+            class="d-flex gap-3 text-nowrap"
+            role="radiogroup"
+            :aria-label="t('client.cookies.analytics_question')"
+          >
+            <label class="form-check-label">
+              <input
+                v-model="draft.analytics"
+                type="radio"
+                class="form-check-input me-1"
+                name="cookie-analytics"
+                :value="true"
+                data-testid="cookie-analytics-yes"
+              >
+              {{ t('client.cookies.analytics_yes') }}
+            </label>
+            <label class="form-check-label">
+              <input
+                v-model="draft.analytics"
+                type="radio"
+                class="form-check-input me-1"
+                name="cookie-analytics"
+                :value="false"
+                data-testid="cookie-analytics-no"
+              >
+              {{ t('client.cookies.analytics_no') }}
+            </label>
+          </div>
           <BFormCheckbox
+            v-else
             v-model="draft[category]"
             switch
             :data-testid="`cookie-toggle-${category}`"
@@ -87,6 +146,13 @@ function onSave() {
           />
         </div>
         <p class="small text-muted mb-0">{{ t(`client.cookies.${categoryKey(category)}_desc`) }}</p>
+        <p
+          v-if="category === 'analytics' && !analyticsAnswered"
+          class="small mt-1 mb-0"
+          data-testid="cookie-analytics-required"
+        >
+          {{ t('client.cookies.analytics_required') }}
+        </p>
       </div>
 
       <NuxtLink to="/about/cookie-policy" data-testid="cookie-consent-statement" @click="showSettings = false">
@@ -99,9 +165,9 @@ function onSave() {
 <style scoped lang="scss">
 // Dark fixed bar across the foot of the viewport, matching the legacy
 // gdpr-cookie-notice (_gdpr-cookie-notice.scss): bar #333, muted-white
-// description, and a right-aligned action row whose two items ("Cookie
-// settings" + "OK") are bold, non-underlined, button-like text - OK alone
-// carries the brand-orange fill.
+// description, and a right-aligned action row of bold, non-underlined,
+// button-like text. Yes and No both carry the brand-orange fill, so neither
+// is pushed.
 .cookie-consent {
   position: fixed;
   left: 0;
@@ -179,11 +245,17 @@ function onSave() {
   border-bottom: 1px solid #dee2e6;
 }
 
-// The OK accept button - brand orange fill (.gdpr-cookie-notice-nav-item-btn).
-.cookie-consent__accept {
+// The Yes and No buttons - brand orange fill (.gdpr-cookie-notice-nav-item-btn).
+.cookie-consent__answer {
   border: 0;
   background: #f9a33f;
   border-radius: 3px;
   cursor: pointer;
+  margin-left: 8px;
+}
+
+.cookie-consent__question {
+  color: #fff;
+  font-weight: 600;
 }
 </style>
