@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { FIELDS, OMIT, UNKEYED, VALUE, decide, listed, privateKey, privateValue } from '../../app/utils/usageFields.js'
+import registry from '../../app/utils/usageFields.json'
 import { describeChange, fieldKey, fieldValue, formValues } from '../../app/utils/usageLog.js'
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '../../app')
@@ -69,6 +70,15 @@ describe('utils/usageFields - decisions', () => {
       expect(privateValue(value), value).toBe(true)
     }
     expect(privateValue('Restart Cafe Penge')).toBe(false)
+  })
+
+  it('lists each key once, in a group with a reason', () => {
+    const keys = registry.fields.flatMap((group) => group.fields)
+
+    expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([])
+    expect(registry.fields.filter((group) => !group.why || typeof group.record !== 'boolean' || !group.fields.length)).toEqual([])
+    expect(registry.unkeyed.filter((entry) => !entry.why)).toEqual([])
+    expect(Object.keys(FIELDS)).toHaveLength(keys.length)
   })
 
   it('takes the longest matching prefix', () => {
@@ -290,7 +300,7 @@ describe('utils/usageFields - every field is classified', () => {
       ...[...prefixes].filter((prefix) => !coveredByPattern(prefix)).map((prefix) => `${prefix}*`),
     ]
 
-    expect(missing, 'Add these to client/app/utils/usageFields.js').toEqual([])
+    expect(missing, 'Add these to client/app/utils/usageFields.json').toEqual([])
   })
 
   it('lists exactly the fields that have no key', () => {
@@ -302,6 +312,6 @@ describe('utils/usageFields - every field is classified', () => {
       ? ![...prefixes, ...keys].some((k) => k.startsWith(entry.slice(0, -1)))
       : !keys.has(entry))
 
-    expect(stale, 'Remove these from client/app/utils/usageFields.js').toEqual([])
+    expect(stale, 'Remove these from client/app/utils/usageFields.json').toEqual([])
   })
 })

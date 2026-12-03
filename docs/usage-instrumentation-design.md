@@ -63,9 +63,10 @@ visitors who said yes to analytics, are the session id and user id added.
   Custom pickers (`role="combobox"` with `data-value`, as in the device form)
   and rich-text editors count as fields.
 
-**Which fields have what was typed recorded** ✔. `client/app/utils/usageFields.js`
-lists every form field in the client as `value` or `omit`; it is the one
-place to read every decision. A field's key is its `data-testid`, else an id
+**Which fields have what was typed recorded** ✔. `client/app/utils/usageFields.json`
+lists every form field in the client as recorded or not, in groups that each
+give the reason; it is the one place to read every decision
+(`usageFields.js` holds the rules that apply it). A field's key is its `data-testid`, else an id
 bootstrap-vue-next did not generate, else its name. The rule: record what is
 typed into fields that other members or the public can see anyway (group,
 event and repair details, a person's profile) and non-personal choices
@@ -260,7 +261,7 @@ Production mining output is not trusted until this gate passes.
   strictly less than the nginx access logs already kept); session and user
   ids only with a yes.
 - Typed text only for fields that other members or the public can see
-  anyway, as listed in `client/app/utils/usageFields.js`, and only when saved
+  anyway, as listed in `client/app/utils/usageFields.json`, and only when saved
   (fields outside a form, such as filters, on each change). Never collected: passwords, email
   addresses, people's phone numbers, age or gender, invite lists and
   messages, files, query strings, URLs with ids, IP addresses, link text,
@@ -307,7 +308,7 @@ Production mining output is not trusted until this gate passes.
 |---|---|
 | Consent model | Two-tier: route-level server logs for everyone; session/user ids and browser events only with an explicit yes (v3) |
 | Client transport | Own endpoint, `POST /api/v2/usage/events` (v3; was Matomo) |
-| Typed values | Decided field by field in `client/app/utils/usageFields.js`: kept for fields other members or the public can see anyway, never for passwords, email addresses or other private details; unlisted fields omitted (v3) |
+| Typed values | Decided field by field in `client/app/utils/usageFields.json`: kept for fields other members or the public can see anyway, never for passwords, email addresses or other private details; unlisted fields omitted (v3) |
 | Store of record | Loki for both streams, self-hosted on Fly (v3) |
 | Matomo | Retired from this design; the Nuxt client does not load it (v3) |
 | Session recording | Not needed (v3) |
@@ -318,5 +319,5 @@ Production mining output is not trusted until this gate passes.
 ## Non-goals
 
 Session recording / DOM recording; keystroke, mouse-path or scroll capture;
-values of fields not marked public in `usageFields.js`; any third-party analytics service; replacing Sentry; real-time
+values of fields not marked public in `usageFields.json`; any third-party analytics service; replacing Sentry; real-time
 dashboards; instrumenting iframe stat embeds; capture on per-PR preview apps.

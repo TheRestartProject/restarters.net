@@ -16,7 +16,7 @@ import {
 } from '~/utils/usageLog.js'
 
 // Usage logging: records page views, clicks, field changes and form submits
-// (see utils/usageLog.js for what is sent, and utils/usageFields.js for which
+// (see utils/usageLog.js for what is sent, and utils/usageFields.json for which
 // fields have what was typed recorded). Active only while the
 // server has it switched on (GET /api/v2/session's config.usage_logging,
 // loaded by plugins/session.ts before this runs) and the visitor has said yes

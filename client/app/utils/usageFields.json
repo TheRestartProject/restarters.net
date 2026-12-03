@@ -1,0 +1,374 @@
+{
+  "about": "Which form fields usage logging records what was typed into (client/app/utils/usageFields.js reads this). record true: what is typed is recorded. record false: only whether the field is filled in. A field not listed is never recorded with its value. Keys are a field's data-testid, else an id bootstrap-vue-next did not generate, else its name; a rich-text editor's key is the data-testid on its own root. A key ending in * covers every key with that prefix. client/tests/utils/usageFields.spec.js fails when a field in client/app is missing here, or when an entry no longer matches a field.",
+  "privateKeyParts": {
+    "why": "Parts of a key that mark it as private whatever the fields list says, matched anywhere in the key: 'mail' catches email, e-mail and useremail, 'tel' and 'phone' catch telephone and phonenumber. Chosen so that no field recorded below contains one, and so that the group and event location fields are not caught. The server (UsageController::PRIVATE_KEY_PARTS) uses the same list, which UsageLoggingTest checks.",
+    "parts": [
+      "pass",
+      "pwd",
+      "mail",
+      "phone",
+      "tel",
+      "mobile",
+      "contact",
+      "gender",
+      "sex",
+      "birth",
+      "dob",
+      "invite",
+      "honeypot",
+      "token",
+      "secret"
+    ]
+  },
+  "fields": [
+    {
+      "why": "Groups: on the group page, which any member can see.",
+      "record": true,
+      "fields": [
+        "group-form-name",
+        "group-form-website",
+        "group-form-description",
+        "group-form-area",
+        "group-form-timezone",
+        "group-form-networks-search",
+        "group-form-tags-search",
+        "group-form-moderate"
+      ]
+    },
+    {
+      "why": "Group email: on the group page, but email addresses are never recorded.",
+      "record": false,
+      "fields": [
+        "group-form-email"
+      ]
+    },
+    {
+      "why": "Group phone: on the group page, but often a person's own mobile, and long digit runs are blanked anyway.",
+      "record": false,
+      "fields": [
+        "group-form-phone"
+      ]
+    },
+    {
+      "why": "Network-defined extra fields on a group: what networks put in them is unknown.",
+      "record": false,
+      "fields": [
+        "group-network-data-field-*",
+        "group-network-data-new-label"
+      ]
+    },
+    {
+      "why": "Addresses of groups and events (LocationPicker): on their pages and maps.",
+      "record": true,
+      "fields": [
+        "location-picker-input",
+        "location-picker-postcode",
+        "location-picker-lat",
+        "location-picker-lng"
+      ]
+    },
+    {
+      "why": "Events: on the event page.",
+      "record": true,
+      "fields": [
+        "event-form-venue",
+        "event-form-online",
+        "event-form-link",
+        "event-form-description",
+        "event-form-date-native",
+        "event-form-start",
+        "event-form-end",
+        "event-approve",
+        "event-attendees-participants-count-input",
+        "event-attendees-volunteers-count-input"
+      ]
+    },
+    {
+      "why": "Adding a volunteer names a person, which is not public.",
+      "record": false,
+      "fields": [
+        "event-add-volunteer-user",
+        "event-add-volunteer-name",
+        "event-add-volunteer-email"
+      ]
+    },
+    {
+      "why": "Invites: address lists and personal messages. The links are read-only.",
+      "record": false,
+      "fields": [
+        "event-invite-all-members",
+        "event-invite-message",
+        "event-invite-link",
+        "group-invite-emails",
+        "group-invite-message",
+        "group-invite-link"
+      ]
+    },
+    {
+      "why": "The same key for every tag picker, including the invite address entry.",
+      "record": false,
+      "fields": [
+        "tag-multiselect-input"
+      ]
+    },
+    {
+      "why": "Repair records: in the event's device list and the repair data export.",
+      "record": true,
+      "fields": [
+        "device-form-item-type",
+        "device-form-category",
+        "device-form-brand",
+        "device-form-model",
+        "device-form-age",
+        "device-form-weight",
+        "device-form-problem",
+        "device-form-status",
+        "device-form-next-steps",
+        "device-form-spare-parts",
+        "device-form-barrier",
+        "device-form-quantity"
+      ]
+    },
+    {
+      "why": "Device notes: only in the edit form, for the people who can edit the record.",
+      "record": false,
+      "fields": [
+        "device-form-notes"
+      ]
+    },
+    {
+      "why": "Device reference: a group's own cross-reference id, not shown anywhere.",
+      "record": false,
+      "fields": [
+        "device-form-reference"
+      ]
+    },
+    {
+      "why": "Profile: the profile page, which any member can see.",
+      "record": true,
+      "fields": [
+        "profile-name",
+        "profile-country",
+        "profile-town-city",
+        "profile-biography",
+        "language-select",
+        "skills-select",
+        "repair-dir-select"
+      ]
+    },
+    {
+      "why": "Profile: email address, age and gender are private.",
+      "record": false,
+      "fields": [
+        "profile-email",
+        "profile-age",
+        "profile-gender"
+      ]
+    },
+    {
+      "why": "A yes/no, but its key names email, so the hard rule omits it.",
+      "record": false,
+      "fields": [
+        "email-preferences-invites"
+      ]
+    },
+    {
+      "why": "Registration and the consent page: the same profile details and choices.",
+      "record": true,
+      "fields": [
+        "register-name",
+        "register-city",
+        "register-country",
+        "register-skill-*",
+        "register-newsletter",
+        "register-consent-gdpr",
+        "register-consent-future-data",
+        "consent-name",
+        "consent-city",
+        "consent-country",
+        "consent-skill-*",
+        "consent-newsletter",
+        "consent-gdpr",
+        "consent-future-data"
+      ]
+    },
+    {
+      "why": "A yes/no to invites to nearby events, but the key contains 'invite', so the hard rule omits it.",
+      "record": false,
+      "fields": [
+        "register-invites",
+        "consent-invites"
+      ]
+    },
+    {
+      "why": "Registration and the consent page: email address, age, gender and passwords are private.",
+      "record": false,
+      "fields": [
+        "register-email",
+        "register-age",
+        "register-gender",
+        "register-password",
+        "register-password-confirmation",
+        "consent-email",
+        "consent-age",
+        "consent-gender"
+      ]
+    },
+    {
+      "why": "Honeypots: bots fill these hidden fields, and people never see them.",
+      "record": false,
+      "fields": [
+        "register-honeypot",
+        "login-honeypot"
+      ]
+    },
+    {
+      "why": "Signing in and passwords.",
+      "record": false,
+      "fields": [
+        "login-email",
+        "login-password",
+        "recover-email",
+        "reset-email",
+        "reset-password",
+        "reset-password-confirmation",
+        "password-current",
+        "password-new",
+        "password-new-repeat"
+      ]
+    },
+    {
+      "why": "Searches and filters over public data.",
+      "record": true,
+      "fields": [
+        "event-filters-search",
+        "event-filters-start",
+        "event-filters-end",
+        "groups-table-filter-name",
+        "groups-table-filter-tags-search",
+        "device-search-powered",
+        "device-search-category",
+        "device-search-item-type",
+        "device-search-brand",
+        "device-search-model",
+        "device-search-comments",
+        "device-search-status",
+        "device-search-group",
+        "device-search-from-date",
+        "device-search-to-date",
+        "add-data-group",
+        "add-data-event",
+        "calendars-area-select"
+      ]
+    },
+    {
+      "why": "Admin: the user list. Choices are recorded.",
+      "record": true,
+      "fields": [
+        "users-filter-country",
+        "users-filter-role",
+        "users-filter-permissions",
+        "create-user-role"
+      ]
+    },
+    {
+      "why": "Admin: the user list. Searches for a person are not recorded.",
+      "record": false,
+      "fields": [
+        "users-filter-name",
+        "users-filter-email",
+        "users-filter-location"
+      ]
+    },
+    {
+      "why": "Admin: a new person's name, email and password, typed before they have a profile.",
+      "record": false,
+      "fields": [
+        "create-user-name",
+        "create-user-email",
+        "create-user-password",
+        "create-user-password-repeat"
+      ]
+    },
+    {
+      "why": "Admin: a user's role, groups and permissions.",
+      "record": true,
+      "fields": [
+        "admin-role-select",
+        "admin-groups-select",
+        "admin-preference-*",
+        "admin-permission-*"
+      ]
+    },
+    {
+      "why": "Admin: roles, tags, brands, skills, categories and networks.",
+      "record": true,
+      "fields": [
+        "roles-edit-name",
+        "role-permission-*",
+        "network-tags-create-name",
+        "network-tags-create-description",
+        "network-tags-edit-name",
+        "network-tags-edit-description",
+        "network-associate-groups-select",
+        "brands-create-*",
+        "brands-edit-*",
+        "tags-create-*",
+        "tags-edit-*",
+        "skills-create-*",
+        "skills-edit-*",
+        "category-create-*",
+        "category-edit-*"
+      ]
+    },
+    {
+      "why": "Network reporting address: could carry the address of a private reporting dashboard.",
+      "record": false,
+      "fields": [
+        "network-edit-reporting-url"
+      ]
+    },
+    {
+      "why": "The cookie settings dialog.",
+      "record": true,
+      "fields": [
+        "cookie-analytics-yes",
+        "cookie-analytics-no",
+        "cookie-toggle-*"
+      ]
+    },
+    {
+      "why": "Read-only links and embed codes: nothing is typed, and calendar links hold private keys.",
+      "record": false,
+      "fields": [
+        "event-share-stats-headline-embed",
+        "event-share-stats-co2-embed",
+        "group-share-stats-headline-embed",
+        "group-share-stats-co2-embed",
+        "calendars-user-url",
+        "calendars-area-url",
+        "party-calendar-url",
+        "group-events-calendar-url"
+      ]
+    },
+    {
+      "why": "Photos.",
+      "record": false,
+      "fields": [
+        "tus-image-upload-file-input"
+      ]
+    }
+  ],
+  "unkeyed": [
+    {
+      "why": "Fields with no stable key, so never recorded with a value: read-only calendar links for each group, and the admin all-events link.",
+      "file": "components/profile/CalendarsTab.vue",
+      "count": 2
+    },
+    {
+      "why": "Fields with no stable key, so never recorded with a value: the profile photo file input.",
+      "file": "components/profile/ProfilePhotoTab.vue",
+      "count": 1
+    }
+  ]
+}

@@ -24,8 +24,8 @@ class UsageController extends Controller
     // Parts of a field name that mark it as private whatever the client sent:
     // its value is dropped. Matched anywhere in the name, so 'mail' catches
     // email, e-mail and useremail. The client's own list
-    // (client/app/utils/usageFields.js) decides which fields send a value at
-    // all; this is the backstop. Must match the client's PRIVATE_KEY_PARTS,
+    // (client/app/utils/usageFields.json) decides which fields send a value at
+    // all; this is the backstop. Must match privateKeyParts in that file,
     // which UsageLoggingTest checks, along with that no field the client
     // marks as public is caught.
     public const PRIVATE_KEY_PARTS = ['pass', 'pwd', 'mail', 'phone', 'tel', 'mobile', 'contact', 'gender', 'sex', 'birth', 'dob', 'invite', 'honeypot', 'token', 'secret'];
@@ -59,7 +59,7 @@ class UsageController extends Controller
      *      operationId="usageEventsv2",
      *      tags={"Usage"},
      *      summary="Record page views, clicks, field changes and form submits for usage logging",
-     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only when the client sends it, which it does only for fields that other members or the public can see anyway (client/app/utils/usageFields.js): never for a field whose name contains a word marking it as private (password, mail, phone, tel, contact, gender, birth, invite and the like). Values are cut to 500 characters. Email addresses, however written, and runs of 6 or more digits, however separated, are blanked. Rate-limited per visitor.",
+     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only when the client sends it, which it does only for fields that other members or the public can see anyway (client/app/utils/usageFields.json): never for a field whose name contains a word marking it as private (password, mail, phone, tel, contact, gender, birth, invite and the like). Values are cut to 500 characters. Email addresses, however written, and runs of 6 or more digits, however separated, are blanked. Rate-limited per visitor.",
      *      @OA\Parameter(
      *          name="X-Session-ID",
      *          in="header",
@@ -250,6 +250,7 @@ class UsageController extends Controller
     /**
      * Whether a field's name marks it as private (see PRIVATE_KEY_PARTS).
      */
+    #[NoStory(reason: 'Helper shared with UsageLoggingTest, not a route')]
     public static function privateField(string $field): bool
     {
         $field = strtolower($field);

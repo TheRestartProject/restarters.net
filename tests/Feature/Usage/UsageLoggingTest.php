@@ -283,16 +283,19 @@ class UsageLoggingTest extends TestCase
 
     public function testThePrivateWordsMatchTheClientAndCatchNoPublicField(): void
     {
-        $client = file_get_contents(base_path('client/app/utils/usageFields.js'));
+        $registry = json_decode(file_get_contents(base_path('client/app/utils/usageFields.json')), true);
 
-        preg_match('/PRIVATE_KEY_PARTS = \[([^\]]*)\]/', $client, $list);
-        preg_match_all("/'([^']+)'/", $list[1], $parts);
-        $this->assertSame(UsageController::PRIVATE_KEY_PARTS, $parts[1]);
+        $this->assertSame(UsageController::PRIVATE_KEY_PARTS, $registry['privateKeyParts']['parts']);
 
-        preg_match_all("/^\s*'([^']+)': VALUE,/m", $client, $values);
-        $this->assertGreaterThan(90, count($values[1]));
+        $values = [];
+        foreach ($registry['fields'] as $group) {
+            if ($group['record']) {
+                array_push($values, ...$group['fields']);
+            }
+        }
+        $this->assertGreaterThan(90, count($values));
 
-        $caught = array_filter($values[1], fn ($key) => UsageController::privateField(str_replace('*', 'x', $key)));
+        $caught = array_filter($values, fn ($key) => UsageController::privateField(str_replace('*', 'x', $key)));
         $this->assertSame([], array_values($caught), 'Fields the client marks public that the server would drop');
 
         // The names the old whole-word match let through.
