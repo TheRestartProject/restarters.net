@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CookieConsent from '../../app/components/CookieConsent.vue'
 import clientEn from '../../i18n/locales/client-en.json'
 import { useCookieConsent } from '../../app/composables/useCookieConsent.js'
@@ -11,11 +11,11 @@ const NuxtLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 // driving bootstrap-vue-next's real modal; @ok fires from the stub's save
 // button, as BModal would.
 const BModalStub = {
-  props: ['modelValue', 'title', 'okTitle'],
+  props: ['modelValue', 'title', 'okTitle', 'okDisabled'],
   emits: ['ok', 'update:modelValue'],
   template: `<div v-if="modelValue">
     <slot />
-    <button data-testid="modal-ok" @click="$emit('ok')">{{ okTitle }}</button>
+    <button data-testid="modal-ok" :disabled="okDisabled" @click="$emit('ok')">{{ okTitle }}</button>
   </div>`,
 }
 const BFormCheckboxStub = {
@@ -48,12 +48,18 @@ describe('components/CookieConsent', () => {
     useCookieConsent().reopen()
   })
 
-  it('shows the banner with the notice text, settings control and OK button', () => {
+  it('shows the banner with the notice text, the question, settings control and Yes and No', () => {
     const wrapper = mountBanner()
     expect(wrapper.find('[data-testid="cookie-consent"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('We use cookies')
+    expect(wrapper.text()).toContain('Can we record how you use the site?')
     expect(wrapper.find('[data-testid="cookie-consent-settings"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="cookie-consent-accept"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="cookie-consent-yes"]').text()).toBe('Yes')
+    expect(wrapper.find('[data-testid="cookie-consent-no"]').text()).toBe('No')
+    // Neither answer is pushed: both buttons look the same.
+    expect(wrapper.find('[data-testid="cookie-consent-yes"]').classes())
+      .toEqual(wrapper.find('[data-testid="cookie-consent-no"]').classes())
+    expect(wrapper.find('[data-testid="cookie-consent-accept"]').exists()).toBe(false)
   })
 
   // The defect this replaces: "Cookie settings" navigated to the policy
@@ -87,26 +93,75 @@ describe('components/CookieConsent', () => {
     expect(wrapper.find('[data-testid="cookie-category-essential"]').text()).toContain('Always on')
   })
 
+  it('keeps Save disabled until analytics is answered, with neither answer chosen in advance', async () => {
+    const wrapper = mountBanner()
+    await wrapper.find('[data-testid="cookie-consent-settings"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="cookie-toggle-analytics"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="cookie-analytics-yes"]').element.checked).toBe(false)
+    expect(wrapper.find('[data-testid="cookie-analytics-no"]').element.checked).toBe(false)
+    expect(wrapper.find('[data-testid="modal-ok"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="cookie-analytics-required"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="cookie-analytics-no"]').setValue(true)
+
+    expect(wrapper.find('[data-testid="modal-ok"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-testid="cookie-analytics-required"]').exists()).toBe(false)
+  })
+
   it('persists per-category choices, so analytics can be declined', async () => {
     const wrapper = mountBanner()
     await wrapper.find('[data-testid="cookie-consent-settings"]').trigger('click')
 
-    await wrapper.find('[data-testid="cookie-toggle-analytics"]').setValue(false)
+    await wrapper.find('[data-testid="cookie-analytics-no"]').setValue(true)
+    await wrapper.find('[data-testid="cookie-toggle-performace"]').setValue(false)
     await wrapper.find('[data-testid="modal-ok"]').trigger('click')
 
     const stored = storedConsent()
-    expect(stored.analytics).toBe(false)
+    expect(stored).toMatchObject({ analytics: false, performace: false, v: 2 })
     // Essential is forced on regardless of what was submitted.
     expect(stored.necessary).toBe(true)
+    expect(useCookieConsent().analyticsEnabled.value).toBe(false)
     expect(wrapper.find('[data-testid="cookie-consent"]').exists()).toBe(false)
   })
 
-  it("OK accepts develop's defaults - marketing off, analytics on", async () => {
+  it('Yes turns analytics on, and only analytics', async () => {
     const wrapper = mountBanner()
-    await wrapper.find('[data-testid="cookie-consent-accept"]').trigger('click')
+    await wrapper.find('[data-testid="cookie-consent-yes"]').trigger('click')
 
-    const stored = storedConsent()
-    expect(stored).toMatchObject({ necessary: true, performace: true, analytics: true, marketing: false })
+    expect(storedConsent()).toMatchObject({ necessary: true, performace: true, analytics: true, marketing: false, v: 2 })
+    expect(useCookieConsent().analyticsEnabled.value).toBe(true)
     expect(wrapper.find('[data-testid="cookie-consent"]').exists()).toBe(false)
+  })
+
+  it('No turns analytics off', async () => {
+    const wrapper = mountBanner()
+    await wrapper.find('[data-testid="cookie-consent-no"]').trigger('click')
+
+    expect(storedConsent()).toMatchObject({ analytics: false, v: 2 })
+    expect(useCookieConsent().analyticsEnabled.value).toBe(false)
+    expect(wrapper.find('[data-testid="cookie-consent"]').exists()).toBe(false)
+  })
+
+  // Live's OK switched analytics on without asking, so a cookie from before
+  // the question existed counts as no answer: no analytics, and ask again,
+  // keeping its other choices.
+  it('asks again when the stored choice predates the question', async () => {
+    const legacy = { necessary: true, performace: false, analytics: true, marketing: false, date: '2025-01-01' }
+    document.cookie = `gdprcookienotice=${encodeURIComponent(JSON.stringify(legacy))}; path=/`
+
+    // A fresh copy of the composable reads the cookie as it does on page load.
+    vi.resetModules()
+    const { useCookieConsent: fresh } = await import('../../app/composables/useCookieConsent.js')
+    const consent = fresh()
+
+    expect(consent.decided.value).toBe(false)
+    expect(consent.analyticsEnabled.value).toBe(false)
+    expect(consent.choices.value).toMatchObject({ analytics: null, performace: false })
+
+    consent.answer(true)
+
+    expect(storedConsent()).toMatchObject({ analytics: true, performace: false, v: 2 })
+    expect(consent.analyticsEnabled.value).toBe(true)
   })
 })
