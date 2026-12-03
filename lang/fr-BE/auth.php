@@ -32,4 +32,10 @@ return [
   'assigned_groups' => 'Attribués aux Repair Cafés',
   'save_user' => 'Sauver utilisateur',
   'login_before_using_shareable_link' => 'Pour compléter votre invitation, veuillez créer un compte ci-dessous, ou si vous avez déjà un compte <a href=":login_url">connectez-vous</a>.',
+  'email_unconfirmed' => 'Veuillez d\'abord confirmer votre adresse e-mail. Utilisez le lien de l\'e-mail que nous vous avons envoyé, ou demandez-en un nouveau depuis le message en haut de la page.',
+  'email_confirmed' => 'Merci, votre adresse e-mail est confirmée.',
+  'email_already_confirmed' => 'Votre adresse e-mail est déjà confirmée.',
+  'email_confirm_invalid' => 'Ce lien de confirmation ne fonctionne pas. Il a peut-être expiré. Connectez-vous et demandez-en un nouveau depuis le message en haut de la page.',
+  'email_confirm_sent' => 'Nous vous avons envoyé un nouvel e-mail de confirmation.',
+  'email_confirm_throttled' => 'Nous vous avons déjà envoyé plusieurs e-mails de confirmation. Vérifiez vos courriers indésirables, ou réessayez dans une heure.',
 ];

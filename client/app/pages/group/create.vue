@@ -1,6 +1,8 @@
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GroupForm from '~/components/groups/GroupForm.vue'
+import { useAuthStore } from '~/stores/auth.js'
 
 // /group/create - resources/views/group/create.blade.php +
 // GroupAddEditPage.vue (design.md §6.2 B6 task brief). The Blade page
@@ -11,6 +13,11 @@ definePageMeta({ auth: true })
 
 const { t } = useI18n()
 useHead({ title: t('general.new_group') })
+
+// The API refuses to create a group until the email address is confirmed, so
+// say so up front rather than after the whole form has been filled in.
+const authStore = useAuthStore()
+const unconfirmed = computed(() => authStore.user?.email_confirmed === false)
 
 // GroupCreateTest.php::testCreate + legacy window.location = '/group/edit/'
 // + id: on success the user lands on the edit page for the group they just
@@ -30,9 +37,14 @@ async function onCreated(id) {
              drop-shadow, 1px solid black border, square corners. -->
         <div class="group-create-box">
           <h1>{{ t('general.new_group') }}</h1>
-          <p>{{ t('groups.add_groups_content') }}</p>
+          <p v-if="unconfirmed" class="alert alert-warning" data-testid="group-create-unconfirmed">
+            {{ t('client.confirm_email.needed_to_create_group') }}
+          </p>
+          <template v-else>
+            <p>{{ t('groups.add_groups_content') }}</p>
 
-          <GroupForm @created="onCreated" />
+            <GroupForm @created="onCreated" />
+          </template>
         </div>
       </div>
     </div>

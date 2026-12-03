@@ -13,6 +13,8 @@ use App\Network;
 use App\UserGroups;
 use App\UsersPermissions;
 use DB;
+use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -20,9 +22,10 @@ use Illuminate\Support\Str;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 
-class User extends Authenticatable implements Auditable, HasLocalePreference
+class User extends Authenticatable implements Auditable, HasLocalePreference, MustVerifyEmail
 {
     use HasFactory;
+    use MustVerifyEmailTrait;
     use Notifiable;
     use SoftDeletes;
     use \Laravel\Sanctum\HasApiTokens;
@@ -383,6 +386,29 @@ class User extends Authenticatable implements Auditable, HasLocalePreference
         if ($newsletter) {
             $this->newsletter = 1;
         }
+    }
+
+    /**
+     * Mark the email address as confirmed. Returns false when it already was.
+     */
+    public function confirmEmail(): bool
+    {
+        if ($this->hasVerifiedEmail()) {
+            return false;
+        }
+
+        return $this->markEmailAsVerified();
+    }
+
+    /**
+     * Send the "confirm your email address" email (overrides Laravel's MustVerifyEmail, whose
+     * link points at a server route; ours opens the client's confirm page).
+     */
+    public function sendEmailVerificationNotification()
+    {
+        $this->notify(new \App\Notifications\ConfirmEmail([
+            'url' => \App\Services\EmailConfirmation::linkFor($this),
+        ]));
     }
 
     /*

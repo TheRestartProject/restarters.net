@@ -17,6 +17,13 @@ export const useToastStore = defineStore('toast', {
 
   actions: {
     push({ message, variant = 'info', timeout = 5000 }) {
+      // One failed request can be reported twice (the API layer and the
+      // calling store both toast it); show the same text only once.
+      const showing = this.toasts.find((toast) => toast.message === message)
+      if (showing) {
+        return showing.id
+      }
+
       const id = nextId++
       this.toasts.push({ id, message, variant, timeout })
       return id

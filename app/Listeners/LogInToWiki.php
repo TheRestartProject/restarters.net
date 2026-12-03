@@ -50,7 +50,9 @@ class LogInToWiki
 
             $user = $event->user;
 
-            if ($user->wiki_sync_status == WikiSyncStatus::CreateAtLogin) {
+            // The wiki account waits until the email address is confirmed: anyone can read the
+            // wiki without one, and nothing reviews new wiki edits.
+            if ($user->wiki_sync_status == WikiSyncStatus::CreateAtLogin && $user->hasVerifiedEmail()) {
                 Log::info("Need to create " . $user->name);
                 $this->createUserInWiki($user);
                 $user->refresh();

@@ -75,6 +75,19 @@ describe('stores/toast', () => {
     })
   })
 
+  it('push() shows the same text only once while it is still showing', () => {
+    const store = useToastStore()
+    const id1 = store.push({ message: 'Please confirm your email address first.', variant: 'warning' })
+    const id2 = store.error({ data: { message: 'Please confirm your email address first.' } })
+
+    expect(store.toasts).toHaveLength(1)
+    expect(id2).toBe(id1)
+
+    store.dismiss(id1)
+    store.push({ message: 'Please confirm your email address first.' })
+    expect(store.toasts).toHaveLength(1)
+  })
+
   it('dismiss() removes only the matching toast', () => {
     const store = useToastStore()
     const id1 = store.push({ message: 'One' })
