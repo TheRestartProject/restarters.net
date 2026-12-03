@@ -28,6 +28,26 @@ describe('BaseAPI', () => {
     )
   })
 
+  it('adds the extra headers getHeaders() returns, such as the usage session id', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 'ok' })
+
+    const api = new BaseAPI({
+      base: 'http://localhost:8001',
+      getToken: () => 'abc123',
+      getLocale: () => null,
+      getHeaders: () => ({ 'X-Session-ID': '7c9e6679-7425-40de-944b-e07fc1f90ae7' }),
+    })
+
+    await api.$get('/api/v2/session')
+
+    expect(ofetchMock).toHaveBeenCalledWith(
+      '/api/v2/session',
+      expect.objectContaining({
+        headers: { 'X-Session-ID': '7c9e6679-7425-40de-944b-e07fc1f90ae7', Authorization: 'Bearer abc123' },
+      })
+    )
+  })
+
   it('omits the Authorization header when there is no token', async () => {
     ofetchMock.mockResolvedValueOnce({ data: 'ok' })
 
