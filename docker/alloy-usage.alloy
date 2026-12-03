@@ -1,0 +1,71 @@
+// Grafana Alloy: ships the usage log to Loki (docs/usage-instrumentation-design.md).
+//
+// Laravel (App\Services\UsageLog) writes one JSON line per event to
+// storage/logs/usage/<source>-<date>.log, which on Fly is
+// /var/log/laravel/usage on the persistent volume. Each line is
+//   {"timestamp": ..., "labels": {"app", "source", "event_type"}, "message": {...}}
+// The labels become Loki stream labels and the message becomes the log line.
+// Session and user ids stay inside the message: as labels they would make a
+// stream per visitor.
+//
+// Started by docker/alloy-run.sh, only when usage logging is switched on and
+// USAGE_LOKI_URL names the Loki app (restarters-loki on Fly's private network).
+
+local.file_match "usage" {
+  path_targets = [{
+    __path__ = sys.env("USAGE_LOG_PATH") + "/*.log",
+  }]
+}
+
+loki.source.file "usage" {
+  targets    = local.file_match.usage.targets
+  forward_to = [loki.process.usage.receiver]
+}
+
+loki.process "usage" {
+  forward_to = [loki.write.loki.receiver]
+
+  stage.json {
+    expressions = {
+      timestamp = "timestamp",
+      labels    = "labels",
+      message   = "message",
+    }
+  }
+
+  stage.json {
+    source      = "labels"
+    expressions = {
+      app        = "app",
+      source     = "source",
+      event_type = "event_type",
+    }
+  }
+
+  stage.labels {
+    values = {
+      app        = "app",
+      source     = "source",
+      event_type = "event_type",
+    }
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  stage.output {
+    source = "message"
+  }
+}
+
+loki.write "loki" {
+  endpoint {
+    url = sys.env("USAGE_LOKI_URL") + "/loki/api/v1/push"
+  }
+
+  external_labels = {
+    env = sys.env("APP_ENV"),
+  }
+}

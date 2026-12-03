@@ -100,6 +100,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install pdo_mysql bcmath zip intl gd exif pcntl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Grafana Alloy ships the usage log to Loki (docker/alloy-usage.alloy, started by docker/alloy-run.sh only
+# when usage logging is switched on). From Grafana's Debian repository, pinned to the version Freegle runs.
+RUN mkdir -p /etc/apt/keyrings \
+    && curl -fsSL https://apt.grafana.com/gpg.key | gpg --dearmor -o /etc/apt/keyrings/grafana.gpg \
+    && echo "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main" > /etc/apt/sources.list.d/grafana.list \
+    && apt-get update && apt-get install -y --no-install-recommends alloy=1.4.2-1 \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+COPY docker/alloy-usage.alloy /etc/alloy/usage.alloy
+COPY docker/alloy-run.sh /usr/local/bin/alloy-run.sh
+RUN chmod +x /usr/local/bin/alloy-run.sh
+
 # Install xmlrpc
 RUN pecl install channel://pecl.php.net/xmlrpc-1.0.0RC3 && docker-php-ext-enable xmlrpc
 
@@ -160,11 +171,12 @@ COPY docker/restart-yesterday.sh /usr/local/bin/restart-yesterday.sh
 RUN chmod +x /usr/local/bin/db-backup.sh /usr/local/bin/restart-yesterday.sh
 
 # Set up cron: Laravel scheduler + queue watchdog + hourly DB backup + daily yesterday restart (5am UTC)
-# + hourly logrotate.
+# + hourly logrotate + hourly removal of usage-log files over three days old (Alloy has long since shipped them;
+# they are named by date, so logrotate does not handle them).
 # flock -n guards the backup so a slow run can never overlap with the next hourly invocation.
 # logrotate is called directly rather than via /etc/cron.daily, which nothing runs in this container. Hourly so
 # the maxsize limits in logrotate-fly.conf can act between daily rotations.
-RUN printf '* * * * * cd /var/www && php artisan schedule:run >> /dev/null 2>&1\n* * * * * /usr/local/bin/queue-watchdog.sh\n0 * * * * flock -n /tmp/db-backup.lock /usr/local/bin/db-backup.sh\n0 5 * * * /usr/local/bin/restart-yesterday.sh\n17 * * * * /usr/sbin/logrotate /etc/logrotate.conf\n' | crontab -
+RUN printf '* * * * * cd /var/www && php artisan schedule:run >> /dev/null 2>&1\n* * * * * /usr/local/bin/queue-watchdog.sh\n0 * * * * flock -n /tmp/db-backup.lock /usr/local/bin/db-backup.sh\n0 5 * * * /usr/local/bin/restart-yesterday.sh\n17 * * * * /usr/sbin/logrotate /etc/logrotate.conf\n41 * * * * find /var/www/storage/logs/usage -name "*.log" -mmin +4320 -delete 2>/dev/null\n' | crontab -
 
 # Set working directory
 WORKDIR /var/www

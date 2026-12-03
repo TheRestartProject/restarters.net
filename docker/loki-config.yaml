@@ -1,0 +1,58 @@
+# Loki for the usage log (docs/usage-instrumentation-design.md), run as the private Fly app restarters-loki
+# (fly-loki.toml). Single process, everything on the /loki volume. No authentication: the app has no public
+# address, and only apps on the same Fly organisation's private network (restarters, over
+# restarters-loki.internal:3100) can reach it.
+
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+ingester:
+  # Restarters sends little, so chunks are flushed after a quiet half hour or two hours at most rather than
+  # Loki's defaults, which suit busier sites. Recent lines are queryable from memory until then.
+  chunk_idle_period: 30m
+  max_chunk_age: 2h
+
+limits_config:
+  # Keep 90 days, then the compactor deletes.
+  retention_period: 2160h
+  # A line over the size limit is cut short rather than dropped.
+  max_line_size_truncate: true
+  # Alloy keeps lines that could not be sent and sends them later, so accept older timestamps.
+  reject_old_samples: false
+  volume_enabled: true
+
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false

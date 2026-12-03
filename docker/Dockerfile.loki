@@ -1,0 +1,10 @@
+# Loki for the usage log: the private Fly app restarters-loki (fly-loki.toml).
+FROM grafana/loki:3.0.0
+
+COPY docker/loki-config.yaml /etc/loki/config.yaml
+
+# The image runs Loki as an unprivileged user, but a Fly volume is mounted owned by root, so Loki could not
+# write to /loki. The app has no public address.
+USER root
+
+CMD ["-config.file=/etc/loki/config.yaml"]
