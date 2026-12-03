@@ -289,6 +289,18 @@
     },
     "uploads": {
       "off": "L'envoi de photos est désactivé sur ce site."
+    },
+    "confirm_email": {
+      "title": "Confirmez votre adresse e-mail",
+      "done": "Merci, votre adresse e-mail est confirmée. Vous pouvez maintenant créer des groupes et des événements et enregistrer des réparations.",
+      "continue": "Aller à votre tableau de bord",
+      "sign_in": "Se connecter",
+      "invalid": "Ce lien de confirmation ne fonctionne pas. Il a peut-être expiré, ou votre adresse e-mail a changé depuis son envoi.",
+      "resend": "Renvoyer l'e-mail",
+      "sent": "Nous vous avons envoyé un nouvel e-mail de confirmation.",
+      "send_failed": "Désolé, nous n'avons pas pu envoyer l'e-mail. Veuillez réessayer plus tard.",
+      "banner": "Veuillez confirmer votre adresse e-mail pour créer des groupes et des événements et enregistrer des réparations. Nous avons envoyé un lien à {email}.",
+      "needed_to_create_group": "Veuillez confirmer votre adresse e-mail avant de créer un groupe. Utilisez le lien de l'e-mail que nous vous avons envoyé, ou demandez-en un nouveau depuis le message en haut de la page."
     }
   }
 }

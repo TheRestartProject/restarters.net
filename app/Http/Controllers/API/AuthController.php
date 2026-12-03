@@ -16,6 +16,7 @@ use App\Notifications\AdminNewUser;
 use App\Notifications\NewGroupMember;
 use App\Notifications\ResetPassword;
 use App\Party;
+use App\Services\EmailConfirmation;
 use App\User;
 use App\UserGroups;
 use App\WikiSyncStatus;
@@ -26,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +49,8 @@ use Illuminate\Validation\ValidationException;
 #[Feature('Users', description: 'User accounts, profiles, and authentication')]
 class AuthController extends Controller
 {
+    private const CONFIRMATION_RESENDS_PER_HOUR = 3;
+
     /**
      * @OA\Post(
      *      path="/api/v2/auth/login",
@@ -74,7 +78,8 @@ class AuthController extends Controller
      *                  @OA\Property(property="user", type="object",
      *                      @OA\Property(property="id", type="integer"),
      *                      @OA\Property(property="name", type="string"),
-     *                      @OA\Property(property="email", type="string")
+     *                      @OA\Property(property="email", type="string"),
+     *                      @OA\Property(property="email_confirmed", type="boolean")
      *                  )
      *              )
      *          )
@@ -200,7 +205,8 @@ class AuthController extends Controller
      *                  @OA\Property(property="user", type="object",
      *                      @OA\Property(property="id", type="integer"),
      *                      @OA\Property(property="name", type="string"),
-     *                      @OA\Property(property="email", type="string")
+     *                      @OA\Property(property="email", type="string"),
+     *                      @OA\Property(property="email_confirmed", type="boolean")
      *                  )
      *              )
      *          )
@@ -283,7 +289,13 @@ class AuthController extends Controller
             $user->skillsold()->sync($skills);
         }
 
+        // An emailed invite to this same address confirms it (claimInviteHash); otherwise the
+        // account has to confirm through the link in this email before it can create anything.
         $invite = $this->claimInvitesFor($user, $request);
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+        }
 
         event(new UserRegistered($user));
 
@@ -408,9 +420,122 @@ class AuthController extends Controller
         $user->rotateAPIToken();
         $user->tokens()->delete();
 
+        // The reset link went to this address, so using it proves the person owns it.
+        $user->confirmEmail();
+
         event(new PasswordChanged($user, $oldPassword));
 
         return response()->json(['message' => __('passwords.updated')]);
+    }
+
+    /**
+     * @OA\Post(
+     *      path="/api/v2/auth/email/confirm",
+     *      operationId="confirmEmailv2",
+     *      tags={"Auth"},
+     *      summary="Confirm an email address using the link from the confirmation email",
+     *      description="The confirm page passes on the link's four query parameters. No sign-in is needed: the signed link is the proof. Until an account's address is confirmed, creating groups and events, changing repair records, handling photos and sending invites are refused with 403 and reason email_unconfirmed.",
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\JsonContent(
+     *              required={"id","hash","expires","signature"},
+     *              @OA\Property(property="id", type="integer"),
+     *              @OA\Property(property="hash", type="string"),
+     *              @OA\Property(property="expires", type="integer", description="Unix time after which the link stops working"),
+     *              @OA\Property(property="signature", type="string")
+     *          )
+     *      ),
+     *      @OA\Response(
+     *          response=200,
+     *          description="Address confirmed (or already confirmed)",
+     *          @OA\JsonContent(
+     *              @OA\Property(property="data", type="object", @OA\Property(property="confirmed", type="boolean")),
+     *              @OA\Property(property="message", type="string")
+     *          )
+     *      ),
+     *      @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     *      @OA\Response(response=429, ref="#/components/responses/TooManyRequests")
+     * )
+     */
+    #[UserStory('As a Restarter, I can confirm my email address from the link in the email, so I can create groups and events and record repairs', persona: 'Restarter', theme: 'Registration & onboarding')]
+    public function confirmEmailv2(Request $request): JsonResponse
+    {
+        $request->validate([
+            'id' => 'required',
+            'hash' => 'required|string',
+            'expires' => 'required',
+            'signature' => 'required|string',
+        ]);
+
+        $user = EmailConfirmation::userFor(
+            $request->input('id'),
+            $request->input('hash'),
+            $request->input('expires'),
+            $request->input('signature')
+        );
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'signature' => [__('auth.email_confirm_invalid')],
+            ]);
+        }
+
+        $user->confirmEmail();
+
+        return response()->json([
+            'data' => ['confirmed' => true],
+            'message' => __('auth.email_confirmed'),
+        ]);
+    }
+
+    /**
+     * @OA\Post(
+     *      path="/api/v2/auth/email/resend",
+     *      operationId="resendConfirmationv2",
+     *      tags={"Auth"},
+     *      summary="Send the confirmation email again to the signed-in user",
+     *      description="Up to 3 times an hour per account. Does nothing for an address that is already confirmed.",
+     *      security={{"apiToken":{}}},
+     *      @OA\Response(
+     *          response=200,
+     *          description="Email sent, or the address was already confirmed",
+     *          @OA\JsonContent(
+     *              @OA\Property(property="data", type="object", @OA\Property(property="already_confirmed", type="boolean")),
+     *              @OA\Property(property="message", type="string")
+     *          )
+     *      ),
+     *      @OA\Response(response=401, ref="#/components/responses/Unauthenticated"),
+     *      @OA\Response(response=429, ref="#/components/responses/TooManyRequests")
+     * )
+     */
+    #[UserStory('As a Restarter, I can ask for the confirmation email again if it did not arrive', persona: 'Restarter', theme: 'Registration & onboarding')]
+    public function resendConfirmationv2(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return response()->json([
+                'data' => ['already_confirmed' => true],
+                'message' => __('auth.email_already_confirmed'),
+            ]);
+        }
+
+        $key = 'confirm-email-resend:'.$user->id;
+
+        if (RateLimiter::tooManyAttempts($key, self::CONFIRMATION_RESENDS_PER_HOUR)) {
+            return response()->json([
+                'message' => __('auth.email_confirm_throttled'),
+            ], 429);
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        $user->sendEmailVerificationNotification();
+
+        return response()->json([
+            'data' => ['already_confirmed' => false],
+            'message' => __('auth.email_confirm_sent'),
+        ]);
     }
 
     /**
@@ -658,6 +783,7 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'email_confirmed' => $user->hasVerifiedEmail(),
         ];
     }
 
@@ -729,6 +855,12 @@ class AuthController extends Controller
 
         if (! $acceptance) {
             return null;
+        }
+
+        // The invite hash only reaches people through the invite email, so an invite sent to
+        // this user's own address proves they own it.
+        if (is_string($acceptance->email) && strcasecmp(trim($acceptance->email), trim($user->email)) === 0) {
+            $user->confirmEmail();
         }
 
         if ($acceptance->type === 'event') {

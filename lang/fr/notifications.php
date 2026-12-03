@@ -99,4 +99,9 @@ return [
     'admin_no_devices_line1' => 'Votre modération est nécessaire pour \':name\'.',
     'admin_no_devices_line2' => 'Aucun appareil n\'a été ajouté pour cet événement.',
     'view_all' => 'Voir toutes les notifications',
+    'confirm_email_subject' => 'Confirmez votre adresse e-mail',
+    'confirm_email_line1' => 'Merci d\'avoir rejoint Restarters. Veuillez confirmer qu\'il s\'agit bien de votre adresse e-mail.',
+    'confirm_email_action' => 'Confirmer mon adresse e-mail',
+    'confirm_email_line2' => 'Une fois votre adresse confirmée, vous pourrez créer des groupes et des événements et enregistrer des réparations. Ce lien est valable :days jours.',
+    'confirm_email_noaction' => 'Si vous n\'avez pas créé de compte Restarters, vous pouvez ignorer cet e-mail.',
 ];

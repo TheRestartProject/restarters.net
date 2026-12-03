@@ -2059,6 +2059,9 @@ class UserController extends Controller
         $user->generateAndSetUsername();
         $user->save();
 
+        // An Administrator vouches for accounts they create, so these skip email confirmation.
+        $user->confirmEmail();
+
         return response()->json([
             'data' => (new UserAdmin($user))->toArray($request),
         ], 201);

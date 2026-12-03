@@ -288,6 +288,18 @@
     },
     "uploads": {
       "off": "Photo uploads are switched off on this site."
+    },
+    "confirm_email": {
+      "title": "Confirm your email address",
+      "done": "Thank you, your email address is confirmed. You can now create groups and events and record repairs.",
+      "continue": "Go to your dashboard",
+      "sign_in": "Log in",
+      "invalid": "This confirmation link does not work. It may have expired, or your email address may have changed since we sent it.",
+      "resend": "Send the email again",
+      "sent": "We have sent you a new confirmation email.",
+      "send_failed": "Sorry, we could not send the email. Please try again later.",
+      "banner": "Please confirm your email address to create groups and events and record repairs. We sent a link to {email}.",
+      "needed_to_create_group": "Please confirm your email address before creating a group. Use the link in the email we sent you, or send a new one from the message at the top of the page."
     }
   }
 }

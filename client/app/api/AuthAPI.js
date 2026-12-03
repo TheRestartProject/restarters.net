@@ -27,6 +27,17 @@ export default class AuthAPI extends BaseAPI {
     return this.$post('/api/v2/auth/password/forgot', { email })
   }
 
+  // The four query parameters of the link in the confirmation email. Needs no
+  // token: the signed link is the proof.
+  confirmEmail({ id, hash, expires, signature }) {
+    return this.$post('/api/v2/auth/email/confirm', { id, hash, expires, signature })
+  }
+
+  // Sends the confirmation email again to the signed-in user (3 times an hour).
+  resendConfirmation() {
+    return this.$post('/api/v2/auth/email/resend')
+  }
+
   // Records outstanding data consents (plus profile basics) for the current
   // user - the completion flow VerifyUserConsentApi gates mutations on.
   consent(payload) {

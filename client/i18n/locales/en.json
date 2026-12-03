@@ -223,7 +223,13 @@
         "choose_role": "Choose role",
         "assigned_groups": "Assigned to groups",
         "save_user": "Save user",
-        "login_before_using_shareable_link": "To complete your invitation please create an account below, or if you already have an account <a href=\"{login_url}\">login here</a>."
+        "login_before_using_shareable_link": "To complete your invitation please create an account below, or if you already have an account <a href=\"{login_url}\">login here</a>.",
+        "email_unconfirmed": "Please confirm your email address first. Use the link in the email we sent you, or send a new one from the message at the top of the page.",
+        "email_confirmed": "Thank you, your email address is confirmed.",
+        "email_already_confirmed": "Your email address is already confirmed.",
+        "email_confirm_invalid": "This confirmation link does not work. It may have expired. Sign in and send yourself a new one from the message at the top of the page.",
+        "email_confirm_sent": "We have sent you a new confirmation email.",
+        "email_confirm_throttled": "We have already sent you several confirmation emails. Please check your spam folder, or try again in an hour."
     },
     "brands": {
         "create_success": "Brand successfully created!",
@@ -1302,7 +1308,12 @@
         "admin_no_devices_title": "Moderation needed on event with no devices:",
         "admin_no_devices_line1": "Your moderation is needed for '{name}'.",
         "admin_no_devices_line2": "No devices have been added against this event.",
-        "view_all": "View all notifications"
+        "view_all": "View all notifications",
+        "confirm_email_subject": "Confirm your email address",
+        "confirm_email_line1": "Thanks for joining Restarters. Please confirm that this is your email address.",
+        "confirm_email_action": "Confirm my email address",
+        "confirm_email_line2": "Once you have confirmed it, you can create groups and events and record repairs. This link works for {days} days.",
+        "confirm_email_noaction": "If you did not create a Restarters account, you can ignore this email."
     },
     "onboarding": {
         "slide1_content": "<p>Thank you for joining our community space.</p>",

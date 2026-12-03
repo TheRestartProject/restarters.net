@@ -88,6 +88,9 @@ class UserCreate extends Command
             $user->role = Role::RESTARTER;
             $user->save();
 
+            // Whoever runs this command vouches for the account, so it skips email confirmation.
+            $user->confirmEmail();
+
             if ($user)
             {
                 $this->info("User created #" . $user->id);

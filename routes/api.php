@@ -58,7 +58,8 @@ Route::middleware('auth:sanctum,api')->group(function () {
     Route::prefix('/events')->group(function() {
         Route::get('/network/{date_from?}/{date_to?}', [API\EventController::class, 'getEventsByUsersNetworks']); // Used by Repair Together.
         Route::get('{id}/volunteers', [API\EventController::class, 'listVolunteers']);
-        Route::put('{id}/volunteers', [API\EventController::class, 'addVolunteer']);
+        // Can email an invite to any address, so it waits for email confirmation too.
+        Route::put('{id}/volunteers', [API\EventController::class, 'addVolunteer'])->middleware('email.confirmed');
     });
 
     Route::get('/usersgroups/changes', [API\UserGroupsController::class, 'changes']); // Used by Zapier
@@ -105,6 +106,9 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
                 Route::post('/password/forgot', [API\AuthController::class, 'forgotPasswordv2']);
                 Route::post('/password/reset', [API\AuthController::class, 'resetPasswordv2']);
                 Route::get('/password/recovery/{token}', [API\AuthController::class, 'recoveryInfov2']);
+                // Open to anyone: the emailed link is the proof, and it may be opened on a
+                // device where the person is not signed in.
+                Route::post('/email/confirm', [API\AuthController::class, 'confirmEmailv2']);
             });
             Route::get('/email-available', [API\AuthController::class, 'emailAvailablev2']);
             // Open to anyone, so a lapsed login still logs out of the wiki. The cookie middleware sends the wiki's
@@ -113,6 +117,7 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
                 ->middleware(\Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class);
             Route::middleware('auth:sanctum,api')->group(function() {
                 Route::post('/sso-ticket', [API\AuthController::class, 'ssoTicketv2']);
+                Route::post('/email/resend', [API\AuthController::class, 'resendConfirmationv2']);
             });
         });
 
@@ -131,7 +136,9 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
             // Audit trail for the edit page's Group log tab - Administrator
             // only, matching group/edit.blade.php:11's gate.
             Route::get('{id}/audits', [API\GroupController::class, 'auditsv2']);
-            Route::post('', [API\GroupController::class, 'createGroupv2']);
+            // email.confirmed: accounts must confirm their email address before creating
+            // groups and events, changing repair records, handling photos or sending invites.
+            Route::post('', [API\GroupController::class, 'createGroupv2'])->middleware('email.confirmed');
             Route::patch('{id}', [API\GroupController::class, 'updateGroupv2']);
 
             Route::get('{id}/volunteers', [API\GroupController::class, 'getVolunteersForGroupv2']);
@@ -142,11 +149,11 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
 
                 Route::post('{id}/members/me', [API\GroupMembershipController::class, 'joinv2']);
                 Route::delete('{id}/members/me', [API\GroupMembershipController::class, 'leavev2']);
-                Route::post('{id}/invites', [API\GroupMembershipController::class, 'invitesv2']);
+                Route::post('{id}/invites', [API\GroupMembershipController::class, 'invitesv2'])->middleware('email.confirmed');
                 Route::delete('{id}', [API\GroupMembershipController::class, 'archivev2']);
                 Route::delete('{id}/permanent', [API\GroupMembershipController::class, 'deletePermanentlyv2']);
-                Route::post('{id}/images', [API\GroupMembershipController::class, 'uploadImagev2']);
-                Route::delete('{id}/images/{idimages}', [API\GroupMembershipController::class, 'deleteImagev2']);
+                Route::post('{id}/images', [API\GroupMembershipController::class, 'uploadImagev2'])->middleware('email.confirmed');
+                Route::delete('{id}/images/{idimages}', [API\GroupMembershipController::class, 'deleteImagev2'])->middleware('email.confirmed');
             });
         });
 
@@ -157,7 +164,7 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
             Route::get('{id}/audits', [API\EventController::class, 'auditsv2']);
             Route::get('{id}/devices', [API\EventController::class, 'devicesv2']);
             Route::get('{id}', [API\EventController::class, 'getEventv2']);
-            Route::post('', [API\EventController::class, 'createEventv2']);
+            Route::post('', [API\EventController::class, 'createEventv2'])->middleware('email.confirmed');
             Route::patch('{id}', [API\EventController::class, 'updateEventv2']);
 
             Route::middleware('auth:sanctum,api')->group(function() {
@@ -166,9 +173,9 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
                 Route::patch('{id}/volunteers/{iduser}', [API\EventAttendanceController::class, 'patchVolunteerv2']);
                 Route::delete('{id}/volunteers/{idevents_users}', [API\EventAttendanceController::class, 'deleteVolunteerv2']);
                 Route::post('{id}/request-review', [API\EventAttendanceController::class, 'requestReviewv2']);
-                Route::post('{id}/invites', [API\EventAttendanceController::class, 'invitesv2']);
-                Route::post('{id}/images', [API\EventAttendanceController::class, 'uploadImagev2']);
-                Route::delete('{id}/images/{idimages}', [API\EventAttendanceController::class, 'deleteImagev2']);
+                Route::post('{id}/invites', [API\EventAttendanceController::class, 'invitesv2'])->middleware('email.confirmed');
+                Route::post('{id}/images', [API\EventAttendanceController::class, 'uploadImagev2'])->middleware('email.confirmed');
+                Route::delete('{id}/images/{idimages}', [API\EventAttendanceController::class, 'deleteImagev2'])->middleware('email.confirmed');
                 Route::delete('{id}', [API\EventAttendanceController::class, 'deleteEventv2']);
             });
         });
@@ -268,11 +275,13 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
             Route::get('', [API\DeviceController::class, 'listDevicesv2']);
 
             Route::get('{id}', [API\DeviceController::class, 'getDevicev2']);
-            Route::post('', [API\DeviceController::class, 'createDevicev2']);
-            Route::patch('{id}', [API\DeviceController::class, 'updateDevicev2']);
-            Route::delete('{id}', [API\DeviceController::class, 'deleteDevicev2']);
+            Route::middleware('email.confirmed')->group(function() {
+                Route::post('', [API\DeviceController::class, 'createDevicev2']);
+                Route::patch('{id}', [API\DeviceController::class, 'updateDevicev2']);
+                Route::delete('{id}', [API\DeviceController::class, 'deleteDevicev2']);
+            });
 
-            Route::middleware('auth:sanctum,api')->group(function() {
+            Route::middleware(['auth:sanctum,api', 'email.confirmed'])->group(function() {
                 Route::post('{id}/images', [API\DeviceController::class, 'uploadImagev2']);
                 Route::delete('{id}/images/{idimages}', [API\DeviceController::class, 'deleteImagev2']);
             });

@@ -14,6 +14,10 @@ import APIError from './APIError.js'
  *   getLocale()     - returns the current i18n locale code, or null/undefined
  *   onUnauthorized() - called when a 401 comes back from /session (see §4.4
  *                      client conventions: a 401 elsewhere must NOT log out)
+ *   onEmailUnconfirmed(data) - called when the API refuses an action because
+ *                      the account's email address is not confirmed yet (403
+ *                      with reason email_unconfirmed), so the person is told
+ *                      why, whatever the calling page does with the error
  */
 export default class BaseAPI {
   constructor(config = {}) {
@@ -21,6 +25,7 @@ export default class BaseAPI {
     this.getToken = config.getToken || (() => null)
     this.getLocale = config.getLocale || (() => null)
     this.onUnauthorized = config.onUnauthorized || (() => {})
+    this.onEmailUnconfirmed = config.onEmailUnconfirmed || (() => {})
   }
 
   async $request(method, path, { params, body } = {}) {
@@ -55,6 +60,10 @@ export default class BaseAPI {
       // any other endpoint leaves the session intact (design.md §4.4).
       if (status === 401 && this._isSessionPath(path)) {
         this.onUnauthorized()
+      }
+
+      if (status === 403 && data?.reason === 'email_unconfirmed') {
+        this.onEmailUnconfirmed(data)
       }
 
       throw new APIError({ status, data, path, method })

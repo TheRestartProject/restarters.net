@@ -73,6 +73,16 @@ test.describe('authentication', () => {
 
     await page.waitForURL('**/dashboard')
     await expect(page.getByTestId('nav-user-menu')).toBeVisible()
+
+    // A new account must confirm its email address before creating anything.
+    await expect(page.getByTestId('confirm-email-banner')).toContainText(email)
+    await page.goto('/group/create')
+    await expect(page.getByTestId('group-create-unconfirmed')).toBeVisible()
+  })
+
+  test('a confirmation link that does not work says so', async ({ page }) => {
+    await page.goto('/user/confirm-email?id=1&hash=nope&expires=1&signature=nope')
+    await expect(page.getByTestId('confirm-email-invalid')).toBeVisible()
   })
 
   test('registration rejects a taken email', async ({ page }) => {

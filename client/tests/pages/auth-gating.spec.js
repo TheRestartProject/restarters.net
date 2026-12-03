@@ -81,6 +81,8 @@ const EXPECTED_GATES = {
   '/tags': 'auth+role:Administrator',
   '/user/all': 'auth+role:Administrator',
   '/user/consent': 'auth',
+  // Public: the emailed link may be opened on a device that isn't signed in.
+  '/user/confirm-email': 'public',
   '/user/recover': 'public',
   '/user/register': 'guest',
   '/user/reset': 'public',
