@@ -16,8 +16,9 @@ return new class extends Migration
         });
 
         // Every account that exists today counts as confirmed: only accounts registered from
-        // now on have to confirm their address.
-        DB::table('users')->update(['email_verified_at' => DB::raw('COALESCE(created_at, NOW())')]);
+        // now on have to confirm their address. NOW() rather than created_at, because old rows
+        // can hold a zero created_at, which strict mode (NO_ZERO_DATE) refuses to copy.
+        DB::table('users')->update(['email_verified_at' => DB::raw('NOW()')]);
     }
 
     public function down(): void

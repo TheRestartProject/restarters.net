@@ -17,13 +17,6 @@ export const useToastStore = defineStore('toast', {
 
   actions: {
     push({ message, variant = 'info', timeout = 5000 }) {
-      // One failed request can be reported twice (the API layer and the
-      // calling store both toast it); show the same text only once.
-      const showing = this.toasts.find((toast) => toast.message === message)
-      if (showing) {
-        return showing.id
-      }
-
       const id = nextId++
       this.toasts.push({ id, message, variant, timeout })
       return id
@@ -33,6 +26,12 @@ export const useToastStore = defineStore('toast', {
     // string) as a danger toast. Falls back to a generic message so a
     // network failure / unexpected shape never renders "undefined".
     error(errorOrMessage) {
+      // The API layer (plugins/api.ts onEmailUnconfirmed) has already told
+      // the person to confirm their email address; don't say it twice.
+      if (errorOrMessage?.data?.reason === 'email_unconfirmed') {
+        return null
+      }
+
       const message =
         (typeof errorOrMessage === 'string' && errorOrMessage) ||
         errorOrMessage?.data?.message ||

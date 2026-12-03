@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,11 +43,24 @@ describe('pages/group/create', () => {
   })
 
   it('asks an unconfirmed account to confirm its email instead of showing the form', () => {
+    vi.stubGlobal('useNuxtApp', () => ({ $api: { session: { fetch: () => new Promise(() => {}) } } }))
     useAuthStore().user = { id: 5, email: 'new@example.com', email_confirmed: false }
     const wrapper = mountPage()
 
     expect(wrapper.find('[data-testid="group-create-unconfirmed"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="stub-create"]').exists()).toBe(false)
+  })
+
+  it('shows the form once a fresh session says the address was confirmed elsewhere', async () => {
+    const fetch = vi.fn().mockResolvedValue({ data: { user: { id: 5, email: 'new@example.com', email_confirmed: true } } })
+    vi.stubGlobal('useNuxtApp', () => ({ $api: { session: { fetch } } }))
+    useAuthStore().user = { id: 5, email: 'new@example.com', email_confirmed: false }
+    const wrapper = mountPage()
+    await flushPromises()
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="group-create-unconfirmed"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="stub-create"]').exists()).toBe(true)
   })
 
   it('shows the form to a confirmed account', () => {

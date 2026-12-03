@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import GroupForm from '~/components/groups/GroupForm.vue'
 import { useAuthStore } from '~/stores/auth.js'
+import { useSessionStore } from '~/stores/session.js'
 
 // /group/create - resources/views/group/create.blade.php +
 // GroupAddEditPage.vue (design.md §6.2 B6 task brief). The Blade page
@@ -15,9 +16,17 @@ const { t } = useI18n()
 useHead({ title: t('general.new_group') })
 
 // The API refuses to create a group until the email address is confirmed, so
-// say so up front rather than after the whole form has been filled in.
+// say so up front rather than after the whole form has been filled in. The
+// person may have confirmed in another tab or on another device since this
+// tab loaded, so check again before saying it.
 const authStore = useAuthStore()
 const unconfirmed = computed(() => authStore.user?.email_confirmed === false)
+
+onMounted(() => {
+  if (unconfirmed.value) {
+    useSessionStore().fetch().catch(() => {})
+  }
+})
 
 // GroupCreateTest.php::testCreate + legacy window.location = '/group/edit/'
 // + id: on success the user lands on the edit page for the group they just

@@ -58,7 +58,8 @@ Route::middleware('auth:sanctum,api')->group(function () {
     Route::prefix('/events')->group(function() {
         Route::get('/network/{date_from?}/{date_to?}', [API\EventController::class, 'getEventsByUsersNetworks']); // Used by Repair Together.
         Route::get('{id}/volunteers', [API\EventController::class, 'listVolunteers']);
-        Route::put('{id}/volunteers', [API\EventController::class, 'addVolunteer']);
+        // Can email an invite to any address, so it waits for email confirmation too.
+        Route::put('{id}/volunteers', [API\EventController::class, 'addVolunteer'])->middleware('email.confirmed');
     });
 
     Route::get('/usersgroups/changes', [API\UserGroupsController::class, 'changes']); // Used by Zapier

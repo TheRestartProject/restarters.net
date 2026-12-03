@@ -190,6 +190,7 @@ class EmailConfirmationTest extends TestCase
             'delete repair record' => ['DELETE', '/api/v2/devices/1'],
             'repair photo upload' => ['POST', '/api/v2/devices/1/images'],
             'repair photo delete' => ['DELETE', '/api/v2/devices/1/images/1'],
+            'add volunteer by email (older API)' => ['PUT', '/api/events/1/volunteers'],
         ];
     }
 

@@ -75,17 +75,20 @@ describe('stores/toast', () => {
     })
   })
 
-  it('push() shows the same text only once while it is still showing', () => {
+  it('error() skips the email-confirmation refusal, which the API layer has already shown', () => {
     const store = useToastStore()
-    const id1 = store.push({ message: 'Please confirm your email address first.', variant: 'warning' })
-    const id2 = store.error({ data: { message: 'Please confirm your email address first.' } })
+    const id = store.error({ status: 403, data: { message: 'Please confirm your email address first.', reason: 'email_unconfirmed' } })
 
-    expect(store.toasts).toHaveLength(1)
-    expect(id2).toBe(id1)
+    expect(id).toBeNull()
+    expect(store.toasts).toHaveLength(0)
+  })
 
-    store.dismiss(id1)
-    store.push({ message: 'Please confirm your email address first.' })
-    expect(store.toasts).toHaveLength(1)
+  it('push() still shows repeated messages each time', () => {
+    const store = useToastStore()
+    store.push({ message: 'Saved' })
+    store.push({ message: 'Saved' })
+
+    expect(store.toasts).toHaveLength(2)
   })
 
   it('dismiss() removes only the matching toast', () => {
