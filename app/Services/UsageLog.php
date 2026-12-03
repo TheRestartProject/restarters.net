@@ -15,6 +15,9 @@ use Illuminate\Http\Request;
  * label value; session and user ids stay inside the message.
  *
  * Logging must never break a request, so write failures are dropped.
+ *
+ * At most restarters.usage_logging.daily_bytes are written a day, across all
+ * the files: past that, lines are dropped and budget-<date>.log says so once.
  */
 class UsageLog
 {
@@ -49,29 +52,79 @@ class UsageLog
 
         try {
             $now = now('UTC');
-            $line = json_encode([
-                'timestamp' => $now->format('Y-m-d\TH:i:s.uP'),
-                'labels' => [
-                    'app' => 'restarters',
-                    'source' => $source,
-                    'event_type' => $eventType,
-                ],
-                'message' => $message,
-            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+            $line = self::line($now, $source, $eventType, $message);
 
-            if ($line === false) {
+            if ($line === null) {
                 return;
             }
 
             $dir = config('restarters.usage_logging.path');
+            $date = $now->format('Y-m-d');
 
             if (! is_dir($dir)) {
                 @mkdir($dir, 0755, true);
             }
 
-            @file_put_contents($dir.'/'.$source.'-'.$now->format('Y-m-d').'.log', $line."\n", FILE_APPEND | LOCK_EX);
+            $budget = (int) config('restarters.usage_logging.daily_bytes');
+
+            if ($budget > 0 && $this->bytesWritten($dir, $date) + strlen($line) + 1 > $budget) {
+                $this->noteBudgetExceeded($dir, $now, $budget);
+
+                return;
+            }
+
+            @file_put_contents($dir.'/'.$source.'-'.$date.'.log', $line."\n", FILE_APPEND | LOCK_EX);
         } catch (\Throwable) {
             // Dropped: see the class comment.
         }
+    }
+
+    private static function line($now, string $source, string $eventType, array $message): ?string
+    {
+        $line = json_encode([
+            'timestamp' => $now->format('Y-m-d\TH:i:s.uP'),
+            'labels' => [
+                'app' => 'restarters',
+                'source' => $source,
+                'event_type' => $eventType,
+            ],
+            'message' => $message,
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+        return $line === false ? null : $line;
+    }
+
+    /**
+     * Bytes written to the usage log today, across all its files.
+     */
+    private function bytesWritten(string $dir, string $date): int
+    {
+        clearstatcache();
+
+        return array_sum(array_map(fn ($file) => (int) @filesize($file), glob($dir.'/*-'.$date.'.log') ?: []));
+    }
+
+    /**
+     * Past the daily budget: one line a day says so, in budget-<date>.log. Opening that file with x fails if
+     * it already exists, so concurrent requests write it once.
+     */
+    private function noteBudgetExceeded(string $dir, $now, int $budget): void
+    {
+        $file = @fopen($dir.'/budget-'.$now->format('Y-m-d').'.log', 'x');
+
+        if ($file === false) {
+            return;
+        }
+
+        $line = self::line($now, 'budget', 'exceeded', [
+            'message' => 'Usage log daily budget reached; events dropped until midnight UTC',
+            'daily_bytes' => $budget,
+        ]);
+
+        if ($line !== null) {
+            fwrite($file, $line."\n");
+        }
+
+        fclose($file);
     }
 }

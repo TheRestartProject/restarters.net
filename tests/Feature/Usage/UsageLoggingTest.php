@@ -409,16 +409,102 @@ class UsageLoggingTest extends TestCase
     public function testMakingUpSessionIdsDoesNotLiftTheLimitForAnAddress(): void
     {
         $this->withExceptionHandling();
-        config(['restarters.usage_logging.batches_per_minute' => 1]);
+        config([
+            'restarters.usage_logging.batches_per_minute' => 1,
+            'restarters.usage_logging.batches_per_minute_per_address' => 3,
+        ]);
         $events = [['type' => 'page_view', 'page' => '/']];
 
-        // Ten times the per-session limit from one address, then no more.
-        for ($i = 0; $i < 10; $i++) {
+        // The address limit, then no more, whatever the session id.
+        for ($i = 0; $i < 3; $i++) {
             $this->postEvents($events, ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
         }
 
         $this->postEvents($events, ['X-Session-ID' => (string) Str::uuid()])->assertStatus(429);
-        $this->assertCount(10, $this->lines('client'));
+        $this->assertCount(3, $this->lines('client'));
+    }
+
+    public function testTheAddressLimitIs120BatchesAMinuteByDefault(): void
+    {
+        $this->assertSame(120, config('restarters.usage_logging.batches_per_minute_per_address'));
+    }
+
+    public function testValuesAreKeptOnlyForFieldsTheListRecords(): void
+    {
+        $this->postEvents([[
+            'type' => 'submit',
+            'page' => '/',
+            'values' => [
+                'group-form-name' => 'listed as recorded',
+                'register-skill-12' => 'true',
+                'some-new-field' => 'not listed',
+                'device-form-notes' => 'listed as not recorded',
+                'group-network-data-field-crm' => 'covered by a not-recorded prefix',
+            ],
+        ]], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        $this->assertSame(
+            ['group-form-name' => 'listed as recorded', 'register-skill-12' => 'true'],
+            $this->lines('client')[0]['message']['values']
+        );
+    }
+
+    public function testNoValuesAreKeptWithoutTheFieldList(): void
+    {
+        config(['restarters.usage_logging.field_list' => $this->dir.'/missing.json']);
+
+        $this->postEvents([
+            ['type' => 'change', 'page' => '/', 'field' => 'group-form-name', 'filled' => true, 'value' => 'Repair Cafe'],
+        ], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        $this->assertNull($this->lines('client')[0]['message']['value']);
+    }
+
+    public function testValueBytesAreCappedPerEventAndPerBatch(): void
+    {
+        config([
+            'restarters.usage_logging.max_value_bytes_per_event' => 100,
+            'restarters.usage_logging.max_value_bytes_per_batch' => 150,
+        ]);
+        $sixty = str_repeat('a', 60);
+
+        $this->postEvents([
+            // Per event: the second value would take it past 100.
+            ['type' => 'submit', 'page' => '/', 'values' => ['group-form-name' => $sixty, 'group-form-area' => $sixty]],
+            // Per batch: 60 used above, 60 here, then nothing left for the third.
+            ['type' => 'change', 'page' => '/', 'field' => 'device-search-brand', 'filled' => true, 'value' => $sixty],
+            ['type' => 'change', 'page' => '/', 'field' => 'device-search-model', 'filled' => true, 'value' => $sixty],
+        ], ['X-Session-ID' => (string) Str::uuid()])->assertNoContent();
+
+        [$submit, $first, $second] = array_column($this->lines('client'), 'message');
+
+        $this->assertSame(['group-form-name' => $sixty], $submit['values']);
+        $this->assertSame($sixty, $first['value']);
+        $this->assertNull($second['value']);
+        // The events themselves are still logged.
+        $this->assertSame('device-search-model', $second['field']);
+    }
+
+    public function testTheDailyBudgetDropsLinesAndSaysSoOnce(): void
+    {
+        config(['restarters.usage_logging.daily_bytes' => 1000]);
+        $events = [['type' => 'page_view', 'page' => '/dashboard']];
+        $headers = ['X-Session-ID' => (string) Str::uuid()];
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->postEvents($events, $headers)->assertNoContent();
+            $this->getJson('/api/timezones')->assertOk();
+        }
+
+        $written = array_sum(array_map('filesize', glob($this->dir.'/*-*.log')));
+        $budget = $this->lines('budget');
+
+        $this->assertLessThanOrEqual(1000 + 300, $written);
+        $this->assertGreaterThan(0, count($this->lines('client')));
+        $this->assertLessThan(10, count($this->lines('client')));
+        $this->assertCount(1, $budget);
+        $this->assertSame('exceeded', $budget[0]['labels']['event_type']);
+        $this->assertSame(1000, $budget[0]['message']['daily_bytes']);
     }
 
     public function testApiRequestsAreLoggedByRouteWithoutIdsTokensOrAddresses(): void

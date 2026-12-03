@@ -18,9 +18,20 @@ return [
         // Where the JSON-lines files go, one per source per day. On Fly, storage/logs is a link to
         // /var/log/laravel on the persistent volume, so this survives deploys until Alloy has shipped it.
         'path' => env('USAGE_LOG_PATH', storage_path('logs/usage')),
-        // Batches of browser events accepted per minute from one browser session (ten times that from one
-        // address).
+        // Batches of browser events accepted per minute from one browser session, and from one address, which
+        // a venue's volunteers on its wifi share. The intake is public, so the address limit is what stops
+        // someone making up session ids to send more.
         'batches_per_minute' => (int) env('USAGE_LOG_BATCHES_PER_MINUTE', 60),
+        'batches_per_minute_per_address' => (int) env('USAGE_LOG_BATCHES_PER_MINUTE_PER_ADDRESS', 120),
+        // Most bytes of typed values kept from one event and from one batch; values past either are dropped.
+        'max_value_bytes_per_event' => (int) env('USAGE_LOG_MAX_VALUE_BYTES_PER_EVENT', 2048),
+        'max_value_bytes_per_batch' => (int) env('USAGE_LOG_MAX_VALUE_BYTES_PER_BATCH', 16384),
+        // Most bytes written to the usage log in a day, across all its files. Past it, events are dropped and
+        // one line says so. It shares the /var/log volume with nginx, Laravel and the database backups.
+        'daily_bytes' => (int) env('USAGE_LOG_DAILY_BYTES', 200 * 1024 * 1024),
+        // The client's list of which fields have what is typed recorded (UsageController::FIELD_LIST). The
+        // server keeps a value only for a field listed there as recorded; without the file, none.
+        'field_list' => base_path('client/app/utils/usageFields.json'),
     ],
 
     'wiki' => [

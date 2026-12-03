@@ -19,6 +19,22 @@ class UsageController extends Controller
 
     public const MAX_VALUE = 500;
 
+    // The client's list of fields and whether what is typed into them is
+    // recorded (config restarters.usage_logging.field_list, which is
+    // client/app/utils/usageFields.json). The server keeps a value only for a
+    // field listed as recorded there, so it is the gate, not just the client.
+    // The file ships in the Fly image with the rest of client/app; if it is
+    // missing, no value is kept.
+
+    // Bytes of typed values left in this request's batch and in the current
+    // event (config restarters.usage_logging.max_value_bytes_per_*).
+    private int $batchBytesLeft = 0;
+
+    private int $eventBytesLeft = 0;
+
+    // The field list read into key => recorded, once per request.
+    private ?array $fieldList = null;
+
     private const TYPES = ['page_view', 'click', 'change', 'submit'];
 
     // Parts of a field name that mark it as private whatever the client sent:
@@ -59,7 +75,7 @@ class UsageController extends Controller
      *      operationId="usageEventsv2",
      *      tags={"Usage"},
      *      summary="Record page views, clicks, field changes and form submits for usage logging",
-     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only when the client sends it, which it does only for fields that other members or the public can see anyway (client/app/utils/usageFields.json): never for a field whose name contains a word marking it as private (password, mail, phone, tel, contact, gender, birth, invite and the like). Values are cut to 500 characters. Email addresses, however written, and runs of 6 or more digits, however separated, are blanked. Rate-limited per visitor.",
+     *      description="Sent by the client only for visitors who said yes to analytics, with their browser session id in the X-Session-ID header. Without that header, or while usage logging is switched off, the events are dropped. Only the fields listed here are kept, each checked against a narrow pattern. What was typed into a field is kept only for a field listed as recorded in client/app/utils/usageFields.json (fields that other members or the public can see anyway), and never for a field whose name contains a word marking it as private (password, mail, phone, tel, contact, gender, birth, invite and the like). Values are cut to 500 characters, and at most 2KB of values are kept from one event and 16KB from one batch. Email addresses, however written, and runs of 6 or more digits, however separated, are blanked. Rate-limited per visitor.",
      *      @OA\Parameter(
      *          name="X-Session-ID",
      *          in="header",
@@ -134,8 +150,10 @@ class UsageController extends Controller
         }
 
         $user = rescue(fn () => auth('sanctum')->user(), null, false);
+        $this->batchBytesLeft = (int) config('restarters.usage_logging.max_value_bytes_per_batch');
 
         foreach ($request->input('events') as $event) {
+            $this->eventBytesLeft = (int) config('restarters.usage_logging.max_value_bytes_per_event');
             $clean = $this->clean($event);
 
             if ($clean) {
@@ -177,7 +195,7 @@ class UsageController extends Controller
 
             $clean['field'] = $field;
             $clean['filled'] = (bool) ($event['filled'] ?? false);
-            $clean['value'] = $this->fieldValue($field, $event['value'] ?? null);
+            $clean['value'] = $this->keptValue($field, $event['value'] ?? null);
         } elseif ($type === 'click') {
             $target = is_array($event['target'] ?? null) ? $event['target'] : [];
             $clean['target'] = [
@@ -206,7 +224,7 @@ class UsageController extends Controller
 
             foreach (array_slice(is_array($event['values'] ?? null) ? $event['values'] : [], 0, self::MAX_EVENTS, true) as $field => $value) {
                 $field = $this->match((string) $field, self::NAME);
-                $value = $field ? $this->fieldValue($field, $value) : null;
+                $value = $field ? $this->keptValue($field, $value) : null;
 
                 if ($value !== null) {
                     $values[$field] = $value;
@@ -220,13 +238,38 @@ class UsageController extends Controller
     }
 
     /**
-     * What was typed into a field, or null: never for a private field, never
-     * anything but a string, number or true/false, cut to 500 characters with
-     * email addresses and long numbers blanked.
+     * fieldValue(), dropped once the event's or the batch's bytes of values
+     * are used up, so one request can't fill the disk.
+     */
+    private function keptValue(string $field, $value): ?string
+    {
+        $value = $this->fieldValue($field, $value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        $bytes = strlen($value);
+
+        if ($bytes > $this->eventBytesLeft || $bytes > $this->batchBytesLeft) {
+            return null;
+        }
+
+        $this->eventBytesLeft -= $bytes;
+        $this->batchBytesLeft -= $bytes;
+
+        return $value;
+    }
+
+    /**
+     * What was typed into a field, or null: only for a field the field list
+     * says is recorded, never for a private field, never anything but a string,
+     * number or true/false, cut to 500 characters with email addresses and
+     * long numbers blanked.
      */
     private function fieldValue(string $field, $value): ?string
     {
-        if (self::privateField($field)) {
+        if (self::privateField($field) || ! $this->recordedField($field)) {
             return null;
         }
 
@@ -262,6 +305,42 @@ class UsageController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * Whether the field list lists the field as recorded: its own entry, else the
+     * longest key ending in * that it starts with, as the client decides.
+     */
+    private function recordedField(string $field): bool
+    {
+        if ($this->fieldList === null) {
+            $this->fieldList = [];
+            $list = json_decode((string) @file_get_contents((string) config('restarters.usage_logging.field_list')), true);
+
+            foreach (is_array($list) ? ($list['fields'] ?? []) : [] as $group) {
+                foreach ($group['fields'] ?? [] as $key) {
+                    $this->fieldList[$key] = ($group['record'] ?? false) === true;
+                }
+            }
+        }
+
+        if (array_key_exists($field, $this->fieldList)) {
+            return $this->fieldList[$field];
+        }
+
+        $recorded = false;
+        $longest = -1;
+
+        foreach ($this->fieldList as $key => $record) {
+            $prefix = substr($key, 0, -1);
+
+            if (str_ends_with($key, '*') && str_starts_with($field, $prefix) && strlen($prefix) > $longest) {
+                $recorded = $record;
+                $longest = strlen($prefix);
+            }
+        }
+
+        return $recorded;
     }
 
     private function scrub(string $value): string
