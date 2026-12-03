@@ -344,6 +344,23 @@ class EmailConfirmationTest extends TestCase
         $this->assertNotEquals(__('notifications.confirm_email_subject', [], 'en'), $mail->subject);
     }
 
+    public function testAccountsCountAsConfirmedWhileTheDeployIsStillAddingTheColumn(): void
+    {
+        $columnExists = new \ReflectionProperty(User::class, 'confirmationColumnExists');
+        $columnExists->setAccessible(true);
+
+        try {
+            // A row read before the migration has added the column has no such attribute.
+            $columnExists->setValue(null, false);
+            $this->assertTrue((new User)->newFromBuilder(['id' => 1, 'email' => 'old@restarters.test'])->hasVerifiedEmail());
+        } finally {
+            $columnExists->setValue(null, null);
+        }
+
+        // Once the column exists, a model that has not loaded it is not taken as confirmed.
+        $this->assertFalse((new User)->hasVerifiedEmail());
+    }
+
     public function testTheWikiAccountWaitsForConfirmation(): void
     {
         $creator = Mockery::mock(UserCreator::class);

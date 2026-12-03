@@ -389,6 +389,27 @@ class User extends Authenticatable implements Auditable, HasLocalePreference, Mu
     }
 
     /**
+     * Whether users.email_verified_at exists yet. Fly deploys start serving before the
+     * migrations finish, so for a few seconds new code can run against the old table.
+     */
+    private static ?bool $confirmationColumnExists = null;
+
+    /**
+     * Whether the email address is confirmed. A row loaded before the column exists (the
+     * deploy that adds it) counts as confirmed, like every account that existed then,
+     * rather than locking everyone out until the migration finishes.
+     */
+    public function hasVerifiedEmail()
+    {
+        if (! array_key_exists('email_verified_at', $this->attributes)
+            && ! (self::$confirmationColumnExists ??= \Illuminate\Support\Facades\Schema::hasColumn('users', 'email_verified_at'))) {
+            return true;
+        }
+
+        return ! is_null($this->email_verified_at);
+    }
+
+    /**
      * Mark the email address as confirmed. Returns false when it already was.
      */
     public function confirmEmail(): bool
