@@ -1,121 +1,138 @@
 # Usage instrumentation → flow mining → AI test-coverage analysis
 
-Status: **approved design v2** (2026-07-14). Implementation follows in phased PRs.
-Decisions by Edward marked ✔.
+Status: **design v3** (2026-12-03). Phase 1, capture, is built; the later
+phases are future work. Decisions by Edward marked ✔.
+
+v3 follows the December 2026 review with the Restart Project:
+
+- Browser events go to our own endpoint and into Loki with the server's
+  request log, as on Freegle, instead of through Matomo. Matomo is retired
+  from this design; the Nuxt client does not load it. ✔
+- The analytics question on the cookie banner is an explicit yes or no,
+  with neither answer chosen in advance. ✔
+- Phase 1 only captures. Nothing analyses the data until there is some. ✔
+- Session recording (video) is not needed. ✔
 
 An executed matching dry-run accompanies this design: see
 `usage-instrumentation-worked-example.md` and the runnable prototype in
 `flowmine-demo/` (mined group-create correctly matched to group.test.js with
 duplicate avoided; uncovered registration flow detected and a candidate spec
-generated).
-
-Two adversarial review rounds shaped this document. Round 1 (privacy/GDPR,
-signal quality, operations, frontend feasibility — 27 findings) hardened the
-original bespoke pipeline. Round 2 attacked the build-vs-buy premise and the
-flow→test matching feasibility with a worked example from the real codebase;
-it split the design: the client capture layer now rides the already-deployed
-Matomo tracker (✔), while the server-side stream, mining, and coverage
-matching remain custom because no off-the-shelf product addresses them
-(verified against Matomo, PostHog, OpenReplay, Countly, Snowplow, Jitsu,
-RudderStack, Faro, Umami, Plausible, Highlight.io; "ClickTail" does not exist
-as a maintained 2026 project).
+generated). It predates the Nuxt client but the matching approach carries over.
 
 ## Goal
 
 Capture the flows real users actually perform (client actions + API calls),
 mine them into canonical flows, compare against the existing test estate
-(Playwright / PHPUnit API / Jest), and have an AI produce the missing
+(Playwright / PHPUnit API / Vitest), and have an AI produce the missing
 golden-flow tests — ranked by real usage, validated by a round-trip gate
-before any generated test is trusted.
+before any generated test is trusted. The same data answers simpler
+questions too: which features are used, by how many groups, and where people
+give up.
 
-## Ground truth (corrected in round 2)
+## What is captured (phase 1)
 
-- **Matomo Cloud — not self-hosted — is already wired into every page**
-  (`restartproject.matomo.cloud`, AWS Frankfurt, InnoCraft DPA). Google Tag
-  Manager's noscript iframe is also present. The original "no third-party
-  SaaS" framing was therefore already breached by the status quo; the
-  operative non-goal is **no NEW SaaS dependencies** (✔ continued Matomo
-  Cloud use accepted; migrating to self-hosted Matomo remains a separately
-  costed option that would not change this design's shape).
-- The site is not an SPA: 221 blade views, Vue 2.7 islands, no vue-router;
-  whole flows are blade-only (user/profile ×14, registration, password
-  reset). The main JS bundle IS loaded on those pages (verified), so one
-  client capture layer covers both worlds. The 4 iframe/stat embeds don't
-  load it — out of scope.
-- The consent flag (`analyticsCookieEnabled`) is read once at page parse and
-  **does not currently gate Matomo** (only Sentry's beforeSend consumes it);
-  nothing reacts to the banner's `gdprCookiesEnabled` event. Fixed in
-  phase 1 via Matomo's native consent API.
-- `api_token` travels in query strings → server-side logging strips query
-  strings everywhere.
-- Laravel's method override (`_method=PATCH` in POSTed forms) is applied
-  before any middleware runs, so wire method ≠ effective method for exactly
-  the save calls that matter (verified: Kernel.php `enableHttpMethodParameterOverride`,
-  and the Vuex store's edit action posts `_method: PATCH`).
+Two streams, joined by one browser session id.
+
+**Server: every request, for everyone.** `App\Http\Middleware\RecordApiUsage`
+(first in the `api` and `web` middleware groups) writes one line per request
+after the response has gone: the route pattern (`/api/v2/groups/{id}`, never
+the URL, so no ids, query strings or `api_token`), the method the route
+answered and the method sent (Laravel applies `_method` overrides before any
+middleware), the status and the time taken. No IP address. This is
+route-level operational logging under legitimate interest. Only when the
+request carries the `X-Session-ID` header, which the client sends only for
+visitors who said yes to analytics, are the session id and user id added.
+
+**Browser: page views, clicks and form submits, only with analytics consent.**
+`client/app/utils/usageLog.js`, wired in by `client/app/plugins/usage-log.client.ts`:
+
+- `page_view`: the route pattern (`/group/view/:id()`), route name and the
+  pattern navigated from.
+- `click`, on interactive elements only (links, buttons, ARIA buttons/tabs/
+  menu items, fields, labels): tag, id, `data-testid`, ARIA role, Vue component
+  name, a label (button text or `aria-label`/`title`; a link's or field's own
+  text is never taken, as it can be a name or what was typed), and a link's
+  path or, off the site, `external:<host>`.
+- `submit`: the form's `data-testid`/id/name/component and the NAMES of the
+  fields that were filled in. Values are read only to tell filled from empty
+  and never leave the browser; password and hidden fields are skipped.
+
+Events are queued and sent in batches (20 at most, after 5 seconds, or when
+the tab is hidden or closed, with `fetch` keepalive) to
+`POST /api/v2/usage/events` (`UsageController`), with the session id and,
+for a signed-in visitor, their token. The server checks everything again:
+only known fields, each against a narrow pattern; email addresses and long
+numbers in labels replaced; numbers in link paths replaced; at most 50 events
+and 64KB a batch; 60 batches a minute per visitor address. It answers 204 and
+writes nothing without a valid session id or while logging is switched off.
+
+**Session id.** A random UUID in `sessionStorage`
+(`restarters_usage_session`): one per tab, gone when the tab closes. It goes
+on every API request (`BaseAPI` `getHeaders`) and with every batch of events,
+so the two streams join. Saying no later, or reopening the cookie settings,
+drops the queue and the id at once.
 
 ## Architecture
 
 ```
-Browser (all pages)
-  flow-delegator module (small; init at DOMContentLoaded, NOT inside the
-  jQuery/Leaflet polling gate)
-    - document capture-phase listeners: click, submit, change
-    - TAGGED events: nearest [data-flow="area.step"] →
-        _paq.push(['trackEvent', 'flow', '<area.step>', <page-id>])
-    - DISCOVERY events (✔ always-on): untagged interactive elements →
-        sanitized elements_chain descriptor (strips data-v-* hashes,
-        __BVID__*/__BV_* generated ids, noise classes; supplementary
-        el.__vue__ walk skipping library internals) →
-        _paq.push(['trackEvent', 'discovery', '<descriptor>', <page-id>])
-      Volume note: discovery events count as Matomo Cloud hits — phase 1
-      checks plan headroom and includes a sampling knob (default 100%).
-    - form fields: identity + emptiness only, never values; password fields
-      suppressed entirely. No mouse paths, scroll, or keystrokes.
-    - session_id: sessionStorage, mirrored into a SameSite=Lax cookie AND
-      pushed to Matomo as a custom dimension — the join key across streams.
-      (Native blade form POSTs and Dropzone uploads correlate via the cookie.)
-    - page identity: <meta name="page"> added to layouts (does not exist yet
-      — phase 1 deliverable; URL prefixes are NOT a usable discriminator:
-      /group/create, /group/edit/{id}, /group/view/{id} share a prefix but
-      are different flows)
-    - consent: Matomo native requireConsent()/setConsentGiven()/
-      forgetConsentGiven(), wired to the existing gdprCookiesEnabled event —
-      withdrawal stops tracking within the page view. This REPLACES the
-      currently-broken arrangement where Matomo fires regardless of consent.
-    - transport: Matomo tracker (alwaysUseSendBeacon). There is NO bespoke
-      ingestion endpoint — /api/session-events and all its hardening are
-      deleted from the design.
-        ▼
-Matomo Cloud (existing)                    Laravel RecordApiUsage middleware
-  events queryable via                       (web+api): route PATTERN, status,
-  Live.getLastVisitsDetails                  duration_ms, BOTH wire method
-  (per-visit action sequences,               (getRealMethod) and effective
-  paginated, 200 req/min —                   method, user id, session id
-  ample at this volume)                      (header, cookie fallback);
-        │                                    NDJSON → /var/log/usage/*.log
-        │                                    (logrotate 3–7d) → Alloy tail →
-        │                                    Loki (restarters-loki Fly app,
-        │                                    private 6PN, labels {app,env,
-        │                                    source,event_type} only, 90d)
-        │                                    Consent tier: runs for everyone
-        │                                    (legitimate interest, route-level
-        │                                    only ✔); session/user correlation
-        │                                    fields ONLY with analytics consent
-        └──────────────┬─────────────────────┘
-                       ▼
-flowmine — PHP artisan commands (✔)
-  flowmine:export   pulls BOTH streams (Matomo Live API + Loki HTTP API,
-                    ≤30-day windows ✔) into local SQLite, joined on
-                    session_id custom dimension + time
-  flowmine:mine     sessionize → directly-follows graph → variant ranking,
-                    with the noise controls listed below
-  flowmine:manifest test-coverage manifest (below)
-  flowmine:report   ranked gaps (frequency × missing coverage), k≥5 distinct
-                    sessions per exported variant; LLM brief is aggregate-only
-  flowmine:lint     data-flow registry CI check (below)
-                       ▼
-Claude writes missing Playwright / API / Jest tests → human-reviewed PRs
+Nuxt client                                  Laravel
+  utils/usageLog.js                            RecordApiUsage middleware
+    page_view / click / submit  ──────────►    (every request, route level;
+    POST /api/v2/usage/events                   session + user id only with
+    (only with analytics consent)               the X-Session-ID header)
+  BaseAPI: X-Session-ID on every call ──────►  UsageController (events)
+                                                       │
+                                     App\Services\UsageLog: JSON lines
+                                     storage/logs/usage/{api,client}-YYYY-MM-DD.log
+                                     (Fly: /var/log/laravel/usage on the volume;
+                                      files over 3 days old deleted hourly)
+                                                       │
+                                     Grafana Alloy 1.4.2, under supervisord
+                                     (docker/alloy-run.sh, docker/alloy-usage.alloy)
+                                                       │
+                                     restarters-loki: private Fly app, Loki 3.0,
+                                     one volume, 90-day retention (fly-loki.toml)
+                                                       │
+                                     flowmine (phase 2+, future)
 ```
+
+Each line is `{"timestamp", "labels": {"app", "source", "event_type"},
+"message": {...}}`. Alloy turns the labels into Loki stream labels (plus
+`env` and the file name) and sends the message as the log line. Session and
+user ids stay inside the message: as labels they would make a stream per
+visitor. A failed write is dropped; logging never breaks a request.
+
+## Switching it on
+
+Off by default everywhere, so nothing breaks before Loki exists: Laravel
+writes nothing, the session endpoint tells the client to send nothing, and
+`docker/alloy-run.sh` sleeps instead of starting Alloy. PR previews and the
+yesterday app never set the switch.
+
+1. Create the Loki app, once: `fly apps create restarters-loki`,
+   `fly volumes create loki_data --app restarters-loki --region lhr --size 3`,
+   then `fly deploy --config fly-loki.toml` from a clean worktree.
+2. In `fly.toml`, set `FEATURE__USAGE_LOGGING = "true"` and deploy
+   restarters. `USAGE_LOKI_URL` already names `restarters-loki.internal:3100`.
+   `GET /api/v2/session` passes the switch to the client as
+   `config.usage_logging`, so one setting turns on both sides.
+3. Query with `fly proxy 3100:3100 -a restarters-loki` and Loki's HTTP API,
+   e.g. `{app="restarters", source="client"}`.
+
+## Consent ✔
+
+The cookie banner asks "Can we record how you use the site?" with Yes and No
+buttons styled alike. In the settings dialog the same question is a pair of
+radio buttons with neither chosen, and Save stays disabled until it is
+answered. The answer is stored in the existing `gdprcookienotice` cookie,
+which gains `v: 2`. A cookie without it came from the old banner's OK, which
+switched analytics on without asking, so it counts as unanswered: no
+analytics, and the banner asks again (keeping the other categories' choices).
+The cookie policy describes the session id in place of the Google Analytics
+cookies, which nothing sets.
+
+Two tiers: route-level server logging for everyone; the session and user ids
+on it, and every browser event, only with a yes.
 
 ## Mining correctness (round-2 fitness findings, all binding)
 
@@ -124,7 +141,7 @@ The paper simulation of the group-create flow showed naive matching fails
 the design, not optional tuning:
 
 1. **Ambient-route denylist**: routes fired unconditionally from mounted()/
-   created() hooks (audit found e.g. `api/timezones`, `api/v2/groups/names`,
+   created() hooks (an audit of the old site found e.g. `api/timezones`, `api/v2/groups/names`,
    `api/users/{id}/notifications` on the create page alone) are excluded from
    flow identity. Seeded by a one-off audit of Vue mounted() hooks;
    maintained in a checked-in list.
@@ -166,19 +183,20 @@ the design, not optional tuning:
   pass converting `page.evaluate()`-driven interactions (the existing group
   spec's submit is one) to locator-based calls; a lint flags evaluate()
   blocks containing `.click()` as unextractable.
-- **Jest**: component-name map.
+- **Vitest**: component-name map.
 - Output: `tests/coverage-manifest.json`, regenerated in CI.
 
 ## The data-flow convention (✔, with decay protection)
 
-- Phase 1 adds `data-flow="area.step"` to the ~30–40 highest-traffic
-  interactive elements; the same attributes become the Playwright selector
+- Phase 3 adds `data-flow="area.step"` to the ~30–40 highest-traffic
+  interactive elements (phase 1 records `data-testid`, id and component name
+  meanwhile); the same attributes become the Playwright selector
   convention (zero `data-flow` exists today anywhere, including the 6 specs —
   the retrofit is a hard precondition of the round-trip gate).
 - `tests/flow-registry.json` + `flowmine:lint` in CI: removing/renaming a
   registered attribute fails; malformed values fail; Playwright references
   to unregistered flows fail; new unregistered template attributes warn.
-  Scans .vue AND blade templates (plain text scan).
+  Scans .vue templates (plain text scan).
 
 ## Round-trip validation gate (phase 3 exit criterion)
 
@@ -193,49 +211,45 @@ Production mining output is not trusted until this gate passes.
 
 ## Privacy posture
 
-- Client capture (tagged + discovery): consent-gated via Matomo's native
-  consent API, reactive to withdrawal (✔ two-tier model).
-- Server stream: route-level operational logging for everyone under
-  legitimate interest (no behavioural detail; strictly less than existing
-  nginx access logs); session/user correlation fields only with consent.
-- No raw IPs in the server stream; numeric user ids only; 64-char
-  truncation; descriptor depth caps. Matomo Cloud's own IP handling follows
-  the existing DPA (anonymization settings reviewed in phase 1).
-- Erasure: Matomo Cloud provides GDPR deletion tooling for its side; the
-  server-side raw NDJSON window is short (3–7d, user-id filterable,
-  documented script); Loki entries age out ≤90d; flowmine exports are k≥5
+- Browser capture only with an explicit yes, reactive to withdrawal.
+- Server stream for everyone at route level only (no behavioural detail;
+  strictly less than the nginx access logs already kept); session and user
+  ids only with a yes.
+- Never collected: field values, typed text, passwords, query strings, URLs
+  with ids, IP addresses, link or field text, mouse paths, scrolling, keys.
+- Numeric user ids only. Everything stays on our own Fly apps; nothing goes
+  to a third party.
+- Erasure: the raw files on the app's volume are deleted after 3 days; Loki
+  deletes after 90 days. A person's lines can be found by `user_id` (or
+  `session_id`) in Loki if asked; flowmine exports (phase 2+) are k≥5
   aggregates with no identifiers, and the LLM-facing brief contains nothing
   Sentry-joinable.
-- Privacy policy page updated in phase 1.
 
 ## Deployment & cost
 
-- New infra: `restarters-loki` only (~$3–4/month, private, version pinned,
-  volume explicitly unbacked-up — losing it restarts collection). Alloy on
-  prod + restarters-dev; per-PR previews excluded (no volume, no-swap
-  suspend contract, synthetic traffic) — FEATURE__USAGE_TELEMETRY forced off.
-- Matomo Cloud: phase 1 verifies plan hit-volume headroom for always-on
-  discovery events; sampling knob available if needed.
-- Volume gate: a week of nginx access-log counts sizes the server stream
-  before Loki sizing is committed.
-- Local dev: file-only server stream + `flowmine:tail`; Matomo events to a
-  dev site id or logged locally via a stub.
+- New infra: `restarters-loki` only (shared-cpu-1x, 512MB, one 3GB volume,
+  roughly $4/month; private, version pinned, volume not backed up — losing
+  it restarts collection).
+- Alloy runs inside the existing restarters machine (installed from Grafana's
+  Debian repository, pinned to 1.4.2, the version Freegle runs). It reads
+  where it left off from `/var/log/alloy` on the volume, so a deploy does not
+  resend lines, and buffers while Loki is unreachable.
+- Local dev: the files appear in `storage/logs/usage/` when
+  `FEATURE__USAGE_LOGGING=true`; no Alloy or Loki needed to see them.
 
 ## Phasing (each phase its own PR)
 
-1. **Capture**: data-flow attributes + registry + flowmine:lint; the
-   flow-delegator module (tagged + discovery via Matomo); Matomo consent fix
-   (native API, reactive); `<meta name="page">` in layouts; session-id
-   custom dimension + cookie; RecordApiUsage (dual methods, query
-   stripping); NDJSON + Alloy + restarters-loki + logrotate; mounted()-hook
-   ambient-route audit; Matomo plan headroom check; privacy-policy copy.
-2. **flowmine export/mine**: Matomo Live API + Loki export → SQLite; DFG
-   mining with denylist/segmentation/normalization; first usage report over
-   ≥2 weeks of production data.
-3. **Manifest + matching + round-trip gate**: PHPUnit listener (tested
-   against the 58-call-site corpus), Playwright spec rewrite + extractor,
-   Jest map, matcher, k≥5 floor, the round-trip gate. Gate passes before any
-   production gap report is issued.
+1. **Capture** (built): the browser module and plugin, consent question,
+   session id on API calls, `POST /api/v2/usage/events`, `RecordApiUsage`,
+   JSON-lines writer, Alloy in the app image, the `restarters-loki` app
+   config, cookie policy copy.
+2. **flowmine export/mine**: Loki export → SQLite; DFG mining with
+   denylist/segmentation/normalization; first usage report over ≥2 weeks of
+   production data.
+3. **Manifest + matching + round-trip gate**: the `data-flow` convention and
+   registry with its lint, PHPUnit listener, Playwright extractor, Vitest map,
+   matcher, k≥5 floor, the round-trip gate. Gate passes before any production
+   gap report is issued.
 4. **Golden-flow tests**: Claude consumes the gap brief; top uncovered flows
    land as reviewed tests; the loop documented as repeatable.
 
@@ -243,18 +257,17 @@ Production mining output is not trusted until this gate passes.
 
 | Decision | Choice |
 |---|---|
-| Consent model | Two-tier: LI server route logs; consent-gated client capture |
-| Client transport | Matomo (existing tracker; native consent API; Live API export) |
-| Discovery capture | Always-on via Matomo discovery events (plan-volume checked) |
-| Store of record | Loki (server stream) + Matomo (client stream), joined in flowmine's SQLite; 30-day windows |
-| Element identity | data-flow primary + registry + CI lint against decay |
+| Consent model | Two-tier: route-level server logs for everyone; session/user ids and browser events only with an explicit yes (v3) |
+| Client transport | Own endpoint, `POST /api/v2/usage/events` (v3; was Matomo) |
+| Store of record | Loki for both streams, self-hosted on Fly (v3) |
+| Matomo | Retired from this design; the Nuxt client does not load it (v3) |
+| Session recording | Not needed (v3) |
+| Element identity | `data-testid`/id/component now; `data-flow` + registry + CI lint in phase 3 |
 | flowmine language | PHP artisan |
 | Grafana UI | Not initially |
-| Matomo Cloud | Continued use accepted; self-hosting it = separate future decision |
 
 ## Non-goals
 
-Session replay / DOM recording; keystroke or mouse-path capture; a new
-ingestion endpoint or any NEW SaaS dependency; replacing Sentry; real-time
-dashboards; instrumenting iframe stat embeds; capture on per-PR preview
-apps.
+Session recording / DOM recording; keystroke, mouse-path or scroll capture;
+field values; any third-party analytics service; replacing Sentry; real-time
+dashboards; instrumenting iframe stat embeds; capture on per-PR preview apps.
