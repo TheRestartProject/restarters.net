@@ -59,24 +59,59 @@ function answeredAnalytics(value) {
   return Boolean(value) && value.v >= CONSENT_VERSION && typeof value.analytics === 'boolean'
 }
 
+// The cookie as last read. Another tab can change it, so it is read again
+// whenever this tab comes to the front (below), and analyticsConsentNow()
+// reads it afresh each time it is asked.
 const stored = ref(readCookie())
+
+// Set by reopen() until the visitor answers again: the banner shows, and
+// analytics is off meanwhile.
+const reopened = ref(false)
+
+function analyticsOn(value) {
+  return !reopened.value && answeredAnalytics(value) && value.analytics === true
+}
+
+// Read the cookie again, as another tab may have answered since.
+export function refreshConsent() {
+  const value = readCookie()
+
+  if (JSON.stringify(value) !== JSON.stringify(stored.value)) stored.value = value
+}
+
+// Whether analytics is on, from a fresh read of the cookie. Usage logging asks
+// this before recording, sending or adding its header, so a No in another tab
+// stops it at once rather than when this tab next looks.
+export function analyticsConsentNow() {
+  refreshConsent()
+
+  return analyticsOn(stored.value)
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', refreshConsent)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshConsent()
+  })
+}
 
 export function useCookieConsent() {
   // Never show the banner during SSR/prerender - there is no cookie to read.
-  const decided = computed(() => typeof document === 'undefined' || answeredAnalytics(stored.value))
+  const decided = computed(() => typeof document === 'undefined' || (!reopened.value && answeredAnalytics(stored.value)))
 
   // What the settings dialog starts from. analytics is null until the visitor
-  // has answered, so neither answer is chosen for them.
+  // has answered (or after reopen()), so neither answer is chosen for them.
   const choices = computed(() => ({
     ...DEFAULTS,
     ...stored.value,
-    analytics: answeredAnalytics(stored.value) ? stored.value.analytics : null,
+    analytics: !reopened.value && answeredAnalytics(stored.value) ? stored.value.analytics : null,
   }))
 
   function persist(value) {
     const next = { ...value, necessary: true, v: CONSENT_VERSION, date: new Date().toISOString() }
     writeCookie(next)
     stored.value = next
+    reopened.value = false
   }
 
   // The banner's Yes and No buttons.
@@ -93,13 +128,16 @@ export function useCookieConsent() {
     return true
   }
 
+  // The cookie policy's "cookie settings" link: ask again. The stored cookie
+  // stays until the visitor answers.
   function reopen() {
-    stored.value = null
+    refreshConsent()
+    reopened.value = true
   }
 
   // What the rest of the app gates analytics on, replacing develop's
   // window.restarters.analyticsCookieEnabled: only an explicit yes.
-  const analyticsEnabled = computed(() => answeredAnalytics(stored.value) && stored.value.analytics === true)
+  const analyticsEnabled = computed(() => analyticsOn(stored.value))
 
   return { decided, choices, answer, save, reopen, analyticsEnabled }
 }

@@ -19,11 +19,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 let active
 let fetchMock
 
+// A stand-in for router.resolve(): the client's routes, each as Nuxt names its path.
+const ROUTES = [
+  [/^\/group\/view\/[^/]+$/, '/group/view/:id()'],
+  [/^\/party\/invite\/[^/]+$/, '/party/invite/:code()'],
+  [/^\/group\/invite\/[^/]+$/, '/group/invite/:code()'],
+  [/^\/profile\/[^/]+$/, '/profile/:id()'],
+]
+
+function resolveRoute(path) {
+  const route = ROUTES.find(([pattern]) => pattern.test(path))
+  return { matched: route ? [{ path: route[1] }] : [] }
+}
+
 beforeEach(() => {
   active = true
   fetchMock = vi.fn(() => Promise.resolve({ ok: true }))
   vi.stubGlobal('fetch', fetchMock)
-  configureUsageLog({ apiBase: 'https://example.test', active: () => active, getToken: () => 'tok' })
+  configureUsageLog({ apiBase: 'https://example.test', active: () => active, getToken: () => 'tok', resolveRoute })
   forget()
   document.body.innerHTML = ''
 })
@@ -79,6 +92,46 @@ describe('utils/usageLog - consent and session id', () => {
   })
 })
 
+describe('utils/usageLog - consent given or withdrawn in another tab', () => {
+  function setConsentCookie(analytics) {
+    const value = { necessary: true, performace: true, analytics, marketing: false, v: 2 }
+    document.cookie = `gdprcookienotice=${encodeURIComponent(JSON.stringify(value))}; path=/`
+  }
+
+  afterEach(() => {
+    document.cookie = 'gdprcookienotice=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+  })
+
+  it('stops the header, recording and sending as soon as another tab says No', async () => {
+    vi.resetModules()
+    const { analyticsConsentNow } = await import('../../app/composables/useCookieConsent.js')
+    setConsentCookie(true)
+    configureUsageLog({ active: () => analyticsConsentNow() })
+
+    expect(usageHeaders()['X-Session-ID']).toMatch(UUID)
+    record({ type: 'page_view', page: '/' })
+
+    // Another tab says No: no event to this tab, only the cookie changes.
+    setConsentCookie(false)
+
+    expect(usageHeaders()).toEqual({})
+    record({ type: 'page_view', page: '/dashboard' })
+    flush()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('starts once another tab says Yes', async () => {
+    vi.resetModules()
+    const { analyticsConsentNow } = await import('../../app/composables/useCookieConsent.js')
+    configureUsageLog({ active: () => analyticsConsentNow() })
+    expect(usageHeaders()).toEqual({})
+
+    setConsentCookie(true)
+
+    expect(usageHeaders()['X-Session-ID']).toMatch(UUID)
+  })
+})
+
 describe('utils/usageLog - sending', () => {
   it('sends queued events in one batch after a pause, with session id and token', () => {
     vi.useFakeTimers()
@@ -127,10 +180,22 @@ describe('utils/usageLog - describing what was done', () => {
     expect(routePattern({ matched: [] })).toBeNull()
   })
 
-  it('keeps a link as its path, or only the host for another site', () => {
-    expect(linkPath('/group/view/12?token=abc#top')).toBe('/group/view/12')
+  it('keeps a link as the route it leads to, or only the host for another site', () => {
+    expect(linkPath('/group/view/12?token=abc#top')).toBe('/group/view/:id()')
     expect(linkPath('https://talk.restarters.net/t/some-topic/123')).toBe('external:talk.restarters.net')
     expect(linkPath('mailto:jane@example.org')).toBeNull()
+  })
+
+  it('never records an invite code from a link', () => {
+    expect(linkPath('/party/invite/Xk29fPq')).toBe('/party/invite/:code()')
+    expect(linkPath(`${window.location.origin}/group/invite/abc123def`)).toBe('/group/invite/:code()')
+  })
+
+  it("drops a link the app's router does not know", () => {
+    expect(linkPath('/group/accept-invite/12/9f8e7d')).toBeNull()
+
+    configureUsageLog({ resolveRoute: null })
+    expect(linkPath('/group/view/12')).toBeNull()
   })
 
   it('describes a clicked button by its test id and tag, without its text', () => {
@@ -157,11 +222,11 @@ describe('utils/usageLog - describing what was done', () => {
 
   it("uses a link's ARIA label and path, never its text", () => {
     document.body.innerHTML =
-      '<a href="/group/view/5?x=1">Jane Smith Repair Cafe</a><a href="/user/7" aria-label="Profile">Jane Smith</a>'
+      '<a href="/group/view/5?x=1">Jane Smith Repair Cafe</a><a href="/profile/7" aria-label="Profile">Jane Smith</a>'
     const [plain, labelled] = document.querySelectorAll('a')
 
-    expect(describeTarget(plain)).toMatchObject({ tag: 'a', label: null, href: '/group/view/5' })
-    expect(describeTarget(labelled)).toMatchObject({ label: 'Profile', href: '/user/7' })
+    expect(describeTarget(plain)).toMatchObject({ tag: 'a', label: null, href: '/group/view/:id()' })
+    expect(describeTarget(labelled)).toMatchObject({ label: 'Profile', href: '/profile/:id()' })
   })
 
   it('never takes the text typed into a field', () => {

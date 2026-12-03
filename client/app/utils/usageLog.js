@@ -7,7 +7,7 @@
 // cookie banner (plugins/usage-log.client.ts wires both in).
 //
 // What is sent: route patterns, an element's tag, id, data-testid, ARIA role
-// and Vue component name, button text, link paths, the names of form fields
+// and Vue component name, button text, the route a link leads to, the names of form fields
 // that were filled in or changed, and what was typed into the fields that
 // utils/usageFields.js marks as ones other members or the public can see
 // anyway (group, event and repair details) or as non-personal choices. Never passwords, email addresses or
@@ -39,6 +39,8 @@ let settings = {
   apiBase: '',
   active: () => false,
   getToken: () => null,
+  // The app's router.resolve(path), for recording a link as its route.
+  resolveRoute: null,
 }
 
 let queue = []
@@ -166,8 +168,10 @@ export function routePattern(route) {
   return matched.length ? matched[matched.length - 1].path : null
 }
 
-// A link's path without query or fragment; a link off the site is reduced to
-// external:<host>.
+// A link on the site as the route pattern it leads to, e.g.
+// /party/invite/:code(), never its path: a path can hold an invite code or
+// another key. Null for a link the app's router does not know. A link off the
+// site is reduced to external:<host>.
 export function linkPath(href) {
   if (!href || typeof window === 'undefined') return null
 
@@ -177,7 +181,7 @@ export function linkPath(href) {
     if (!['http:', 'https:'].includes(url.protocol)) return null
     if (url.origin !== window.location.origin) return `external:${url.hostname}`
 
-    return url.pathname
+    return routePattern(settings.resolveRoute?.(url.pathname)) || null
   } catch {
     return null
   }
