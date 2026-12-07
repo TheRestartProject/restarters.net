@@ -473,6 +473,19 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
+    // Production serves each request in a fresh process, but a test's requests share one app: the token guard
+    // remembers the user it resolved from the first request's api_token, and auth:api leaves the api guard as the
+    // default (shouldUse() writes it into auth.defaults.guard, so the config can't be used to restore it).  Reset
+    // both so that each request authenticates as it would in production - from its own token, or from the web
+    // session set up by actingAs() or logging in.
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->app['auth']->guard('api')->forgetUser();
+        $this->app['auth']->shouldUse('web');
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
     /**
      * Convert the internal attribute names to the names used in the v2 API.  We have this because some of the tests
      * use getAttributes() for convenience, which returns the internal attribute names, and then calls the API with
