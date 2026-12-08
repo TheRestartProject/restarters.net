@@ -34,16 +34,14 @@ class Kernel extends ConsoleKernel
             }
         })->cron('0 0 */3 * *');
 
-        $schedule->command('sync:discourseusernames')
-            ->daily()
-            ->sendOutputTo(storage_path().'/logs/discourse_usernames.log')
-            ->emailOutputTo(env('SEND_COMMAND_LOGS_TO'), 'tech@therestartproject.org');
+        // Not scheduled, but can be run by hand:
+        // - sync:discourseusernames fetches every Talk user one request at a time (hours against Talk's shared
+        //   API rate limit) to copy usernames back.
+        // - wordpress:event:create_failed publishes events to WordPress without checking they are approved.
 
         $schedule->command('groups:country')->hourly();
 
         $schedule->command('event:timezones')->hourly();
-
-        $schedule->command('wordpress:event:create_failed')->daily();
 
         // Rebuilds at most daily; hourly so that a new machine gets the file soon after it starts.
         $schedule->command('export:repair-data')->hourly()->withoutOverlapping();
