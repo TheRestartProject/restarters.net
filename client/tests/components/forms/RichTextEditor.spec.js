@@ -110,6 +110,32 @@ describe('components/forms/RichTextEditor', () => {
     expect(wrapper.emitted('update:modelValue')[0]).toEqual([''])
   })
 
+  // Steph, 8 Dec 2026: a Return between paragraphs of a description that
+  // already had a blank line vanished and the cursor jumped to the top. The
+  // emitted HTML drops the first empty paragraph, so comparing it with the
+  // editor's own HTML saw a difference and reloaded the editor from it.
+  it('does not reload Quill from the value it has just emitted itself', async () => {
+    const start = '<p>A</p><p><br></p><p>B</p><p>C</p>'
+    const wrapper = await mountEditor({ modelValue: start })
+    const pasteSpy = vi.spyOn(lastInstance.clipboard, 'dangerouslyPasteHTML')
+    const setTextSpy = vi.spyOn(lastInstance, 'setText')
+
+    const typed = '<p>A</p><p><br></p><p>B</p><p><br></p><p>C</p>'
+    lastInstance.emitChange(typed)
+    const emitted = wrapper.emitted('update:modelValue').at(-1)[0]
+    await wrapper.setProps({ modelValue: emitted })
+
+    expect(setTextSpy).not.toHaveBeenCalled()
+    expect(pasteSpy).not.toHaveBeenCalled()
+    expect(lastInstance.root.innerHTML).toBe(typed)
+  })
+
+  it('still loads a value set from outside', async () => {
+    const wrapper = await mountEditor({ modelValue: '<p>Old</p>' })
+    await wrapper.setProps({ modelValue: '<p>Fetched</p>' })
+    expect(lastInstance.root.innerHTML).toBe('<p>Fetched</p>')
+  })
+
   // legacy's quill-paste-smart clipboard allowlist (allowed.tags/attributes,
   // substituteBlockElements, magicPasteLinks) has no Quill-2 build, so the
   // same allowlist is reproduced with Quill 2's own clipboard.addMatcher

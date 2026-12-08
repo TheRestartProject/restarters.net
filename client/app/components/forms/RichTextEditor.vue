@@ -49,6 +49,10 @@ const emit = defineEmits(['update:modelValue'])
 const editorEl = ref(null)
 let quill = null
 let applyingExternalValue = false
+// What this editor last emitted. normalize() drops the first empty paragraph,
+// so the emitted HTML can differ from Quill's own; reloading Quill from it
+// would delete the blank line just typed and put the cursor back at the start.
+let lastEmitted = null
 let unmounted = false
 
 function normalize(html) {
@@ -192,7 +196,8 @@ onMounted(async () => {
   quill.on('text-change', () => {
     if (applyingExternalValue) return
     const html = normalize(quill.root.innerHTML)
-    emit('update:modelValue', html === '<p><br></p>' ? '' : html)
+    lastEmitted = html === '<p><br></p>' ? '' : html
+    emit('update:modelValue', lastEmitted)
   })
 })
 
@@ -200,6 +205,7 @@ watch(
   () => props.modelValue,
   (newVal) => {
     if (!quill) return
+    if (newVal === lastEmitted) return
     const current = normalize(quill.root.innerHTML)
     if (normalize(newVal) === current) return
 
