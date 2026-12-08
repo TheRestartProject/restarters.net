@@ -68,6 +68,21 @@ restarters-dev.fly.dev is a preview, deployed by CI on every green `develop` bui
 `fly.preview.toml` is a template, so a manual deploy needs the placeholders
 substituting first — see `fly-deployment.md` → *Deployment* → *Manual*.
 
+### Security patch (PHP, nginx, OS)
+
+Fixes arrive only by rebuilding the image, so redeploy the current `production`
+commit: in CircleCI, rerun the latest `production` workflow from the start.
+Then check:
+
+```bash
+curl -sI https://restarters.net/login | grep -i x-powered-by   # PHP version live is running
+fly releases --app restarters | head -3                        # new release, dated today
+fly ssh console --app restarters --command "php -v"
+```
+
+Full procedure, including the by-hand deploy and the other apps: `fly-deployment.md`
+→ *Security Patches*.
+
 ---
 
 ## Logs
