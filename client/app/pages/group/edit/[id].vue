@@ -103,7 +103,7 @@ function retry() {
 // The store has already refreshed the group (updateGroup) - reloading here
 // would swap the form for the loading placeholder.
 function onUpdated() {
-  updatedMessage.value = t('groups.edit_group_save_changes')
+  updatedMessage.value = t('client.groups.saved')
 }
 </script>
 

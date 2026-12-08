@@ -181,6 +181,7 @@ describe('pages/group/edit/[id]', () => {
     await wrapper.find('[data-testid="stub-updated"]').trigger('click')
 
     expect(wrapper.find('[data-testid="group-edit-success"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="group-edit-success"]').text()).toBe('Group saved.')
     expect(wrapper.find('[data-testid="stub-updated"]').exists()).toBe(true)
     expect(groupsStore.fetchCurrent).toHaveBeenCalledTimes(1)
   })
