@@ -136,14 +136,16 @@ RUN chmod +x /usr/local/bin/queue-watchdog.sh
 # Copy database backup script and yesterday restart script
 COPY docker/db-backup.sh /usr/local/bin/db-backup.sh
 COPY docker/restart-yesterday.sh /usr/local/bin/restart-yesterday.sh
-RUN chmod +x /usr/local/bin/db-backup.sh /usr/local/bin/restart-yesterday.sh
+COPY docker/scheduler.sh /usr/local/bin/scheduler.sh
+RUN chmod +x /usr/local/bin/db-backup.sh /usr/local/bin/restart-yesterday.sh /usr/local/bin/scheduler.sh
 
-# Set up cron: Laravel scheduler + queue watchdog + hourly DB backup + daily yesterday restart (5am UTC)
-# + hourly logrotate.
+# Set up cron: queue watchdog + hourly DB backup + daily yesterday restart (5am UTC)
+# + hourly logrotate.  The Laravel scheduler runs under supervisord instead (docker/scheduler.sh): cron gives its
+# jobs no environment.
 # flock -n guards the backup so a slow run can never overlap with the next hourly invocation.
 # logrotate is called directly rather than via /etc/cron.daily, which nothing runs in this container. Hourly so
 # the maxsize limits in logrotate-fly.conf can act between daily rotations.
-RUN printf '* * * * * cd /var/www && php artisan schedule:run >> /dev/null 2>&1\n* * * * * /usr/local/bin/queue-watchdog.sh\n0 * * * * flock -n /tmp/db-backup.lock /usr/local/bin/db-backup.sh\n0 5 * * * /usr/local/bin/restart-yesterday.sh\n17 * * * * /usr/sbin/logrotate /etc/logrotate.conf\n' | crontab -
+RUN printf '* * * * * /usr/local/bin/queue-watchdog.sh\n0 * * * * flock -n /tmp/db-backup.lock /usr/local/bin/db-backup.sh\n0 5 * * * /usr/local/bin/restart-yesterday.sh\n17 * * * * /usr/sbin/logrotate /etc/logrotate.conf\n' | crontab -
 
 # Set working directory
 WORKDIR /var/www

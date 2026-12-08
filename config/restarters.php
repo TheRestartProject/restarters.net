@@ -12,6 +12,15 @@ return [
     'wiki' => [
         'base_url' => env('WIKI_URL'),
         'cookie_prefix' => env('WIKI_COOKIE_PREFIX', 'wiki_db'),
+        // MediaWiki's database, which language:sync writes users' language preference into.  No host means no
+        // sync: the scheduler skips language:sync.
+        'db' => [
+            'host' => env('WIKI_HOST'),
+            'port' => env('WIKI_DB_PORT', 3306),
+            'database' => env('WIKI_DB'),
+            'username' => env('WIKI_DB_USER'),
+            'password' => env('WIKI_DB_PASSWORD'),
+        ],
     ],
 
     'repairdirectory' => [

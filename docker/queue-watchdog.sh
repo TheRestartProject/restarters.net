@@ -6,10 +6,14 @@
 THRESHOLD=120
 LOG=/var/log/queue-watchdog.log
 
-# Cron does not inherit container env vars — read from the init process.
+# Cron does not inherit container env vars. On Fly.io, /fly/init is PID 1 (minimal
+# env); the app's env lives in supervisord's environ. Find it and read from there.
+ENVIRON_SOURCE=/proc/1/environ
+SUPER_PID=$(pgrep -f supervisord 2>/dev/null | head -1)
+[ -n "$SUPER_PID" ] && ENVIRON_SOURCE=/proc/$SUPER_PID/environ
 while IFS= read -r -d '' var; do
     case "$var" in DB_*) export "$var" ;; esac
-done < /proc/1/environ
+done < "$ENVIRON_SOURCE"
 
 RESULT=$(php -r "
 try {
@@ -32,9 +36,9 @@ try {
 } catch (Exception \$e) { /* DB not ready or down — skip silently */ }
 " 2>/dev/null)
 
-if [ -n "\$RESULT" ]; then
-    COUNT="\${RESULT%%:*}"
-    NAME="\${RESULT#*:}"
-    echo "\$(date -u '+%Y-%m-%d %H:%M:%S UTC'): \${COUNT} job(s) stuck >${THRESHOLD}s (\${NAME}) — killing worker" >> "\$LOG"
+if [ -n "$RESULT" ]; then
+    COUNT="${RESULT%%:*}"
+    NAME="${RESULT#*:}"
+    echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC'): ${COUNT} job(s) stuck >${THRESHOLD}s (${NAME}) — killing worker" >> "$LOG"
     pkill -f "artisan queue:work" 2>/dev/null || true
 fi
