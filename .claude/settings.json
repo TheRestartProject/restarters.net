@@ -7,6 +7,11 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/check-pr-text.sh"
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/check-pr-screenshots.sh",
+            "timeout": 10
           }
         ]
       }
