@@ -39,6 +39,9 @@ class UserFactory extends Factory
         'consent_past_data' => new \DateTime(),
         'consent_future_data' => new \DateTime(),
         'consent_gdpr' => new \DateTime(),
+        // Confirmed by default, like every account that existed when confirmation was
+        // introduced; use unconfirmed() for a newly registered one.
+        'email_verified_at' => new \DateTime(),
         'number_of_logins' => 1,
         'age' => $this->faker->year(),
         'country_code' => $this->faker->countryCode(),
@@ -49,6 +52,11 @@ class UserFactory extends Factory
         'repairdir_role' => Role::REPAIR_DIRECTORY_NONE,
         'api_token' => \Illuminate\Support\Str::random(60)
     ];
+    }
+
+    public function unconfirmed()
+    {
+        return $this->state(fn () => ['email_verified_at' => null]);
     }
 
     public function restarter()

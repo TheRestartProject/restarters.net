@@ -102,4 +102,21 @@ describe('BaseAPI', () => {
     )
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
+
+  it('calls onEmailUnconfirmed for a 403 refused until the email is confirmed, and still rejects', async () => {
+    const onEmailUnconfirmed = vi.fn()
+    const api = new BaseAPI({ base: 'http://localhost:8001', onEmailUnconfirmed })
+    const data = { message: 'Please confirm your email address first.', reason: 'email_unconfirmed' }
+
+    ofetchMock.mockRejectedValueOnce({ response: { status: 403, _data: data } })
+    await expect(api.$post('/api/v2/groups', {})).rejects.toMatchObject({ status: 403, data })
+    expect(onEmailUnconfirmed).toHaveBeenCalledWith(data)
+
+    onEmailUnconfirmed.mockClear()
+
+    // Any other 403 is left to the caller.
+    ofetchMock.mockRejectedValueOnce({ response: { status: 403, _data: { message: 'Forbidden' } } })
+    await expect(api.$post('/api/v2/groups', {})).rejects.toBeInstanceOf(APIError)
+    expect(onEmailUnconfirmed).not.toHaveBeenCalled()
+  })
 })

@@ -239,7 +239,13 @@
         "choose_role": "Choisir un rôle",
         "assigned_groups": "Attribués aux Repair Cafés",
         "save_user": "Sauver utilisateur",
-        "login_before_using_shareable_link": "Pour compléter votre invitation, veuillez créer un compte ci-dessous, ou si vous avez déjà un compte <a href=\"{login_url}\">connectez-vous</a>."
+        "login_before_using_shareable_link": "Pour compléter votre invitation, veuillez créer un compte ci-dessous, ou si vous avez déjà un compte <a href=\"{login_url}\">connectez-vous</a>.",
+        "email_unconfirmed": "Veuillez d'abord confirmer votre adresse e-mail. Utilisez le lien de l'e-mail que nous vous avons envoyé, ou demandez-en un nouveau depuis le message en haut de la page.",
+        "email_confirmed": "Merci, votre adresse e-mail est confirmée.",
+        "email_already_confirmed": "Votre adresse e-mail est déjà confirmée.",
+        "email_confirm_invalid": "Ce lien de confirmation ne fonctionne pas. Il a peut-être expiré. Connectez-vous et demandez-en un nouveau depuis le message en haut de la page.",
+        "email_confirm_sent": "Nous vous avons envoyé un nouvel e-mail de confirmation.",
+        "email_confirm_throttled": "Nous vous avons déjà envoyé plusieurs e-mails de confirmation. Vérifiez vos courriers indésirables, ou réessayez dans une heure."
     },
     "brands": {
         "create_success": "Marque créée avec succès!",
@@ -1070,7 +1076,12 @@
         "admin_no_devices_title": "Modération nécessaire pour un événement sans appareil:",
         "admin_no_devices_line1": "Votre modération est nécessaire pour '{name}'.",
         "admin_no_devices_line2": "Aucun appareil n'a été ajouté pour cet événement.",
-        "view_all": "Voir toutes les notifications"
+        "view_all": "Voir toutes les notifications",
+        "confirm_email_subject": "Confirmez votre adresse e-mail",
+        "confirm_email_line1": "Merci d'avoir rejoint Restarters. Veuillez confirmer qu'il s'agit bien de votre adresse e-mail.",
+        "confirm_email_action": "Confirmer mon adresse e-mail",
+        "confirm_email_line2": "Une fois votre adresse confirmée, vous pourrez créer des groupes et des événements et enregistrer des réparations. Ce lien est valable {days} jours.",
+        "confirm_email_noaction": "Si vous n'avez pas créé de compte Restarters, vous pouvez ignorer cet e-mail."
     },
     "onboarding": {
         "slide1_heading": "Bienvenue!",

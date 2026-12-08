@@ -13,6 +13,8 @@ use App\Network;
 use App\UserGroups;
 use App\UsersPermissions;
 use DB;
+use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -20,9 +22,10 @@ use Illuminate\Support\Str;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 
-class User extends Authenticatable implements Auditable, HasLocalePreference
+class User extends Authenticatable implements Auditable, HasLocalePreference, MustVerifyEmail
 {
     use HasFactory;
+    use MustVerifyEmailTrait;
     use Notifiable;
     use SoftDeletes;
     use \Laravel\Sanctum\HasApiTokens;
@@ -383,6 +386,50 @@ class User extends Authenticatable implements Auditable, HasLocalePreference
         if ($newsletter) {
             $this->newsletter = 1;
         }
+    }
+
+    /**
+     * Whether users.email_verified_at exists yet. Fly deploys start serving before the
+     * migrations finish, so for a few seconds new code can run against the old table.
+     */
+    private static ?bool $confirmationColumnExists = null;
+
+    /**
+     * Whether the email address is confirmed. A row loaded before the column exists (the
+     * deploy that adds it) counts as confirmed, like every account that existed then,
+     * rather than locking everyone out until the migration finishes.
+     */
+    public function hasVerifiedEmail()
+    {
+        if (! array_key_exists('email_verified_at', $this->attributes)
+            && ! (self::$confirmationColumnExists ??= \Illuminate\Support\Facades\Schema::hasColumn('users', 'email_verified_at'))) {
+            return true;
+        }
+
+        return ! is_null($this->email_verified_at);
+    }
+
+    /**
+     * Mark the email address as confirmed. Returns false when it already was.
+     */
+    public function confirmEmail(): bool
+    {
+        if ($this->hasVerifiedEmail()) {
+            return false;
+        }
+
+        return $this->markEmailAsVerified();
+    }
+
+    /**
+     * Send the "confirm your email address" email (overrides Laravel's MustVerifyEmail, whose
+     * link points at a server route; ours opens the client's confirm page).
+     */
+    public function sendEmailVerificationNotification()
+    {
+        $this->notify(new \App\Notifications\ConfirmEmail([
+            'url' => \App\Services\EmailConfirmation::linkFor($this),
+        ]));
     }
 
     /*

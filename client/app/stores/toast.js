@@ -26,6 +26,12 @@ export const useToastStore = defineStore('toast', {
     // string) as a danger toast. Falls back to a generic message so a
     // network failure / unexpected shape never renders "undefined".
     error(errorOrMessage) {
+      // The API layer (plugins/api.ts onEmailUnconfirmed) has already told
+      // the person to confirm their email address; don't say it twice.
+      if (errorOrMessage?.data?.reason === 'email_unconfirmed') {
+        return null
+      }
+
       const message =
         (typeof errorOrMessage === 'string' && errorOrMessage) ||
         errorOrMessage?.data?.message ||

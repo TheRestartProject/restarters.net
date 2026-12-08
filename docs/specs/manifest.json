@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-11-24T15:06:02Z",
+    "generatedAt": "2026-12-03T07:56:16Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -3112,7 +3112,12 @@
                     "method": "UserController::createUserv2",
                     "class": "App\\Http\\Controllers\\API\\UserController",
                     "file": "app/Http/Controllers/API/UserController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testAccountsCreatedByAnAdministratorAreConfirmed"
+                        }
+                    ]
                 },
                 {
                     "story": "As an Admin, I can delete a user's account",
@@ -3324,7 +3329,24 @@
                     "method": "AuthController::registerv2",
                     "class": "App\\Http\\Controllers\\API\\AuthController",
                     "file": "app/Http/Controllers/API/AuthController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testRegisteringSendsTheConfirmationEmailAndLeavesTheAccountUnconfirmed"
+                        },
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testTheLinkInTheEmailConfirmsTheAddress"
+                        },
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testRegisteringFromAnEmailedInviteToTheSameAddressConfirmsIt"
+                        },
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testAnInviteSentToADifferentAddressDoesNotConfirm"
+                        }
+                    ]
                 },
                 {
                     "story": "As a Guest, I can reset my password using a recovery code",
@@ -3333,7 +3355,12 @@
                     "method": "AuthController::resetPasswordv2",
                     "class": "App\\Http\\Controllers\\API\\AuthController",
                     "file": "app/Http/Controllers/API/AuthController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testResettingThePasswordConfirmsTheAddress"
+                        }
+                    ]
                 },
                 {
                     "story": "As a Guest, I get the right language, logo and my account state for the network site I am on when the app loads",
@@ -3438,6 +3465,24 @@
                     "tests": []
                 },
                 {
+                    "story": "As a Restarter, I can confirm my email address from the link in the email, so I can create groups and events and record repairs",
+                    "persona": "Restarter",
+                    "theme": "Registration & onboarding",
+                    "method": "AuthController::confirmEmailv2",
+                    "class": "App\\Http\\Controllers\\API\\AuthController",
+                    "file": "app/Http/Controllers/API/AuthController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testTheLinkInTheEmailConfirmsTheAddress"
+                        },
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testWrongExpiredOrOutdatedLinksAreRefused"
+                        }
+                    ]
+                },
+                {
                     "story": "As a Restarter, I can record my data consents and profile basics after registering",
                     "persona": "Restarter",
                     "theme": "Registration & onboarding",
@@ -3465,6 +3510,24 @@
                         {
                             "file": "tests/Feature/Auth/AuthEndpointsTest.php",
                             "test": "testLogoutWithAnExpiredTokenStillLogsOutOfTheWiki"
+                        }
+                    ]
+                },
+                {
+                    "story": "As a Restarter, I can ask for the confirmation email again if it did not arrive",
+                    "persona": "Restarter",
+                    "theme": "Registration & onboarding",
+                    "method": "AuthController::resendConfirmationv2",
+                    "class": "App\\Http\\Controllers\\API\\AuthController",
+                    "file": "app/Http/Controllers/API/AuthController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testResendSendsTheEmailUpToThreeTimesAnHour"
+                        },
+                        {
+                            "file": "tests/Feature/Auth/EmailConfirmationTest.php",
+                            "test": "testResendDoesNothingForAConfirmedAddress"
                         }
                     ]
                 },
@@ -3820,7 +3883,7 @@
                     "tests": []
                 }
             ],
-            "storyCount": 69,
+            "storyCount": 71,
             "personas": [
                 "Admin",
                 "Guest",
@@ -3885,7 +3948,7 @@
                 "Platform",
                 "Users"
             ],
-            "storyCount": 69
+            "storyCount": 71
         },
         "ThirdParty": {
             "features": [
@@ -3899,7 +3962,7 @@
         }
     },
     "coverage": {
-        "annotatedStories": 256,
-        "storiesWithTests": 113
+        "annotatedStories": 258,
+        "storiesWithTests": 118
     }
 }

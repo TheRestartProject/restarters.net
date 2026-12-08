@@ -99,4 +99,9 @@ return [
     'admin_no_devices_line1' => 'Your moderation is needed for \':name\'.',
     'admin_no_devices_line2' => 'No devices have been added against this event.',
     'view_all' => 'View all notifications',
+    'confirm_email_subject' => 'Confirm your email address',
+    'confirm_email_line1' => 'Thanks for joining Restarters. Please confirm that this is your email address.',
+    'confirm_email_action' => 'Confirm my email address',
+    'confirm_email_line2' => 'Once you have confirmed it, you can create groups and events and record repairs. This link works for :days days.',
+    'confirm_email_noaction' => 'If you did not create a Restarters account, you can ignore this email.',
 ];
