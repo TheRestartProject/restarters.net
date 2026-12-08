@@ -104,8 +104,9 @@ onMounted(async () => {
   })
     .use(Tus, { endpoint: tusEndpoint })
     // The attach endpoints refuse anything over 2MB once uploaded, so a
-    // phone photo needs scaling as well as recompressing to get under it.
-    .use(Compressor, { maxWidth: 2048, maxHeight: 2048 })
+    // phone photo needs scaling as well as recompressing to get under it,
+    // and a PNG over 2MB becomes a JPEG (compressorjs's default is 5MB).
+    .use(Compressor, { maxWidth: 2048, maxHeight: 2048, convertSize: 2000000 })
 
   if (props.compact || props.dropzone) {
     uppy.on('upload', () => {

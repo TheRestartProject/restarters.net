@@ -49,15 +49,14 @@ const emit = defineEmits(['update:modelValue'])
 const editorEl = ref(null)
 let quill = null
 let applyingExternalValue = false
-// What this editor last emitted. normalize() drops the first empty paragraph,
-// so the emitted HTML can differ from Quill's own; reloading Quill from it
-// would delete the blank line just typed and put the cursor back at the start.
-let lastEmitted = null
 let unmounted = false
 
+// An empty Quill holds '<p><br></p>'; that is no description at all. Blank
+// lines between paragraphs are the same markup and must stay: dropping one
+// lost it on save, and made the emitted value differ from Quill's own, so the
+// watch below reloaded the editor and put the cursor back at the start.
 function normalize(html) {
-  // Same fixup the legacy editor applies for the Linux <p><br> artifact.
-  return html ? html.replace('<p><br></p>', '') : html
+  return !html || html === '<p><br></p>' ? '' : html
 }
 
 // legacy's quill-paste-smart allowed.tags is ['a','b','strong','u','s','i',
@@ -195,9 +194,7 @@ onMounted(async () => {
 
   quill.on('text-change', () => {
     if (applyingExternalValue) return
-    const html = normalize(quill.root.innerHTML)
-    lastEmitted = html === '<p><br></p>' ? '' : html
-    emit('update:modelValue', lastEmitted)
+    emit('update:modelValue', normalize(quill.root.innerHTML))
   })
 })
 
@@ -205,9 +202,8 @@ watch(
   () => props.modelValue,
   (newVal) => {
     if (!quill) return
-    if (newVal === lastEmitted) return
-    const current = normalize(quill.root.innerHTML)
-    if (normalize(newVal) === current) return
+    // Our own emitted value comes back here unchanged: nothing to load.
+    if (normalize(newVal) === normalize(quill.root.innerHTML)) return
 
     applyingExternalValue = true
     quill.setText('')

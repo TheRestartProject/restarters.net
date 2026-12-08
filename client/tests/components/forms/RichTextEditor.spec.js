@@ -112,8 +112,8 @@ describe('components/forms/RichTextEditor', () => {
 
   // Steph, 8 Dec 2026: a Return between paragraphs of a description that
   // already had a blank line vanished and the cursor jumped to the top. The
-  // emitted HTML drops the first empty paragraph, so comparing it with the
-  // editor's own HTML saw a difference and reloaded the editor from it.
+  // emitted HTML used to drop the first empty paragraph, so comparing it with
+  // the editor's own HTML saw a difference and reloaded the editor from it.
   it('does not reload Quill from the value it has just emitted itself', async () => {
     const start = '<p>A</p><p><br></p><p>B</p><p>C</p>'
     const wrapper = await mountEditor({ modelValue: start })
@@ -128,6 +128,22 @@ describe('components/forms/RichTextEditor', () => {
     expect(setTextSpy).not.toHaveBeenCalled()
     expect(pasteSpy).not.toHaveBeenCalled()
     expect(lastInstance.root.innerHTML).toBe(typed)
+  })
+
+  it('keeps blank lines between paragraphs in the emitted value', async () => {
+    const wrapper = await mountEditor({ modelValue: '' })
+    lastInstance.emitChange('<p>A</p><p><br></p><p>B</p>')
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['<p>A</p><p><br></p><p>B</p>'])
+  })
+
+  it('loads a value set from outside even when it matches an earlier emitted one', async () => {
+    const wrapper = await mountEditor({ modelValue: '' })
+    lastInstance.emitChange('<p>X</p>')
+    await wrapper.setProps({ modelValue: '<p>X</p>' })
+    await wrapper.setProps({ modelValue: '' })
+    expect(lastInstance.root.innerHTML).toBe('')
+    await wrapper.setProps({ modelValue: '<p>X</p>' })
+    expect(lastInstance.root.innerHTML).toBe('<p>X</p>')
   })
 
   it('still loads a value set from outside', async () => {

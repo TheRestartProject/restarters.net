@@ -117,11 +117,11 @@ describe('components/forms/TusImageUpload', () => {
     expect(wrapper.emitted('upload-error')[0]).toEqual(["Sorry, we couldn't upload that image. Please try again."])
   })
 
-  it('scales images to at most 2048px before upload, to stay under the 2MB attach limit', async () => {
+  it('scales images to at most 2048px and turns PNGs over 2MB into JPEGs, to stay under the 2MB attach limit', async () => {
     await mountUpload()
 
     const compressor = lastUppyInstance.usedPlugins.find((p) => p.opts && 'maxWidth' in p.opts)
-    expect(compressor.opts).toMatchObject({ maxWidth: 2048, maxHeight: 2048 })
+    expect(compressor.opts).toMatchObject({ maxWidth: 2048, maxHeight: 2048, convertSize: 2000000 })
   })
 
   // findings/parity-v2/group-forms.md #13: GroupForm.vue's compact
