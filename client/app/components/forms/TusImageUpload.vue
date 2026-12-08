@@ -103,7 +103,9 @@ onMounted(async () => {
     },
   })
     .use(Tus, { endpoint: tusEndpoint })
-    .use(Compressor)
+    // The attach endpoints refuse anything over 2MB once uploaded, so a
+    // phone photo needs scaling as well as recompressing to get under it.
+    .use(Compressor, { maxWidth: 2048, maxHeight: 2048 })
 
   if (props.compact || props.dropzone) {
     uppy.on('upload', () => {
@@ -159,9 +161,13 @@ function onComplete(result) {
   uppy?.clear()
 }
 
+// tus-js-client's message is for developers: "tus: unexpected response while
+// uploading chunk, originated from request (..., response text: <html>...)",
+// the server's whole error page included. Say it failed, in words.
 function onUploadError(file, error) {
   uploading.value = false
-  emit('upload-error', error?.message || t('client.groups.image_upload_error'))
+  console.error('Image upload failed', error)
+  emit('upload-error', t('client.groups.image_upload_error'))
 }
 
 function openFilePicker() {

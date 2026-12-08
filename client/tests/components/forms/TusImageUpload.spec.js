@@ -108,12 +108,20 @@ describe('components/forms/TusImageUpload', () => {
     expect(wrapper.emitted('uploaded')).toBeFalsy()
   })
 
-  it('emits upload-error on an uppy upload-error event', async () => {
+  it('emits a readable upload-error on an uppy upload-error event, not tus\'s raw message', async () => {
     const wrapper = await mountUpload()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    lastUppyInstance.emitUploadError({}, { message: 'Network error' })
+    lastUppyInstance.emitUploadError({}, { message: 'tus: unexpected response while uploading chunk, originated from request (response code: 413, response text: <html><head><title>413 Request Entity Too Large</title></head></html>)' })
 
-    expect(wrapper.emitted('upload-error')[0]).toEqual(['Network error'])
+    expect(wrapper.emitted('upload-error')[0]).toEqual(["Sorry, we couldn't upload that image. Please try again."])
+  })
+
+  it('scales images to at most 2048px before upload, to stay under the 2MB attach limit', async () => {
+    await mountUpload()
+
+    const compressor = lastUppyInstance.usedPlugins.find((p) => p.opts && 'maxWidth' in p.opts)
+    expect(compressor.opts).toMatchObject({ maxWidth: 2048, maxHeight: 2048 })
   })
 
   // findings/parity-v2/group-forms.md #13: GroupForm.vue's compact
