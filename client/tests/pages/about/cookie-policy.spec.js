@@ -24,7 +24,7 @@ describe('pages/about/cookie-policy', () => {
     expect(table.text()).toContain('restarters_session')
     expect(table.text()).toContain('XSRF-TOKEN')
     expect(table.text()).toContain('UseCDNCache, UseDC')
-    expect(table.text()).toContain('_ga, _gat, _gid')
+    expect(table.text()).toContain('restarters_usage_session')
   })
 
   // Rendered-screenshot review: legacy's exact wording has no hyphen
@@ -75,13 +75,18 @@ describe('pages/about/cookie-policy', () => {
     expect(wrapper.find('[data-testid="cookie-policy-table"] thead th').text()).toBe('Cookie Name')
   })
 
-  // Rendered-screenshot review gap 7: the _ga/_gat/_gid row's description is
-  // develop's full paragraph, not a condensed one-sentence summary.
-  it('shows the full Google Analytics cookie description, not a condensed summary', () => {
+  // The analytics row describes the usage-logging session id, not the Google
+  // Analytics cookies live listed, which nothing sets.
+  it('describes the usage-logging session id in the analytics row', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('[data-testid="cookie-policy-table"]').text()).toContain(
-      'Statistics derived from this information help us identify how well certain pages and aspects of the site perform'
-    )
+    const table = wrapper.find('[data-testid="cookie-policy-table"]').text()
+
+    expect(table).toContain('Only if you agree to analytics')
+    expect(table).toContain('fields that other members or the public can see anyway')
+    expect(table).toContain('Never passwords, email addresses or other private details')
+    expect(table).toContain('stay on our own servers for 90 days')
+    expect(table).not.toContain('_ga')
+    expect(table).not.toContain('Google Analytics')
   })
 
   // Rendered-screenshot review gap 6: develop's table has 5 rows, including
@@ -141,8 +146,8 @@ describe('pages/about/cookie-policy', () => {
   it('reopens the cookie-consent banner when the inline "cookie settings" link is clicked', async () => {
     // Consent is now per-category (essential/performance/analytics/marketing),
     // so the banner's visibility is `decided` rather than a single accepted flag.
-    const { decided, acceptAll } = useCookieConsent()
-    acceptAll()
+    const { decided, answer } = useCookieConsent()
+    answer(true)
     expect(decided.value).toBe(true)
 
     const wrapper = mountPage()

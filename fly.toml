@@ -56,6 +56,10 @@ primary_region = "lhr"
   SESSION_COOKIE = "restarters_session"
   SESSION_LIFETIME = "10080"
   SESSION_TABLE = "laravel_sessions"
+  # Usage logging (docs/usage-instrumentation-design.md). Off until the restarters-loki app exists
+  # (fly-loki.toml); then set FEATURE__USAGE_LOGGING to "true" and redeploy. Both Laravel and Alloy read it.
+  FEATURE__USAGE_LOGGING = "false"
+  USAGE_LOKI_URL = "http://restarters-loki.internal:3100"
   # Misc
   L5_SWAGGER_GENERATE_ALWAYS = "false"
   VITE_MANIFEST_PATH = "public/build/manifest.json"
