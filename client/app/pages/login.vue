@@ -46,12 +46,12 @@ async function backToTalk() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (toTalk && authStore.loggedIn) {
     if (bridgedJustNow()) {
-      navigateTo('/dashboard')
+      await navigateTo('/dashboard')
     } else {
-      backToTalk()
+      await backToTalk()
     }
   }
 })

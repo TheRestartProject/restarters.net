@@ -47,7 +47,7 @@ class SiteNetworkTest extends TestCase
      */
     public function testSessionFallsBackToTheRequestHostWithoutAnOrigin(): void
     {
-        $response = $this->getJson('http://repairtogether.restarters.net/api/v2/session');
+        $response = $this->getJson('https://repairtogether.restarters.net/api/v2/session');
 
         $response->assertOk();
         $this->assertEquals('repairtogether', $response->json('data.site.shortname'));
