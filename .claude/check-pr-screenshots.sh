@@ -8,8 +8,9 @@
 # reviewers ask for, and it catches the mistakes a passing test does not: a button
 # that wrapped, a bar that slid under the navbar, a notice in the wrong colour.
 #
-# Fires on: gh pr create / gh pr edit --body / gh api ... /pulls/N (PATCH or POST),
-# the same commands check-pr-text.sh guards. Then:
+# Fires on: gh pr create / gh pr edit that set a body (--body, -b, --body-file,
+# -F, --fill) and gh api on pulls/N or pulls with a body field. Not on review
+# comments or reviews (pulls/N/comments, pulls/N/reviews). Then:
 #
 #   1. Does the branch change a file that draws something? Any .vue, .scss or .css
 #      under client/ (the Nuxt site), or .vue, .scss, .css or .blade.php under
@@ -27,9 +28,12 @@
 # see (a computed moved, a test id added, a string nobody reads). Say why in the
 # description; the reviewer will wonder otherwise.
 #
-# The body is read the way check-pr-text.sh reads it: a literal --body-file path,
-# -F body=@path, $(cat path), an inline --body "...", or a heredoc in the command.
-# A body it cannot read is left to check-pr-text.sh, which blocks on that.
+# The body is read from a literal --body-file/-F path, body=@path, $(cat path),
+# an inline --body "...", or a heredoc in the command. A path held in a shell
+# variable cannot be read; the block message says so.
+#
+# Known limit: the branch checked is the one in the command's directory (or its
+# leading cd). `gh pr edit N` run from another branch checks that branch.
 
 INPUT=$(cat)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
@@ -49,12 +53,23 @@ TRIGGER=$(echo "$COMMAND" | awk '
     print line
   }')
 
-echo "$TRIGGER" | grep -qE '\bgh[[:space:]]+pr[[:space:]]+(create|edit)\b|\bgh[[:space:]]+api\b[^|]*\bpulls?/[0-9]+' || exit 0
-echo "$TRIGGER" | grep -qE '\bgh[[:space:]]+pr[[:space:]]+view\b' && exit 0
-# Only commands that set a body.
-echo "$TRIGGER" | grep -qE '\-\-body(-file)?\b|\-[fF][[:space:]]+body=|<<[-]?['"'"'"]?(EOF|MSG|BODY|PR)' || exit 0
+# The gh part of the command onwards: a commit message or a title earlier in a
+# chain must not decide anything below.
+GH_PART=$(echo "$TRIGGER" | awk '
+  f { print; next }
+  match($0, /(^|[^A-Za-z0-9_-])gh[[:space:]]+(pr|api)([[:space:]]|$)/) { print substr($0, RSTART); f = 1 }')
 
-echo "$COMMAND" | grep -qE '(^|[[:space:];&|])PR_NO_SCREENSHOT=1\b' && exit 0
+# gh pr create/edit, or gh api on the PR itself (pulls/N, or pulls to create).
+# Not pulls/N/comments, pulls/N/reviews and the like: those carry no description.
+echo "$GH_PART" | grep -qE '\bgh[[:space:]]+pr[[:space:]]+(create|edit)\b|\bgh[[:space:]]+api\b[^|;&]*\bpulls(/[0-9]+)?(["'"'"'[:space:]]|$)' || exit 0
+echo "$GH_PART" | grep -qE '\bgh[[:space:]]+pr[[:space:]]+view\b' && exit 0
+# Only commands that set a body: --body/-b, --body-file/-F, --fill (the body is
+# the commit messages, which carry no picture), an api body field, or a heredoc.
+echo "$GH_PART" | grep -qE '(^|[[:space:]])(--body(-file)?|-b|--fill(-first|-verbose)?)([=[:space:]]|$)|\bgh[[:space:]]+pr[[:space:]]+create\b[^|;&]*[[:space:]]-F[[:space:]]|(-[fF]|--field|--raw-field)[[:space:]=]+body=|<<[-]?['"'"'"]?(EOF|MSG|BODY|PR)' || exit 0
+
+# The override is an environment assignment in front of a command, not the
+# words anywhere in the text.
+echo "$COMMAND" | grep -qE '(^|[;&|(][[:space:]]*|^[[:space:]]*)([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*PR_NO_SCREENSHOT=1[[:space:]]' && exit 0
 
 # --------------------------------------------------------------------------
 # Which repo, and does the branch draw anything?
@@ -68,22 +83,28 @@ else
 fi
 git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 
-BASE_NAME=$(echo "$TRIGGER" | grep -oE '(--base|-B)[=[:space:]]+[^[:space:]]+' | head -1 | sed -E 's/^(--base|-B)[=[:space:]]+//; s/["'"'"']//g')
-if [ -n "$BASE_NAME" ]; then
-  CANDIDATES="$BASE_NAME"
-else
-  CANDIDATES="develop nuxt-client master"
-fi
-BASE=""; BEST=""
-for c in $CANDIDATES; do
-  mb=$(git -C "$REPO_DIR" merge-base "origin/$c" HEAD 2>/dev/null) || continue
-  n=$(git -C "$REPO_DIR" rev-list --count "$mb..HEAD" 2>/dev/null) || continue
-  if [ -z "$BEST" ] || [ "$n" -lt "$BEST" ]; then BEST=$n; BASE=$mb; fi
-done
+# --base / -B only from the gh pr create part, so `grep -B 3` earlier in a
+# chain or "-B" in the body is not read as a base. origin/ is optional. A base
+# that is not on origin falls back to the nearest of the usual ones rather than
+# letting the command through unchecked.
+BASE_NAME=$(echo "$GH_PART" | grep -oE '\bgh[[:space:]]+pr[[:space:]]+create\b.*' | grep -oE '[[:space:]](--base|-B)[=[:space:]]+[^[:space:]]+' | head -1 \
+  | sed -E 's/^[[:space:]]*(--base|-B)[=[:space:]]+//; s/["'"'"']//g; s#^origin/##')
+pick_base() {
+  BASE=""; BEST=""
+  local c mb n
+  for c in "$@"; do
+    mb=$(git -C "$REPO_DIR" merge-base "origin/$c" HEAD 2>/dev/null) || continue
+    n=$(git -C "$REPO_DIR" rev-list --count "$mb..HEAD" 2>/dev/null) || continue
+    if [ -z "$BEST" ] || [ "$n" -lt "$BEST" ]; then BEST=$n; BASE=$mb; fi
+  done
+}
+[ -n "$BASE_NAME" ] && pick_base "$BASE_NAME"
+[ -z "$BASE" ] && pick_base develop nuxt-client master
 [ -z "$BASE" ] && exit 0
-UI_FILES=$(git -C "$REPO_DIR" diff --name-only "$BASE" HEAD 2>/dev/null \
+# Deleted files draw nothing; test files and specs are not what people see.
+UI_FILES=$(git -C "$REPO_DIR" diff --name-only --diff-filter=d "$BASE" HEAD 2>/dev/null \
   | grep -E '^client/.*\.(vue|scss|css)$|^resources/.*\.(vue|scss|css|blade\.php)$' \
-  | grep -vE '/tests?/')
+  | grep -vE '^client/tests/|/__tests__/|\.(spec|test)\.')
 [ -z "$UI_FILES" ] && exit 0
 
 # --------------------------------------------------------------------------
@@ -98,16 +119,21 @@ $(cat "$f")"
 }
 while IFS= read -r f; do
   [ -n "$f" ] && add_file "$f"
-done < <(echo "$COMMAND" \
-  | grep -oE '(--body-file[=[:space:]]+|-[fF][[:space:]]+body=@)[^[:space:]]+' \
-  | sed -E 's/^(--body-file[=[:space:]]+|-[fF][[:space:]]+body=@)//')
+done < <(echo "$GH_PART" \
+  | grep -oE '(--body-file[=[:space:]]+|[[:space:]]-F[[:space:]]+|(-[fF]|--field|--raw-field)[[:space:]=]+body=@)[^[:space:]]+' \
+  | sed -E 's/^(--body-file[=[:space:]]+|[[:space:]]-F[[:space:]]+|(-[fF]|--field|--raw-field)[[:space:]=]+body=@)//')
 while IFS= read -r f; do
   [ -n "$f" ] && add_file "$f"
 done < <(echo "$COMMAND" | grep -oE '\$\((cat|<)[[:space:]]+[^)]+\)' \
   | sed -E 's/^\$\((cat|<)[[:space:]]+//; s/\)$//')
 # An inline or heredoc body is in the command itself.
 BODY_TEXT="$BODY_TEXT
-$COMMAND"
+$(echo "$COMMAND" | awk '
+  f { print; next }
+  match($0, /(^|[^A-Za-z0-9_-])gh[[:space:]]+(pr|api)([[:space:]]|$)/) { print substr($0, RSTART); f = 1 }')"
+
+# A body file named through a shell variable cannot be read here.
+UNREAD=$(echo "$GH_PART" | grep -oE '(--body-file[=[:space:]]+|body=@|\$\((cat|<)[[:space:]]+)[^[:space:])]*\$[^[:space:])]*' | head -1)
 
 if echo "$BODY_TEXT" | grep -qE '!\[[^]]*\]\([^)]+\)|<img[[:space:]]'; then
   exit 0
@@ -116,6 +142,11 @@ fi
 {
   echo "STOP. This branch changes what people see, and the PR has no screenshot."
   echo ""
+  if [ -n "$UNREAD" ]; then
+    echo "(The body file is named through a shell variable, so this hook could not"
+    echo " read it: $UNREAD. Give its literal path and run the command again.)"
+    echo ""
+  fi
   echo "Files that draw something:"
   echo "$UI_FILES" | sed 's/^/  /' | head -12
   echo ""

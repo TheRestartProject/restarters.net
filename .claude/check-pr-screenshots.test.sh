@@ -41,6 +41,9 @@ mkrepo "$TMP/ui" "client/app/components/ModThing.vue"
 mkrepo "$TMP/go" "app/Http/Controllers/Thing.php"
 mkrepo "$TMP/spec" "client/tests/components/Thing.spec.js"
 mkrepo "$TMP/blade" "resources/views/widgets/stats.blade.php"
+mkrepo "$TMP/gone" "client/app/components/Old.vue"
+git -C "$TMP/gone" update-ref refs/remotes/origin/develop HEAD
+git -C "$TMP/gone" rm -q client/app/components/Old.vue && git -C "$TMP/gone" -c user.email=t@t -c user.name=t commit -q -m rm
 
 # A branch off nuxt-client, which itself changed a component since develop. The
 # branch adds only PHP, so it should be judged against nuxt-client, not develop.
@@ -83,9 +86,49 @@ check "same branch with --base develop: blocked" 2 \
   "cd $TMP/stack && $PRC --base develop --title t --body-file $TMP/plain.md" "NuxtOnly.vue"
 
 echo
+echo "== review fixes =="
+check "-b short body, no image: blocked" 2 \
+  "cd $TMP/ui && $PRC --title t -b hi" "no screenshot"
+check "-F short body file, no image: blocked" 2 \
+  "cd $TMP/ui && $PRC --title t -F $TMP/plain.md" "no screenshot"
+check "-F short body file with image: allowed" 0 \
+  "cd $TMP/ui && $PRC --title t -F $TMP/shot.md"
+check "--fill: blocked (commit messages have no picture)" 2 \
+  "cd $TMP/ui && $PRC --fill" "no screenshot"
+check "gh api --field body=@file: blocked" 2 \
+  "cd $TMP/ui && $G api -X PATCH repos/O/R/pulls/9 --field body=@$TMP/plain.md" "no screenshot"
+check "gh api pulls POST (create): blocked" 2 \
+  "cd $TMP/ui && $G api -X POST repos/O/R/pulls -f title=t -f head=x -f base=develop -f body=hi" "no screenshot"
+check "review comment reply: ignored" 0 \
+  "cd $TMP/ui && $G api repos/O/R/pulls/5/comments -f body='LGTM thanks' -F in_reply_to=3"
+check "review: ignored" 0 \
+  "cd $TMP/ui && $G api repos/O/R/pulls/5/reviews -f body=ok"
+check "grep -B earlier in the chain is not a base" 2 \
+  "cd $TMP/ui && grep -B 3 foo x; $PRC --title t --body hi" "no screenshot"
+check "--base origin/develop is read as develop" 2 \
+  "cd $TMP/ui && $PRC --base origin/develop --title t --body hi" "no screenshot"
+check "unknown --base falls back, not through" 2 \
+  "cd $TMP/ui && $PRC --base nosuch --title t --body hi" "no screenshot"
+check "override words inside the body: still blocked" 2 \
+  "cd $TMP/ui && $PRC --title t --body 'see PR_NO_SCREENSHOT=1 here'" "no screenshot"
+check "override after a comment marker: still blocked" 2 \
+  "cd $TMP/ui && $PRC --title t --body hi # PR_NO_SCREENSHOT=1" "no screenshot"
+check "override after cd &&: allowed" 0 \
+  "cd $TMP/ui && PR_NO_SCREENSHOT=1 $PRC --title t --body hi"
+check "image in an earlier commit heredoc does not count" 2 \
+  "cd $TMP/ui && git commit -q --allow-empty -F - <<'MSG'
+![x](https://e.com/x.png)
+MSG
+$PRC --title t --body hi" "no screenshot"
+check "body file through a variable: says it could not read it" 2 \
+  "cd $TMP/ui && $PRC --title t --body-file \$SP/body.md" "could not"
+
+echo
 echo "== nothing drawn, nothing asked =="
 check "PHP-only branch: allowed" 0 \
   "cd $TMP/go && $PRC --title t --body-file $TMP/plain.md"
+check "branch that only deletes a component: allowed" 0 \
+  "cd $TMP/gone && $PRC --title t --body-file $TMP/plain.md"
 check "spec-only branch: allowed" 0 \
   "cd $TMP/spec && $PRC --title t --body-file $TMP/plain.md"
 check "gh pr edit with only a label: not a body" 0 \
