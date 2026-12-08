@@ -316,15 +316,15 @@ export const useEventsStore = defineStore('events', {
       return data
     },
 
-    // DELETE /api/v2/events/{id}/images/{idimages} - events/edit.blade.php
+    // DELETE /api/v2/events/{id}/images/{idxref} - events/edit.blade.php
     // gives every photo a "Remove file" link. Same shape as
     // stores/devices.js#deleteDeviceImage: refetch on success so the removed
     // photo disappears, toast and rethrow on failure.
-    async deleteEventImage(id, idimages) {
+    async deleteEventImage(id, idxref) {
       const { $api } = useNuxtApp()
 
       try {
-        const { data } = await $api.event.deleteImage(id, idimages)
+        const { data } = await $api.event.deleteImage(id, idxref)
         await this.fetchEvent(id)
         return data
       } catch (error) {

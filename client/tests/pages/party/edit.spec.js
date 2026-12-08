@@ -195,6 +195,7 @@ describe('pages/party/edit/[id]', () => {
     await wrapper.find('[data-testid="stub-updated"]').trigger('click')
 
     expect(wrapper.find('[data-testid="event-edit-success"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="event-edit-success"]').text()).toBe('Event saved.')
     expect(eventsStore.fetchEvent).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(EventFormStub).exists()).toBe(true)
   })
@@ -286,9 +287,10 @@ describe('pages/party/edit/[id]', () => {
 
   // events/edit.blade.php lists the event's existing photos with a "Remove
   // file" link on each. The API has supported deletion all along
-  // (DELETE /api/v2/events/{id}/images/{idimages}); nothing called it.
+  // (DELETE /api/v2/events/{id}/images/{idxref}); nothing called it. The
+  // fixtures are App\Http\Resources\Image's shape: {id, idxref, path}.
   describe('existing photos', () => {
-    const WITH_IMAGES = { ...BASE_EVENT, images: [{ idimages: 11, path: 'a.jpg' }, { idimages: 12, path: 'b.jpg' }] }
+    const WITH_IMAGES = { ...BASE_EVENT, images: [{ id: 501, idxref: 11, path: 'a.jpg' }, { id: 502, idxref: 12, path: 'b.jpg' }] }
 
     it('renders each existing photo with a remove control', async () => {
       eventsStore.fetchEvent = vi.fn().mockResolvedValue(WITH_IMAGES)

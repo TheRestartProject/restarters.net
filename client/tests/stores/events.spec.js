@@ -519,7 +519,7 @@ describe('stores/events', () => {
   describe('uploadEventImage', () => {
     it('returns the response data on success, and refetches so the photo appears', async () => {
       mockApi.event.uploadImage.mockResolvedValueOnce({ data: { image_url: '/uploads/mid_x.png' } })
-      mockApi.event.get.mockResolvedValueOnce({ data: { id: 5, images: [{ idimages: 1, path: 'x.png' }] } })
+      mockApi.event.get.mockResolvedValueOnce({ data: { id: 5, images: [{ id: 101, idxref: 1, path: 'x.png' }] } })
 
       const store = useEventsStore()
       const data = await store.uploadEventImage(5, 'key123')

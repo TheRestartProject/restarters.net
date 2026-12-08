@@ -117,7 +117,7 @@ function retry() {
 // The store has already refreshed the event (updateEvent). Reloading here
 // would swap the form for the loading placeholder, as develop never does.
 function onUpdated() {
-  updatedMessage.value = t('events.save_event')
+  updatedMessage.value = t('client.events.saved')
   // EventAddEditPage.vue:11 - `@edited="justCreated = false"`. Once saved the
   // event is no longer merely "just created", and the pre-submit notice the
   // banner was suppressing becomes relevant again.
@@ -145,12 +145,12 @@ function onImageUploadError(message) {
 const deletingImageId = ref(null)
 
 async function removeImage(image) {
-  deletingImageId.value = image.idimages
+  deletingImageId.value = image.idxref
   imageError.value = ''
   imageMessage.value = ''
 
   try {
-    await eventsStore.deleteEventImage(id.value, image.idimages)
+    await eventsStore.deleteEventImage(id.value, image.idxref)
   } catch {
     imageError.value = t('client.events.image_delete_error')
   } finally {
@@ -298,7 +298,7 @@ async function removeImage(image) {
             <div class="previews">
               <div
                 v-for="image in event?.images || []"
-                :key="image.idimages"
+                :key="image.idxref"
                 class="dz-image"
                 data-testid="event-edit-photo"
               >
@@ -308,9 +308,9 @@ async function removeImage(image) {
                 <a
                   href="#"
                   class="dz-remove"
-                  :class="{ disabled: deletingImageId === image.idimages }"
-                  :data-testid="`event-edit-photo-remove-${image.idimages}`"
-                  @click.prevent="deletingImageId !== image.idimages && removeImage(image)"
+                  :class="{ disabled: deletingImageId === image.idxref }"
+                  :data-testid="`event-edit-photo-remove-${image.idxref}`"
+                  @click.prevent="deletingImageId !== image.idxref && removeImage(image)"
                 >{{ t('client.events.remove_photo') }}</a>
               </div>
             </div>
