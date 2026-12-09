@@ -131,12 +131,21 @@ Deleting and editing are already safe to repeat.
 ## Saved ahead
 
 `prefetch.js` saves what a host is likely to need: for up to 15 groups and 30
-events (the person's own, recent and upcoming), the group page, event page and
-item form lookups. It makes exactly the calls the pages make, because the read
-cache is keyed by request; if a page changes its call, change the matching line
-in `prefetch.js` too. It runs a short time after start-up, spaces its calls out,
-pauses on a 429, stops when offline or signed out, and runs again at most
-daily (or after ten minutes if the person has just opened the app).
+events (the person's own, from 30 days ago onwards, the nearest to today
+first), the group page, event page and item form lookups. It makes exactly the
+calls the pages make, because the read cache is keyed by request; if a page
+changes its call, change the matching line in `prefetch.js` too. It runs a
+short time after start-up, spaces its calls out, pauses on a 429, stops when
+offline or signed out, and runs again at most daily (or after ten minutes if
+the person has just opened the app).
+
+A group or an event counts as saved only when every one of its calls was
+answered. A run can finish with one missing (a call that got no answer, or
+that the server refused). The run reports how many it wanted, and the sheet
+then says "1 of 2 groups" with "Some could not be saved" under it, so a host
+about to lose signal can see it; the first "saved on this phone" message
+waits for a run in which everything was saved. The next run, or "Refresh my
+events", fetches what is still missing.
 
 ## How connectivity is decided
 
@@ -153,6 +162,19 @@ answer, `sessionBoot.js` keeps the saved token and the saved session, so the
 app starts signed in with no signal and the route guard lets them in. Signing
 out with unsent items asks first (`signOutFlow.js`): send them, stay, or sign
 out anyway, which keeps the unsent items on the phone for the same person.
+
+## What the person is told
+
+The status bar under the navbar says what is waiting or not sent for as long
+as that is so, and opens the sheet. It sits one level below the navbar so the
+navbar's menus open over it. Two short messages come from the layer itself,
+"Saved on this phone. N items waiting to send." when a change is kept, and one
+the first time groups and events have been saved; both hide after six seconds
+(`MESSAGE_MS` in `index.js`), because the bar and the sheet go on saying the
+same thing. Every other message in the client stays until it is closed. The
+sign-out question and the "remove from this phone" question open with focus
+on their heading, not on a button: in the classic look a main button that is
+given focus loses its words (white on white).
 
 ## The switch
 
@@ -196,8 +218,9 @@ starts a probe; expect a few seconds before the status banner changes.
   profiles can be read without signal but not changed.
 - Saved pages are only the ones prefetched or already visited, and may be
   out of date.
-- A photo is shrunk to under 1.9 MB; at most 5 photos wait per item, and the
-  phone keeps at most about 300 MB of waiting photos and needs 50 MB free.
+- A photo is shrunk to under 1.9 MB; an item can have at most 5 photos in
+  total, those on the site and those waiting counted together; and the phone
+  keeps at most about 300 MB of waiting photos and needs 50 MB free.
 - If the phone's browser storage is cleared, unsent items are lost.
 - Two people on one phone: waiting items belong to the person who made them
   and are not shown to, or sent as, someone else.

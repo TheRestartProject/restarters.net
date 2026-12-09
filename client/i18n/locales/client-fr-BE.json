@@ -320,6 +320,8 @@
         "ready_none": "Rien n'est encore enregistré pour un usage sans réseau.",
         "groups": "{n} groupe | {n} groupes",
         "events": "{n} événement | {n} événements",
+        "count_of": "{n} sur {all}",
+        "incomplete": "Certains n'ont pas pu être enregistrés. Touchez « Actualiser mes événements » pour réessayer.",
         "refresh": "Actualiser mes événements",
         "refreshing": "Enregistrement en cours…",
         "refresh_failed": "Vos événements n'ont pas pu être enregistrés. Réessayez.",

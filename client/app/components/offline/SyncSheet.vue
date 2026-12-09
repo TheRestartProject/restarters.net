@@ -183,17 +183,29 @@ const prefetch = computed(() => store.prefetch ?? {})
 const refreshing = computed(() => prefetch.value.state === 'running')
 const refreshFailed = computed(() => prefetch.value.state === 'error')
 
+const groupsText = (n) => t('client.offline.sheet.groups', { n }, n)
+const eventsText = (n) => t('client.offline.sheet.events', { n }, n)
+
+// "2 groups", or "1 of 2 groups" when some of that kind could not be saved.
+function counted(text, n, total) {
+  return typeof total === 'number' && n < total ? t('client.offline.sheet.count_of', { n, all: text(total) }) : text(n)
+}
+
 const ready = computed(() => {
   if (!prefetch.value.at) {
     return ''
   }
 
   return t('client.offline.sheet.ready', {
-    groups: t('client.offline.sheet.groups', { n: prefetch.value.groups ?? 0 }, prefetch.value.groups ?? 0),
-    events: t('client.offline.sheet.events', { n: prefetch.value.events ?? 0 }, prefetch.value.events ?? 0),
+    groups: counted(groupsText, prefetch.value.groups ?? 0, prefetch.value.groupsWanted),
+    events: counted(eventsText, prefetch.value.events ?? 0, prefetch.value.eventsWanted),
     when: formatWhen(t, prefetch.value.at),
   })
 })
+
+// A save can finish with a group or an event missing (a call that got no
+// answer). The person is told, because they may be about to lose signal.
+const incomplete = computed(() => !!prefetch.value.at && prefetch.value.complete === false)
 
 function refresh() {
   return store.refreshSaved()
@@ -329,6 +341,9 @@ function close() {
 
       <section class="offline-sheet__stack" data-testid="offline-sheet-saved">
         <p class="mb-0" data-testid="offline-ready">{{ ready || t('client.offline.sheet.ready_none') }}</p>
+        <p v-if="incomplete" role="status" class="offline-sheet__note" data-testid="offline-incomplete">
+          {{ t('client.offline.sheet.incomplete') }}
+        </p>
         <BButton
           variant="outline-secondary"
           class="offline-sheet__button"

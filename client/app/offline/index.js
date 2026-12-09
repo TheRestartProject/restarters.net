@@ -328,7 +328,15 @@ export function createOffline({
   }
 
   function onPrefetch(state) {
-    offlineStore.setPrefetch({ state: state.state, groups: state.groups, events: state.events, at: state.at })
+    offlineStore.setPrefetch({
+      state: state.state,
+      groups: state.groups,
+      events: state.events,
+      groupsWanted: state.groupsWanted,
+      eventsWanted: state.eventsWanted,
+      complete: state.complete,
+      at: state.at,
+    })
 
     if (state.firstRun && !firstSaveShown) {
       firstSaveShown = true

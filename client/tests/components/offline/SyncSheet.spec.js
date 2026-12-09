@@ -294,6 +294,48 @@ describe('SyncSheet', () => {
       expect(tid(wrapper, 'offline-ready').text()).toContain('1 group, 1 event.')
     })
 
+    it('says so when some could not be saved, and how to try again', () => {
+      const { wrapper } = mountSheet({
+        prefetch: { state: 'done', groups: 1, groupsWanted: 2, events: 7, eventsWanted: 9, complete: false, at },
+      })
+
+      expect(tid(wrapper, 'offline-ready').text()).toBe(
+        'Ready to use without signal: 1 of 2 groups, 7 of 9 events. Updated on Tue 9 Dec at 10:32.',
+      )
+      expect(tid(wrapper, 'offline-incomplete').text()).toBe('Some could not be saved. Tap "Refresh my events" to try again.')
+      expect(tid(wrapper, 'offline-incomplete').attributes('role')).toBe('status')
+    })
+
+    it('counts only the kind that is short as "of"', () => {
+      const { wrapper } = mountSheet({
+        prefetch: { state: 'done', groups: 2, groupsWanted: 2, events: 7, eventsWanted: 9, complete: false, at },
+      })
+
+      expect(tid(wrapper, 'offline-ready').text()).toContain('2 groups, 7 of 9 events.')
+    })
+
+    it('says nothing extra when everything wanted was saved, or when an older record has no totals', () => {
+      const whole = mountSheet({ prefetch: { state: 'done', groups: 2, groupsWanted: 2, events: 7, eventsWanted: 7, complete: true, at } })
+      expect(tid(whole.wrapper, 'offline-ready').text()).toContain('2 groups, 7 events.')
+      expect(tid(whole.wrapper, 'offline-incomplete').exists()).toBe(false)
+
+      const older = mountSheet({ prefetch: { state: 'done', groups: 2, events: 7, at } })
+      expect(tid(older.wrapper, 'offline-ready').text()).toContain('2 groups, 7 events.')
+      expect(tid(older.wrapper, 'offline-incomplete').exists()).toBe(false)
+    })
+
+    it('says it in French too', () => {
+      const { wrapper } = mountSheet(
+        { prefetch: { state: 'done', groups: 1, groupsWanted: 2, events: 7, eventsWanted: 9, complete: false, at } },
+        { locale: 'fr' },
+      )
+
+      expect(tid(wrapper, 'offline-ready').text()).toContain('1 sur 2 groupes, 7 sur 9 événements.')
+      expect(tid(wrapper, 'offline-incomplete').text()).toBe(
+        "Certains n'ont pas pu être enregistrés. Touchez « Actualiser mes événements » pour réessayer.",
+      )
+    })
+
     it('says nothing is saved yet before the first save', () => {
       expect(tid(mountSheet().wrapper, 'offline-ready').text()).toBe('Nothing is saved for use without signal yet.')
     })

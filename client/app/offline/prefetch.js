@@ -32,6 +32,7 @@ function emptyRecord(owner = null) {
     calls: {},
     groupIds: [],
     mine: [],
+    eventsWanted: 0,
     firstRunDone: false,
   }
 }
@@ -97,11 +98,35 @@ export function createPrefetch({
     notify()
   }
 
+  // How many groups and events the last run set out to save.
+  function wanted() {
+    return {
+      groups: Math.min(record.groupIds.length, MAX_GROUPS),
+      // A record from before the total was kept has none: what it saved stands.
+      events: record.eventsWanted ?? record.events,
+    }
+  }
+
+  // Everything wanted is saved: both lists were read, and every group and
+  // event on them. A run can end "done" with one call unanswered; the screens
+  // must be able to say so.
+  function isComplete() {
+    const want = wanted()
+    const listed = ['user.myGroups', 'event.myEvents'].every((name) => typeof record.calls[name] === 'number')
+
+    return listed && record.groups >= want.groups && record.events >= want.events
+  }
+
   function snapshot() {
+    const want = wanted()
+
     return {
       at: record.at,
       groups: record.groups,
       events: record.events,
+      groupsWanted: want.groups,
+      eventsWanted: want.events,
+      complete: isComplete(),
       state: record.state,
       firstRunDone: record.firstRunDone,
       firstRun,
@@ -246,6 +271,9 @@ export function createPrefetch({
 
       // Step 3: my events, nearest to now first.
       const chosen = chooseEvents(record.mine, now())
+      record.eventsWanted = chosen.length
+      record.events = chosen.filter((e) => has(eventNames(e))).length
+      await save(gen)
       for (const id of chosen) {
         await call(`event.get:${id}`, () => api.event.get(id))
         await call(`event.attendees:${id}`, () => api.event.attendees(id))
@@ -284,7 +312,8 @@ export function createPrefetch({
     record.state = outcome
     if (outcome === 'done') {
       record.at = now()
-      if (!record.firstRunDone) {
+      // "Your groups and events are saved" is only said once they all are.
+      if (!record.firstRunDone && isComplete()) {
         record.firstRunDone = true
         firstRun = true
       }

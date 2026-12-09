@@ -319,6 +319,8 @@
         "ready_none": "Nothing is saved for use without signal yet.",
         "groups": "{n} group | {n} groups",
         "events": "{n} event | {n} events",
+        "count_of": "{n} of {all}",
+        "incomplete": "Some could not be saved. Tap \"Refresh my events\" to try again.",
         "refresh": "Refresh my events",
         "refreshing": "Saving your events…",
         "refresh_failed": "Your events could not be saved. Try again.",

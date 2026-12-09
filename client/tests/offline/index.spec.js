@@ -406,6 +406,15 @@ describe('what the screens read', () => {
     expect(success).toHaveBeenCalledWith('client.offline.first_save|{}|', { autoHide: 6000 })
   })
 
+  it('tells the screens how many groups and events were wanted, and whether all were saved', async () => {
+    const s = await started()
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+
+    const shown = s.offlineStore.prefetch
+    expect(shown).toMatchObject({ groupsWanted: shown.groups, eventsWanted: shown.events, complete: true })
+  })
+
   it('the first finished saving of groups and events says so once', async () => {
     const s = await started()
     await comesBack(s)

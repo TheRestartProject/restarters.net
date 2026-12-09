@@ -293,6 +293,47 @@ describe('createPrefetch', () => {
     expect((await reopened.run()).firstRun).toBe(false)
   })
 
+  it('says how many groups and events it wanted, so a part-saved result can be told apart', async () => {
+    const done = await s.prefetch.run()
+
+    expect(done).toMatchObject({ state: 'done', groups: 2, groupsWanted: 2, events: 3, eventsWanted: 3, complete: true })
+    expect(await s.storage.kvGet('prefetch')).toMatchObject({ eventsWanted: 3 })
+  })
+
+  it('a run in which one call got no answer is done but not complete, and is not the "first save"', async () => {
+    s.api.group.volunteers.mockImplementationOnce(() => Promise.reject(apiError(null)))
+    s.api.event.devices.mockImplementationOnce(() => Promise.reject(apiError(500)))
+
+    const part = await s.prefetch.run()
+    expect(part).toMatchObject({ state: 'done', groups: 1, groupsWanted: 2, events: 2, eventsWanted: 3, complete: false })
+    expect(part.firstRun).toBe(false)
+
+    // The next run fetches only what is still missing, and then it is the first save.
+    s.clock.t += 11 * MIN
+    const whole = await s.prefetch.run()
+    expect(whole).toMatchObject({ groups: 2, groupsWanted: 2, events: 3, eventsWanted: 3, complete: true, firstRun: true })
+
+    s.clock.t += 11 * MIN
+    expect((await s.prefetch.run()).firstRun).toBe(false)
+  })
+
+  it('is not complete when the list of my groups itself could not be read', async () => {
+    s.api.user.myGroups.mockImplementationOnce(() => Promise.reject(apiError(500)))
+
+    const part = await s.prefetch.run()
+
+    expect(part).toMatchObject({ state: 'done', groups: 0, groupsWanted: 0, complete: false, firstRun: false })
+  })
+
+  it('counts what it wanted within the caps', async () => {
+    const many = setup({
+      groups: Array.from({ length: 20 }, (_, i) => ({ id: i + 1 })),
+      events: Array.from({ length: 40 }, (_, i) => ({ id: 100 + i, start: iso(i * DAY) })),
+    })
+
+    expect(await many.prefetch.run()).toMatchObject({ groups: 15, groupsWanted: 15, events: 30, eventsWanted: 30, complete: true })
+  })
+
   it('a resumed run after a stop continues with what is still stale', async () => {
     s.api.group.get.mockImplementationOnce(() => {
       s.connectivity.online = false
