@@ -14,6 +14,13 @@ import { join, relative } from 'node:path'
 import { CLIENT, walkFiles } from './lib.mjs'
 import { declarations, fileLiterals, valueKey } from './literals.mjs'
 
+// It reads the stylesheets' literals, which are tokens now: run on the converted
+// tree it would overwrite the map with almost nothing.
+if (!process.argv.includes('--force')) {
+  console.error('The tree is converted to tokens; this would overwrite token-map.json and TOKEN-MAP.md with a map of almost nothing. Pass --force only on a tree with literals.')
+  process.exit(2)
+}
+
 const APP = join(CLIENT, 'app')
 const OUT = join(CLIENT, 'scripts/theme-proof')
 

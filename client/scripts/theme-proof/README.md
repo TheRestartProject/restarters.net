@@ -1,4 +1,29 @@
-# Converting a file to tokens, and proving classic is unchanged
+# Proving that a refactor of the stylesheets changed nothing
+
+These tools compare the working tree with an earlier commit (BASE) and report every difference in what the classic look renders. They are for a refactor that must not change how the pages look: converting values to tokens, splitting or moving styles, upgrading Sass or Bootstrap. They are not part of the test suite, because a deliberate restyle of the classic look would fail them.
+
+## What was proven, and when
+
+The conversion of the client's colours to `--rs-*` tokens was proven against commit `c17a1c469`, at commit `cb7f79860` on branch `nuxt-themes`:
+
+- per file (`npm run theme:check`): 151 files, 0 differences;
+- the built stylesheets (`npm run theme:build-diff`): 0 differences;
+- screenshots (`npm run theme:shots`): 181 pairs; the only ones that differed were the two pages that gained a new panel (the Appearance panel on the profile's Account tab and the Look card on the group edit page), and both were identical with the panel taken out of the page.
+
+That proof is finished and is not repeated. Later commits legitimately add styles (the offline screens, the status tokens), so comparing today's tree with `c17a1c469` lists those additions as differences or notes. That is expected; it is not a regression.
+
+## Proving a future refactor
+
+1. Pick BASE: the commit just before the refactor, with the classic look as you want to keep it. Export it: `export THEME_PROOF_BASE=<commit>`. Without it the tools use `c17a1c469`, which is only useful for the comparison above. Every proof reads BASE from git, so the commit must be in this clone.
+2. Do the refactor, then run `npm run theme:check` (a minute or two for the whole tree; pass a file to check only that one). Zero differences, or each one explained.
+3. Run `npm run theme:build-diff`. It needs a production build of BASE in `$THEME_PROOF_DIR/base-build` (`nuxi generate` from a clean checkout of BASE, copied from `.output/public`); write the commit id into `base-build/.built-from` and the tool refuses a base build made from another commit. Use a `THEME_PROOF_DIR` of its own for each BASE: the cached BASE compilations and builds in it belong to one commit.
+4. For anything that depends on layout, capture screenshots of BASE and of the working tree on the same day and compare them (`npm run theme:shots`, see `SHOTS.md`).
+5. Selectors and rules the refactor adds on purpose show up as differences; list them in the pull request and say why. Anything that looks classic and differs is a mistake.
+6. If you change the tools themselves, run `node scripts/theme-proof/selftest.mjs`: it plants mistakes and must catch every one.
+
+The guards in `tests/theme` are separate and always run: tokens defined, none declared outside `_tokens.scss`, no new colour literal, the Bootstrap map, and the modern look's rules and contrast pairs.
+
+## Converting a file to tokens
 
 Set `export THEME_PROOF_DIR=<folder>` once if the BASE build is not in the default place (`<tmp>/restarters-theme-proof`); it holds `base-build/`, the cached BASE compilations and `work-build/`.
 
@@ -8,21 +33,21 @@ Set `export THEME_PROOF_DIR=<folder>` once if the BASE build is not in the defau
 4. Prove it, per file, in a few seconds: `npm run theme:check -- app/assets/css/_edit.scss` (any partial means the whole global stylesheet; a `.vue` path checks its `<style>` blocks and its template's colours). Zero differences or it is not done.
 5. A difference prints as `file | at-rule | selector | property | base -> working`; fix the file until none are left. A declaration that only changed place prints `moved/reordered` with its old and new position. A changed `scoped`/`module`/`src`/`lang` on a `<style>` block prints as `<style> attributes`. An undefined token is also an error, and so is a `--rs-*` property declared anywhere but once in the `:root` block of `_tokens.scss` (a component or partial that sets one again would recolour everything below it, which resolved values cannot show).
 6. Shrink the allowlist: `npm run theme:allowlist`, then `npx vitest run tests/theme` (new literals fail, and so does a stale allowlist).
-7. Add a token only if a look needs to change something: define it in `_tokens.scss` with a classic value BASE compiles, then `node scripts/theme-proof/build-token-map.mjs` to refresh the map.
+7. Add a token only if a look needs to change something: define it in `_tokens.scss`, give it a modern value in the first block of `_theme-modern.scss`, and add a line to "Tokens added after the conversion" in `TOKEN-MAP.md`. A classic value BASE never compiled is reported by `theme:check` as a note, not a difference. Do not rerun `build-token-map.mjs`: it maps literals, and the tree has none left.
 8. After a batch (not each file): `npm run theme:build-diff` does a full `nuxi generate` and compares every compiled CSS file with the BASE build (`--no-build` reuses `work-build`). Never run two builds at once.
 9. If you change anything under `scripts/theme-proof`, run `node scripts/theme-proof/selftest.mjs`: it plants mistakes (one-unit colour, wrong token, dropped `!important`, ...) and must catch every one.
 10. Never git stash/checkout/reset in a shared worktree; commit your own files only.
 
 ## What the proof covers, and what it does not
 
-"Classic is unchanged" rests on three proofs and the guards. Re-run all of them after any change to a stylesheet, a template's colours or the proof tooling.
+"Classic is unchanged" rests on three proofs. Re-run all of them after any refactor of a stylesheet, a template's colours or the proof tooling.
 
 | Proof | Command | What it reads | Needs |
 | --- | --- | --- | --- |
 | 1. Per file | `npm run theme:check` | Every declaration of the global stylesheet and of every `<style>` block, in order, with at-rule and selector; the block attributes (`scoped`, `module`, `src`, `lang`); the colours that left a template attribute | nothing but the repository (BASE is read from git) |
 | 2. Whole build | `npm run theme:build-diff` | Every compiled CSS file of a production build against BASE's | `THEME_PROOF_DIR` with `base-build/`; `work-build/` is made by the command itself (a full `nuxi generate`) or, with `--no-build`, taken as it is |
-| 3. Screenshots | `npm run theme:shots -- capture --label base-today --build-dir <base-build>`, the same for `work-today` and `<work-build>`, then `npm run theme:shots -- compare base-today work-today` | Every page and state in `shots-pages.mjs`, pixel for pixel | the seeded API on port 8012 (see `SHOTS.md`) |
-| Guards | `npx vitest run tests/theme` | Tokens defined, none declared outside `_tokens.scss`, no new colour literal, the global stylesheet unchanged | nothing |
+| 3. Screenshots | `npm run theme:shots -- capture --label base-today --build-dir <base-build>`, the same for `work-today` and `<work-build>`, then `npm run theme:shots -- compare base-today work-today` | Every page and state in `shots-pages.mjs`, pixel for pixel | a seeded API (`THEME_SHOTS_API`, default `http://localhost:8001`; see `SHOTS.md` for the variables and what the comparison needs) |
+| Guards | `npx vitest run tests/theme` | Tokens defined, none declared outside `_tokens.scss`, no new colour literal, the Bootstrap map, the modern look | nothing |
 | The proofs themselves | `node scripts/theme-proof/selftest.mjs` | Plants mistakes and requires each to be reported | nothing |
 
 Take the BASE captures on the same day as the working ones, back to back: the seeded API computes "now" itself (what is in progress, what is upcoming), so a BASE capture from an earlier day differs with no style change. Rebuild `work-build` from the exact tree you are proving, and never while another build is running.

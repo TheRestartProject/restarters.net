@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Proves that a converted stylesheet still renders exactly what BASE renders.
 //
-//   node scripts/theme-proof/check.mjs [--list] [--max N] [file ...]
+//   [THEME_PROOF_BASE=<commit>] node scripts/theme-proof/check.mjs [--list] [--max N] [file ...]
+//
+// BASE is the commit named by THEME_PROOF_BASE, else the default in lib.mjs.
 //
 // With no files it checks the global stylesheet (restarters.scss with every
 // partial) and the <style> blocks of every .vue file. Any file path under
@@ -14,6 +16,9 @@ import { buildUsage, checkTemplate, styleBlocksOf } from './template-check.mjs'
 import {
   BASE_COMMIT,
   CLIENT,
+  baseCommitReachable,
+  baseValueText,
+  tokensNotInBase,
   GLOBAL_ENTRY,
   baseAppDir,
   cachedBase,
@@ -70,6 +75,8 @@ export function check({ appDir = join(CLIENT, 'app'), files = [], baseDir = base
       const work = prepareWorking(flatten(compileScssFile(join(appDir, GLOBAL_ENTRY))), tokens, base, { tokensRoot: true })
       for (const p of work.problems) lines.push(`${target} | ${where(p.e)} | ${p.e.prop} | ${p.text}`)
       lines.push(...describeDiff(diffEntries(base, work.entries), target))
+      // A token added since BASE may hold a value BASE never compiled; that is an addition, not a difference.
+      for (const t of tokensNotInBase(tokens, baseValueText(baseDir))) notes.push(`token ${t} is not a value ${BASE_COMMIT} compiles (added since)`)
       continue
     }
     const rel = target.replace(/^app\//, '')
@@ -173,6 +180,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const t = files.length ? files.map((f) => normaliseArg(f, appDir)) : listTargets(appDir)
     console.log(t.join('\n'))
     process.exit(0)
+  }
+  if (!baseCommitReachable()) {
+    console.error(`BASE ${BASE_COMMIT} is not in this repository's history. Set THEME_PROOF_BASE=<commit> to the commit before your change.`)
+    process.exit(2)
   }
   const started = Date.now()
   const r = check({ files })

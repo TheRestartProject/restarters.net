@@ -6,16 +6,18 @@
 // See SHOTS.md.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { serveBuild } from './shots-server.mjs'
 import { launch, signInOnce, pickClock, captureOne } from './shots-browser.mjs'
 import { PAGES, VIEWPORTS } from './shots-pages.mjs'
+import { buildEnv } from './shots-config.mjs'
 import { compareLabels } from './shots-compare.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const clientDir = path.resolve(here, '..', '..')
-const proofRoot = process.env.THEME_PROOF_DIR || '/tmp/claude-1000/s/093528385557/scratchpad/theme-proof'
+const proofRoot = process.env.THEME_PROOF_DIR || path.join(os.tmpdir(), 'restarters-theme-proof')
 const shotsRoot = path.join(proofRoot, 'shots')
 const BASE_BUILD = path.join(proofRoot, 'base-build')
 const ATTEMPTS = 3
@@ -45,7 +47,7 @@ function buildWork() {
     execFileSync('npx', ['nuxi', 'generate'], {
       cwd: clientDir,
       stdio: 'inherit',
-      env: { ...process.env, NUXT_PUBLIC_API_BASE: 'http://localhost:8012' },
+      env: buildEnv(),
     })
     rmSync(WORK_BUILD, { recursive: true, force: true })
     cpSync(path.join(clientDir, '.output', 'public'), WORK_BUILD, { recursive: true })

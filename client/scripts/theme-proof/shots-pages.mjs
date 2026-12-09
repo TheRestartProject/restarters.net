@@ -2,6 +2,8 @@
 // banner (leave the cookie banner showing), and an optional `act(page, ctx)`
 // that puts the page into a state. `act` may return 'skip' when the state does
 // not exist at the current viewport (recorded, not a failure).
+// Record ids come from shots-config.mjs; page names follow the ids.
+import { RECORDS } from './shots-config.mjs'
 
 export const VIEWPORTS = [
   { w: 1440, h: 900 },
@@ -36,6 +38,8 @@ async function need(page, selector, what) {
   throw new Error(`${what} not visible (${selector})`)
 }
 
+const { group, eventLive, eventPast, eventNext, network } = RECORDS
+
 export const PAGES = [
   // Signed out
   plain('/', null),
@@ -46,15 +50,15 @@ export const PAGES = [
 
   // Signed in as the host
   ...[
-    '/dashboard', '/group', '/group/map', '/group/view/1', '/group/edit/1', '/party',
-    '/party/view/41', '/party/view/8', '/party/view/42', '/party/create', '/party/edit/42',
+    '/dashboard', '/group', '/group/map', `/group/view/${group}`, `/group/edit/${group}`, '/party',
+    `/party/view/${eventLive}`, `/party/view/${eventPast}`, `/party/view/${eventNext}`, '/party/create', `/party/edit/${eventNext}`,
     '/fixometer', '/device/search', '/profile/edit', '/notifications',
   ].map((p) => plain(p, 'host', p === '/party' ? '[data-testid^="event-card-"]' : 'h1')),
   // The profile page has no heading: its owner's name is the proof.
   plain('/profile', 'host', 'text=Hana Host'),
 
   // Signed in as the admin
-  ...['/networks/1', '/networks', '/user/all', '/brands', '/category', '/skills', '/tags', '/role'].map((p) => plain(p, 'admin')),
+  ...[`/networks/${network}`, '/networks', '/user/all', '/brands', '/category', '/skills', '/tags', '/role'].map((p) => plain(p, 'admin')),
 
   // Scripted states
   { name: 'state-cookie-banner', path: '/login', user: null, banner: true, expect: 'form input' },
@@ -94,7 +98,7 @@ export const PAGES = [
   {
     // The group edit page with the Look card (new, no BASE counterpart) taken out of the page: whatever else differs from BASE shows here.
     name: 'state-group-edit-without-look-card',
-    path: '/group/edit/1',
+    path: `/group/edit/${group}`,
     user: 'host',
     expect: 'h1',
     act: async (page) => {
@@ -103,7 +107,7 @@ export const PAGES = [
   },
   {
     name: 'state-confirm-modal',
-    path: '/party/view/41',
+    path: `/party/view/${eventLive}`,
     user: 'host',
     expect: 'h1',
     act: async (page) => {
@@ -113,7 +117,7 @@ export const PAGES = [
   },
   {
     name: 'state-item-form-error',
-    path: '/party/view/41',
+    path: `/party/view/${eventLive}`,
     user: 'host',
     expect: 'h1',
     act: async (page) => {
@@ -235,7 +239,7 @@ export const PAGES = [
   },
   {
     name: 'state-tab-hover',
-    path: '/party/view/8',
+    path: `/party/view/${eventPast}`,
     user: 'host',
     expect: 'h1',
     act: async (page) => {

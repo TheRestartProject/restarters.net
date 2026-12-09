@@ -13,9 +13,27 @@ npm run theme:shots -- <any of the above>
 ```
 
 - Without `--build-dir`, a label starting with `base` uses `base-build` and any other label uses `work-build`.
-- `--build` runs `NUXT_PUBLIC_API_BASE=http://localhost:8012 npx nuxi generate` and copies `.output/public` to `work-build` first (never over `base-build`; a lock folder stops two builds at once).
-- Folders live under `THEME_PROOF_DIR` (default `/tmp/claude-1000/s/093528385557/scratchpad/theme-proof`): `base-build`, `work-build`, `shots/<label>/<viewport>/<name>.png`, and `shots/<a>-vs-<b>/summary.md` with diff images for pairs that differ.
-- Needs the seeded API at `http://localhost:8012`, `playwright-core` (found in the client, the repo root, or the main checkout's `node_modules`), the Chromium 1248 download under `~/.cache/ms-playwright`, and ImageMagick's `compare` and `identify`.
+- `--build` runs `npx nuxi generate` with `NUXT_PUBLIC_API_BASE` set to `THEME_SHOTS_API` and copies `.output/public` to `work-build` first (never over `base-build`; a lock folder stops two builds at once).
+- Folders live under `THEME_PROOF_DIR` (default `<tmp>/restarters-theme-proof`): `base-build`, `work-build`, `shots/<label>/<viewport>/<name>.png`, and `shots/<a>-vs-<b>/summary.md` with diff images for pairs that differ.
+- Needs, to be useful at all: a running API with seeded data in which the records below exist and the users can sign in; both builds (base and work) generated against that same API; and captures of the two builds taken on the same day, because the API decides what is "in progress". Also `playwright-core`, a Chromium, and ImageMagick's `compare` and `identify`.
+
+Settings (environment variables; the defaults match the documented local Docker stack):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `THEME_SHOTS_API` | `http://localhost:8001` | API the builds are generated against and the captures sign in to |
+| `THEME_SHOTS_PASSWORD` | `passw0rd` | Password of the three users |
+| `THEME_SHOTS_HOST` / `_ADMIN` / `_VOLUNTEER` | `host@test.net` / `jane@bloggs.net` / `volunteer@test.net` | Sign-in addresses |
+| `THEME_SHOTS_GROUP` | `1` | A group |
+| `THEME_SHOTS_EVENT_LIVE` | `41` | An event in progress, with items; its middle is the pinned clock |
+| `THEME_SHOTS_EVENT_PAST` | `8` | A finished event, with statistics |
+| `THEME_SHOTS_EVENT_NEXT` | `42` | An upcoming event |
+| `THEME_SHOTS_NETWORK` | `1` | A network |
+| `THEME_SHOTS_PLAYWRIGHT` | unset | Path to `playwright-core`; otherwise `client/node_modules`, then the repository root's |
+| `THEME_SHOTS_CHROMIUM` | unset | Chromium executable; otherwise Playwright's default, then the newest under `~/.cache/ms-playwright` |
+| `THEME_PROOF_DIR` | `<tmp>/restarters-theme-proof` | Where builds and captures live |
+
+Page names follow the record ids (`party-view-41`), so use the same values for both captures.
 - Capture, compare and the day: the seeded API computes "now" itself (in progress, upcoming, notification state) while the browser clock is pinned. Capture the base and the work builds on the same day, ideally with `selfcheck` first; a base from an earlier day can differ with no style change.
 - A capture is a failure, not a picture, when: the navbar and account menu are missing on a signed-in page; the page's own marker (`expect` in `shots-pages.mjs`) is missing; a page error, failed or 4xx/5xx request on our own origin happened; the app's error page ('Internal Server Error', '#__nuxt-error') shows; a spinner is still turning; or the map moved during the screenshot. Each capture is tried up to 3 times; only a capture that fails every time is recorded in `failures.json`.
 - `compare` fails (exit 1) when a label has no `meta.json`, no pair was compared, the two runs had different numbers of captures, or the pairs compared do not equal captures minus skipped.
@@ -24,7 +42,7 @@ npm run theme:shots -- <any of the above>
 
 ## Why it is deterministic
 
-One fresh browser context per capture; deviceScaleFactor 1; en-GB, Europe/London; reduced motion plus CSS that removes animation, transition and caret; the clock fixed (`page.clock.setFixedTime`) at the middle of event 41 so "in progress" and relative times do not move; every request outside localhost answered with a 1x1 image (or an empty 204); requests settled, fonts loaded, images decoded after scrolling through the page, the focused element blurred (except in the focus state); full-page PNG. The language cookie is `en` and the cookie banner is pre-accepted except in `state-cookie-banner`.
+One fresh browser context per capture; deviceScaleFactor 1; en-GB, Europe/London; reduced motion plus CSS that removes animation, transition and caret; the clock fixed (`page.clock.setFixedTime`) at the middle of the live event (`THEME_SHOTS_EVENT_LIVE`) so "in progress" and relative times do not move; every request outside localhost answered with a 1x1 image (or an empty 204); requests settled, fonts loaded, images decoded after scrolling through the page, the focused element blurred (except in the focus state); full-page PNG. The language cookie is `en` and the cookie banner is pre-accepted except in `state-cookie-banner`.
 
 ## Sign-in
 

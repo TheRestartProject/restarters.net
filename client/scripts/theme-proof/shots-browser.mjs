@@ -2,14 +2,11 @@
 // screenshot. A fresh browser context (so a fresh page, cookies and storage)
 // is made per capture.
 import { createRequire } from 'node:module'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-
-const API = 'http://localhost:8012'
-const PASSWORDS = 'passw0rd'
-const USERS = { host: 'host@test.net', admin: 'jane@bloggs.net', volunteer: 'volunteer@test.net' }
+import { API, PASSWORD, USERS, RECORDS } from './shots-config.mjs'
 
 // Instant used when the seeded in-progress event cannot be read.
 const FALLBACK_CLOCK = '2026-12-09T13:00:00Z'
@@ -26,41 +23,66 @@ const FREEZE_CSS = `
 }`
 
 export function loadPlaywright(clientDir) {
-  // playwright-core is not one of the client's own dependencies: look in the
-  // client first, then the repository root, then the main checkout's modules.
-  const roots = [
-    path.join(clientDir, 'package.json'),
-    path.join(clientDir, '..', 'package.json'),
-    '/home/edward/restarters.net/package.json',
-  ]
-  for (const r of roots) {
+  // playwright-core is not one of the client's own dependencies: an explicit
+  // path wins, then the client's modules, then the repository root's.
+  const explicit = process.env.THEME_SHOTS_PLAYWRIGHT
+  const tries = explicit
+    ? [() => createRequire(path.join(path.resolve(explicit), 'x.js'))('.')]
+    : []
+  for (const dir of [clientDir, path.join(clientDir, '..')]) {
+    tries.push(() => createRequire(path.join(dir, 'package.json'))('playwright-core'))
+  }
+  for (const t of tries) {
     try {
-      return createRequire(r)('playwright-core')
+      return t()
     } catch {
       /* try the next place */
     }
   }
-  throw new Error('playwright-core not found in client/node_modules, the repo root or the main checkout')
+  throw new Error('playwright-core not found: run `npm install --no-save playwright-core` in client/, or set THEME_SHOTS_PLAYWRIGHT to the playwright-core folder.')
 }
 
-export function findChromium() {
-  const base = path.join(os.homedir(), '.cache', 'ms-playwright')
-  const candidates = [
-    ['chromium_headless_shell-1248', 'chrome-headless-shell-linux64', 'chrome-headless-shell'],
-    ['chromium-1248', 'chrome-linux64', 'chrome'],
+// The newest Chromium in the user's Playwright cache, for when Playwright's own
+// default browser (a different revision) is not installed.
+function newestCached() {
+  const base = path.join(process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(os.homedir(), '.cache', 'ms-playwright'))
+  if (!existsSync(base)) return null
+  const rev = (d) => Number(d.replace(/^\D+/, '')) || 0
+  const kinds = [
+    ['chromium_headless_shell-', ['chrome-headless-shell-linux64', 'chrome-headless-shell']],
+    ['chromium-', ['chrome-linux64', 'chrome']],
   ]
-  for (const parts of candidates) {
-    const p = path.join(base, ...parts)
-    if (existsSync(p)) return p
+  for (const [prefix, parts] of kinds) {
+    const dirs = readdirSync(base).filter((d) => d.startsWith(prefix)).sort((a, b) => rev(b) - rev(a))
+    for (const d of dirs) {
+      const p = path.join(base, d, ...parts)
+      if (existsSync(p) && statSync(p).isFile()) return p
+    }
   }
-  const any = existsSync(base) ? readdirSync(base).filter((d) => d.startsWith('chromium')) : []
-  throw new Error(`no Chromium 1248 under ${base} (found: ${any.join(', ') || 'none'})`)
+  return null
+}
+
+export function findChromium(chromium) {
+  const explicit = process.env.THEME_SHOTS_CHROMIUM
+  if (explicit) {
+    if (!existsSync(explicit)) throw new Error(`THEME_SHOTS_CHROMIUM does not exist: ${explicit}`)
+    return explicit
+  }
+  try {
+    const own = chromium.executablePath()
+    if (own && existsSync(own)) return own
+  } catch {
+    /* no default for this platform: look in the cache */
+  }
+  const cached = newestCached()
+  if (cached) return cached
+  throw new Error('no Chromium found: run `npx playwright-core install chromium`, or set THEME_SHOTS_CHROMIUM to a Chromium executable.')
 }
 
 export async function launch(clientDir) {
   const { chromium } = loadPlaywright(clientDir)
   return chromium.launch({
-    executablePath: findChromium(),
+    executablePath: findChromium(chromium),
     args: ['--force-color-profile=srgb', '--font-render-hinting=none', '--disable-lcd-text', '--hide-scrollbars',
       // Software, single-pass rasterisation: tiled GPU raster and async image
       // scaling can differ by an anti-aliased pixel from one run to the next.
@@ -72,7 +94,7 @@ async function apiLogin(email) {
   const res = await fetch(`${API}/api/v2/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ email, password: PASSWORDS }),
+    body: JSON.stringify({ email, password: PASSWORD }),
   })
   if (!res.ok) throw new Error(`login ${email}: HTTP ${res.status}`)
   return (await res.json()).data.token
@@ -85,10 +107,10 @@ export async function signInOnce(needed) {
   return tokens
 }
 
-// The pinned instant: the middle of event 41, so "in progress" is true on that page.
+// The pinned instant: the middle of the live event, so "in progress" is true on that page.
 export async function pickClock(token) {
   try {
-    const res = await fetch(`${API}/api/v2/events/41`, { headers: { accept: 'application/json', authorization: `Bearer ${token}` } })
+    const res = await fetch(`${API}/api/v2/events/${RECORDS.eventLive}`, { headers: { accept: 'application/json', authorization: `Bearer ${token}` } })
     const { data } = await res.json()
     const mid = (Date.parse(data.start) + Date.parse(data.end)) / 2
     return new Date(Math.round(mid / 60000) * 60000).toISOString()

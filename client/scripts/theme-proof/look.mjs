@@ -16,24 +16,26 @@
 // iterated on without a Nuxt build. Without --inject the build's own CSS shows.
 // Page list, sign-in and the determinism rules are those of shots.mjs.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import { serveBuild } from './shots-server.mjs'
 import { launch, signInOnce, pickClock, captureOne } from './shots-browser.mjs'
 import { PAGES } from './shots-pages.mjs'
+import { RECORDS } from './shots-config.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const clientDir = path.resolve(here, '..', '..')
-const proofRoot = process.env.THEME_PROOF_DIR || '/tmp/claude-1000/s/093528385557/scratchpad/theme-proof'
+const proofRoot = process.env.THEME_PROOF_DIR || path.join(os.tmpdir(), 'restarters-theme-proof')
 const lookRoot = path.join(proofRoot, 'look')
 const scssFile = path.join(clientDir, 'app', 'assets', 'css', '_theme-modern.scss')
 const fontDir = path.join(clientDir, 'node_modules', '@fontsource-variable', 'bricolage-grotesque', 'files')
 
 // The pages that decide whether modern works, in the order a reviewer reads them.
 const JUDGED = [
-  'home', 'login', 'dashboard', 'group', 'group-view-1', 'party', 'party-view-41', 'state-item-form-error',
-  'party-view-8', 'fixometer', 'profile-edit', 'profile', 'networks-1', 'state-confirm-modal',
+  'home', 'login', 'dashboard', 'group', `group-view-${RECORDS.group}`, 'party', `party-view-${RECORDS.eventLive}`, 'state-item-form-error',
+  `party-view-${RECORDS.eventPast}`, 'fixometer', 'profile-edit', 'profile', `networks-${RECORDS.network}`, 'state-confirm-modal',
   'state-account-menu', 'state-button-hover-main', 'state-input-focused',
 ]
 const DEFAULT_VIEWPORTS = ['412x915', '1440x900']

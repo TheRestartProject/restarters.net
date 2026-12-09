@@ -6,7 +6,7 @@
 //   node scripts/theme-proof/build-diff.mjs [--no-build] [--max N]
 //
 // Without --no-build it runs `nuxi generate` for the working tree (API base
-// http://localhost:8012) into <proof dir>/work-build; the BASE build is read
+// THEME_SHOTS_API) into <proof dir>/work-build; the BASE build is read
 // from <proof dir>/base-build. The comparison is by meaning, not spelling (see
 // sheet-compare.mjs): selector lists are split, shorthands expanded to
 // longhands, colours/weights/family quoting canonicalised, keyframe scope hashes
@@ -22,6 +22,7 @@ import { BASE_COMMIT, CLIENT, PROOF_DIR, REPO, appDirAt, baseAppDir, flatten, sc
 import { compareSheets } from './sheet-compare.mjs'
 import { buildUsage, checkTemplate, styleBlocksOf } from './template-check.mjs'
 import { collectOthers } from './check.mjs'
+import { buildEnv } from './shots-config.mjs'
 
 const args = process.argv.slice(2)
 const noBuild = args.includes('--no-build')
@@ -35,7 +36,7 @@ if (!noBuild) {
   mkdirSync(PROOF_DIR, { recursive: true })
   const r = spawnSync('npx', ['nuxi', 'generate'], {
     cwd: CLIENT,
-    env: { ...process.env, NUXT_PUBLIC_API_BASE: 'http://localhost:8012' },
+    env: buildEnv(),
     encoding: 'utf8',
     maxBuffer: 1 << 28,
   })
@@ -47,6 +48,19 @@ if (!noBuild) {
   }
   rmSync(workBuild, { recursive: true, force: true })
   cpSync(join(CLIENT, '.output/public'), workBuild, { recursive: true })
+}
+
+// A base build is only a fair comparison for the commit it was made from. The
+// build records that commit; a build without the record is taken on trust.
+const builtFrom = join(baseBuild, '.built-from')
+if (existsSync(builtFrom)) {
+  const recorded = readFileSync(builtFrom, 'utf8').trim()
+  if (!recorded.startsWith(BASE_COMMIT) && !BASE_COMMIT.startsWith(recorded)) {
+    console.error(`${baseBuild} was built from ${recorded}, but BASE is ${BASE_COMMIT}: build that commit into a THEME_PROOF_DIR of its own`)
+    process.exit(2)
+  }
+} else {
+  console.log(`note: ${baseBuild} does not say which commit it was built from; it must be a build of ${BASE_COMMIT}`)
 }
 
 for (const d of [baseBuild, workBuild]) {

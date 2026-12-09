@@ -20,7 +20,12 @@ const postcss = require('postcss')
 const valueParser = require('postcss-value-parser')
 const { parse: parseSfc } = require('@vue/compiler-sfc')
 
-export const BASE_COMMIT = 'c17a1c469'
+// The commit every proof compares with. A refactor is proven against the commit
+// just before it: THEME_PROOF_BASE=<commit>.
+// The default is the commit the conversion to tokens was proven against; it is
+// only a useful base for comparing the conversion itself (see README.md).
+export const DEFAULT_BASE_COMMIT = 'c17a1c469'
+export const BASE_COMMIT = process.env.THEME_PROOF_BASE || DEFAULT_BASE_COMMIT
 export const CLIENT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const REPO = resolve(CLIENT, '..')
 export const NODE_MODULES = join(CLIENT, 'node_modules')
@@ -55,7 +60,7 @@ export function baseAppDir() {
 
 // The same for any commit.
 export function appDirAt(commit) {
-  const root = join(PROOF_DIR, 'cache', commit === BASE_COMMIT ? 'base-src' : `src-${commit}`)
+  const root = join(PROOF_DIR, 'cache', `src-${commit}`)
   const app = join(root, 'client', 'app')
   const marker = join(root, `.extracted-${commit}`)
   if (!existsSync(marker)) {
