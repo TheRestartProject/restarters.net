@@ -21,6 +21,14 @@ export const useSessionStore = defineStore('session', {
       const { $api } = useNuxtApp()
       const { data } = await $api.session.fetch()
 
+      this.restore(data)
+
+      return data
+    },
+
+    // Applies a session payload: the answer just fetched, or a saved copy
+    // used when the app starts without signal.
+    restore(data) {
       this.user = data.user
       this.config = data.config
       this.flags = data.flags
@@ -31,8 +39,6 @@ export const useSessionStore = defineStore('session', {
       // authoritative view (design.md §4.4).
       const authStore = useAuthStore()
       authStore.user = data.user
-
-      return data
     },
 
     // Dismisses the onboarding modal (design.md §6.2 task brief: session

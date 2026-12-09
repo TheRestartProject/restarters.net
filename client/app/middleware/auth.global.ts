@@ -1,4 +1,5 @@
 import { useAuthStore } from '../stores/auth.js'
+import { getOffline } from '../offline/runtime.js'
 import { isTalkSignOn } from '../utils/talkSignOn.js'
 
 /**
@@ -45,6 +46,13 @@ export default defineNuxtRouteMiddleware((to) => {
 
   if (!authStore.loggedIn) {
     return navigateTo(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
+  }
+
+  // Signed in, but no signal and nothing saved to say who: the page shows its
+  // own "not saved" state, so do not send the person to /forbidden or the
+  // consent form on a guess.
+  if (!authStore.user && getOffline()?.sessionPending === true) {
+    return
   }
 
   if (requiredRole) {

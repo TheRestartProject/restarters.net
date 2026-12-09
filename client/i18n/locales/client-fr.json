@@ -284,6 +284,9 @@
       "expand": "Développer",
       "collapse": "Réduire"
     },
+    "offline": {
+      "needs_connection": "Pas de connexion. Il faut Internet pour cela."
+    },
     "onboarding": {
       "slide1_alt": "Deux Restarters tentant une réparation",
       "slide2_alt": "Un·e bénévole aidant un membre du public avec son téléphone",

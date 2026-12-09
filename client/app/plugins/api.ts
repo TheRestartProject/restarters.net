@@ -1,5 +1,6 @@
 import createApi from '../api/index.js'
 import { useAuthStore } from '../stores/auth.js'
+import { getOffline } from '../offline/runtime.js'
 
 /**
  * Provides $api - one instance of each resource class (see app/api/), all
@@ -14,6 +15,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     getToken: () => useAuthStore().token,
     getLocale: () => nuxtApp.$i18n?.locale?.value,
     onUnauthorized: () => useAuthStore().clear(),
+    offline: () => getOffline(),
   })
 
   return {

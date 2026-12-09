@@ -151,4 +151,23 @@ describe('stores/session', () => {
       expect(store.user).toEqual({ id: 1, name: 'Jane' })
     })
   })
+
+  it('restore applies a saved payload like fetch does, without calling the API', () => {
+    const store = useSessionStore()
+    store.restore({ user: { id: 3 }, config: { a: 1 }, flags: { b: 2 }, site: { shortname: 'x' } })
+
+    expect(mockApi.session.fetch).not.toHaveBeenCalled()
+    expect(store.user).toEqual({ id: 3 })
+    expect(store.config).toEqual({ a: 1 })
+    expect(store.flags).toEqual({ b: 2 })
+    expect(store.site).toEqual({ shortname: 'x' })
+    expect(store.loaded).toBe(true)
+    expect(useAuthStore().user).toEqual({ id: 3 })
+  })
+
+  it('restore tolerates a payload with no site', () => {
+    const store = useSessionStore()
+    store.restore({ user: { id: 3 }, config: {}, flags: {} })
+    expect(store.site).toBeNull()
+  })
 })

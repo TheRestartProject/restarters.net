@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ofetchMock = vi.fn()
 vi.mock('ofetch', () => ({
@@ -126,5 +126,273 @@ describe('BaseAPI', () => {
     expect(error.offline).toBe(false)
     expect(error.status).toBe(500)
     expect(error.cause).toBe(failure)
+  })
+})
+
+describe('BaseAPI with the offline layer', () => {
+  beforeEach(() => {
+    ofetchMock.mockReset()
+  })
+
+  function setup({ saved = null, online = true, cacheable = true, writeImpl } = {}) {
+    const services = {
+      connectivity: {
+        online,
+        reportResponse: vi.fn(),
+        reportNoResponse: vi.fn(),
+      },
+      cache: {
+        isCacheable: vi.fn(() => cacheable),
+        read: vi.fn(async () => saved),
+        write: vi.fn(writeImpl || (async () => true)),
+        owner: vi.fn(() => 'tok1'),
+      },
+      noteServedFromCache: vi.fn(),
+      noteNotSaved: vi.fn(),
+    }
+    const api = new BaseAPI({
+      base: 'http://localhost:8001',
+      getToken: () => 'tok',
+      getLocale: () => 'fr',
+      offline: () => services,
+    })
+
+    return { api, services }
+  }
+
+  const savedCopy = { body: { data: 'old' }, savedAt: 123 }
+
+  it('passes exactly today\'s ofetch options when the layer is off', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const api = new BaseAPI({
+      base: 'http://x',
+      getToken: () => 'tok',
+      getLocale: () => 'fr',
+      offline: () => null,
+    })
+
+    await api.$get('/api/v2/groups', { page: 1 })
+
+    expect(ofetchMock).toHaveBeenCalledWith('/api/v2/groups', {
+      baseURL: 'http://x',
+      method: 'GET',
+      query: { page: 1, locale: 'fr' },
+      body: undefined,
+      headers: { Authorization: 'Bearer tok' },
+    })
+  })
+
+  it('sends retry 0 and a 20 s timeout on a GET with no saved copy', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const { api } = setup()
+
+    await api.$get('/api/v2/groups')
+
+    expect(ofetchMock.mock.calls[0][1]).toMatchObject({ retry: 0, timeout: 20000 })
+  })
+
+  it('hands the owner from when the request started to the cache write', async () => {
+    const { api, services } = setup()
+    let current = 'A'
+    services.cache.owner.mockImplementation(() => current)
+    ofetchMock.mockImplementationOnce(async () => {
+      current = 'B'
+
+      return { secret: 'A-data' }
+    })
+
+    await api.$get('/api/v2/users/me')
+
+    expect(services.cache.write).toHaveBeenCalledWith(
+      '/api/v2/users/me',
+      undefined,
+      { secret: 'A-data' },
+      'A'
+    )
+  })
+
+  it('uses an 8 s timeout when a saved copy exists', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const { api } = setup({ saved: savedCopy })
+
+    await api.$get('/api/v2/groups')
+
+    expect(ofetchMock.mock.calls[0][1]).toMatchObject({ retry: 0, timeout: 8000 })
+  })
+
+  it.each([
+    ['$post', 'POST'],
+    ['$patch', 'PATCH'],
+    ['$put', 'PUT'],
+    ['$del', 'DELETE'],
+  ])('%s has retry 0 and no timeout', async (fn, method) => {
+    ofetchMock.mockResolvedValueOnce({})
+    const { api } = setup()
+
+    await api[fn]('/api/v2/groups/1', { a: 1 })
+
+    const options = ofetchMock.mock.calls[0][1]
+    expect(options.method).toBe(method)
+    expect(options.retry).toBe(0)
+    expect('timeout' in options).toBe(false)
+  })
+
+  it('reports a response on success and on an HTTP error', async () => {
+    const { api, services } = setup()
+
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    await api.$get('/api/v2/groups')
+    expect(services.connectivity.reportResponse).toHaveBeenCalledTimes(1)
+
+    ofetchMock.mockRejectedValueOnce({ response: { status: 500, _data: {} } })
+    await expect(api.$get('/api/v2/groups')).rejects.toBeInstanceOf(APIError)
+    expect(services.connectivity.reportResponse).toHaveBeenCalledTimes(2)
+    expect(services.connectivity.reportNoResponse).not.toHaveBeenCalled()
+  })
+
+  it('reports no response when nothing came back', async () => {
+    ofetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { api, services } = setup()
+
+    await expect(api.$post('/api/v2/groups', {})).rejects.toMatchObject({
+      offline: true,
+    })
+    expect(services.connectivity.reportNoResponse).toHaveBeenCalledTimes(1)
+    expect(services.connectivity.reportResponse).not.toHaveBeenCalled()
+  })
+
+  it('writes a cacheable GET answer without waiting and with the original params', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    let release
+    const { api, services } = setup({
+      writeImpl: () => new Promise((resolve) => (release = resolve)),
+    })
+
+    const result = await api.$get('/api/v2/groups', { page: 2 })
+
+    expect(result).toEqual({ data: 1 })
+    expect(services.cache.write).toHaveBeenCalledWith(
+      '/api/v2/groups',
+      { page: 2 },
+      { data: 1 },
+      'tok1'
+    )
+    release()
+  })
+
+  it('a failing write does not fail the request', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const { api } = setup({
+      writeImpl: async () => {
+        throw new Error('quota')
+      },
+    })
+
+    await expect(api.$get('/api/v2/groups')).resolves.toEqual({ data: 1 })
+  })
+
+  it('a write that throws at once does not fail the request', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const { api } = setup({
+      writeImpl: () => {
+        throw new Error('sync boom')
+      },
+    })
+
+    await expect(api.$get('/api/v2/groups')).resolves.toEqual({ data: 1 })
+  })
+
+  it('serves the saved copy without calling ofetch when known offline', async () => {
+    const { api, services } = setup({ saved: savedCopy, online: false })
+
+    const result = await api.$get('/api/v2/groups')
+
+    expect(result).toEqual({ data: 'old' })
+    expect(ofetchMock).not.toHaveBeenCalled()
+    expect(services.noteServedFromCache).toHaveBeenCalledWith('/api/v2/groups', 123)
+  })
+
+  it('tries the network when offline is believed but nothing is saved', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 'fresh' })
+    const { api } = setup({ online: false })
+
+    await expect(api.$get('/api/v2/groups')).resolves.toEqual({ data: 'fresh' })
+    expect(ofetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns the saved copy when there is no response', async () => {
+    ofetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { api, services } = setup({ saved: savedCopy })
+
+    await expect(api.$get('/api/v2/groups')).resolves.toEqual({ data: 'old' })
+    expect(ofetchMock).toHaveBeenCalledTimes(1)
+    expect(services.noteServedFromCache).toHaveBeenCalledWith('/api/v2/groups', 123)
+    expect(services.connectivity.reportNoResponse).toHaveBeenCalled()
+  })
+
+  it('throws an offline APIError and notes it when there is no response and nothing saved', async () => {
+    ofetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { api, services } = setup()
+
+    const error = await api.$get('/api/v2/groups').catch((e) => e)
+
+    expect(error).toBeInstanceOf(APIError)
+    expect(error.offline).toBe(true)
+    expect(ofetchMock).toHaveBeenCalledTimes(1)
+    expect(services.noteNotSaved).toHaveBeenCalledWith('/api/v2/groups')
+  })
+
+  it.each([500, 404])('throws an HTTP %s and does not use the saved copy', async (status) => {
+    ofetchMock.mockRejectedValueOnce({ response: { status, _data: {} } })
+    const { api, services } = setup({ saved: savedCopy })
+
+    await expect(api.$get('/api/v2/groups')).rejects.toMatchObject({
+      status,
+      offline: false,
+    })
+    expect(services.noteServedFromCache).not.toHaveBeenCalled()
+    expect(services.noteNotSaved).not.toHaveBeenCalled()
+  })
+
+  it('never touches the cache for a non-cacheable GET', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const { api, services } = setup({ cacheable: false, saved: savedCopy, online: false })
+
+    await expect(api.$get('/api/v2/session')).resolves.toEqual({ data: 1 })
+    expect(services.cache.read).not.toHaveBeenCalled()
+    expect(services.cache.write).not.toHaveBeenCalled()
+
+    ofetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await expect(api.$get('/api/v2/session')).rejects.toMatchObject({ offline: true })
+    expect(services.noteNotSaved).not.toHaveBeenCalled()
+    expect(services.noteServedFromCache).not.toHaveBeenCalled()
+  })
+
+  it('never reads or writes the cache for a write request', async () => {
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    const { api, services } = setup()
+
+    await api.$post('/api/v2/groups', {})
+
+    expect(services.cache.isCacheable).not.toHaveBeenCalled()
+    expect(services.cache.write).not.toHaveBeenCalled()
+  })
+
+  it('returns a string body as is but never stores it', async () => {
+    ofetchMock.mockResolvedValueOnce('<html>portal</html>')
+    const { api, services } = setup({ saved: savedCopy })
+
+    await expect(api.$get('/api/v2/groups')).resolves.toBe('<html>portal</html>')
+    expect(services.cache.write).not.toHaveBeenCalled()
+  })
+
+  it('still signs out on a 401 from /session with the layer on', async () => {
+    ofetchMock.mockRejectedValueOnce({ response: { status: 401, _data: {} } })
+    const onUnauthorized = vi.fn()
+    const { services } = setup({ cacheable: false })
+    const api = new BaseAPI({ base: 'x', onUnauthorized, offline: () => services })
+
+    await expect(api.$get('/api/v2/session')).rejects.toBeInstanceOf(APIError)
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 })

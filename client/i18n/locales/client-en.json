@@ -283,6 +283,9 @@
       "expand": "Expand",
       "collapse": "Collapse"
     },
+    "offline": {
+      "needs_connection": "No connection. This needs the internet."
+    },
     "onboarding": {
       "slide1_alt": "Two Restarters attempting a fix",
       "slide2_alt": "A volunteer helping a member of the public with their phone",
