@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createOffline } from '../../app/offline/index.js'
 import { setOffline } from '../../app/offline/runtime.js'
 import { createMemoryStorage } from '../../app/offline/storage.js'
+import { bootSession } from '../../app/offline/sessionBoot.js'
 import { loadSession, saveSession } from '../../app/offline/sessionCache.js'
 import { useOfflineStore } from '../../app/stores/offline.js'
 import { useToastStore } from '../../app/stores/toast.js'
@@ -339,7 +340,7 @@ describe('what the screens read', () => {
 
     await s.services.deviceApi.addPhoto(5, 100, { name: 'a.jpg' })
 
-    expect(s.toast.toasts.map((x) => x.message)).toEqual(['client.offline.toast_saved|{"n":2}|2'])
+    expect(s.toast.toasts.map((x) => x.message)).toEqual(['client.offline.toast_saved|{"n":1}|1'])
   })
 
   it('a save that went straight through shows no toast', async () => {
@@ -397,6 +398,77 @@ describe('what the screens read', () => {
     expect(s.offlineStore.waiting).toBe(1)
     expect(s.offlineStore.lastSentAt).toEqual(expect.any(Number))
     expect(s.offlineStore.allSentAt).toBeNull()
+  })
+})
+
+describe('who is signed in becomes known after the layer started', () => {
+  async function restartedWithNoSignal() {
+    const s = build({ user: null })
+    current = s
+    // Written by an earlier run: this person's items, the saved-ahead state, the last send.
+    await s.storage.put('outbox', { id: 'a', seq: 1, userId: 7, eventId: 5, kind: 'device.create', deviceId: null, localId: -1, state: 'queued', payload: PAYLOAD, attempts: 0, refusals: 0 })
+    await s.storage.put('outbox', { id: 'b', seq: 2, userId: 7, eventId: 5, kind: 'photo.add', deviceId: null, localId: -1, photoId: 'p', state: 'queued', attempts: 0, refusals: 0 })
+    await s.storage.kvSet('prefetch', { owner: '12', at: 5000, groups: 2, events: 3, state: 'done', calls: {}, groupIds: [], mine: [], firstRunDone: true })
+    await s.storage.kvSet('lastSent', 4000)
+    await s.services.start()
+
+    return s
+  }
+
+  it('with no signal and a saved session: this person\'s items are waiting, nobody else\'s', async () => {
+    const s = await restartedWithNoSignal()
+    // The layer starts before the saved session is restored.
+    expect(s.offlineStore.otherUsers).toBe(true)
+
+    await saveSession(s.storage, '12', { user: { id: 7 } })
+    await bootSession({ services: s.services, auth: s.auth, session: s.session, fetchSession: async () => { throw NO_SIGNAL } })
+
+    await vi.waitFor(() => expect(s.offlineStore.waiting).toBe(2))
+    expect(s.offlineStore).toMatchObject({ waitingItems: 1, otherUsers: false, failedItems: 0 })
+    expect(s.services.confirmedUserId).toBeNull()
+  })
+
+  it('shows the saved-ahead state and the last send once the person is known', async () => {
+    const s = await restartedWithNoSignal()
+    await saveSession(s.storage, '12', { user: { id: 7 } })
+    await bootSession({ services: s.services, auth: s.auth, session: s.session, fetchSession: async () => { throw NO_SIGNAL } })
+
+    await vi.waitFor(() => expect(s.offlineStore.prefetch).toMatchObject({ state: 'done', groups: 2, events: 3, at: 5000 }))
+    expect(s.offlineStore.lastSentAt).toBe(4000)
+  })
+
+  it('a live confirmation recomputes the summary', async () => {
+    const s = await restartedWithNoSignal()
+    s.session.user = { id: 7 }
+    s.rawApi.device.create.mockRejectedValue(NO_SIGNAL)
+    s.services.confirmSession(7)
+
+    await vi.waitFor(() => expect(s.offlineStore.otherUsers).toBe(false))
+    expect(s.offlineStore).toMatchObject({ waiting: 2, waitingItems: 1 })
+  })
+
+  it('signing out empties the summary and forgets the last send', async () => {
+    const s = await restartedWithNoSignal()
+    s.session.user = { id: 7 }
+    await s.services.sessionChanged()
+    expect(s.offlineStore.waitingItems).toBe(1)
+
+    s.session.user = null
+    await s.services.onSignOut({ keepUnsent: true, userId: 7 })
+
+    expect(s.offlineStore).toMatchObject({ waiting: 0, waitingItems: 0, otherUsers: true, lastSentAt: null })
+    expect(await s.storage.kvGet('lastSent')).toBeUndefined()
+  })
+
+  it('a send that completes is remembered across a restart', async () => {
+    const s = await started()
+    s.link.up = true
+    s.services.confirmSession(7)
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    await s.offlineStore.sendNow()
+
+    expect(await s.storage.kvGet('lastSent')).toBe(s.offlineStore.lastSentAt)
+    expect(s.offlineStore.lastSentAt).toEqual(expect.any(Number))
   })
 })
 
@@ -495,6 +567,18 @@ describe('signing out', () => {
     expect(s.services.confirmedUserId).toBeNull()
   })
 
+  it('forgetting the reading copies leaves the waiting items and photos alone', async () => {
+    const s = await stocked()
+    await s.storage.kvSet('photoAttempts', [{ deviceLabel: 'Kettle' }])
+
+    await s.services.forgetReadingCopies()
+
+    expect(await s.storage.all('cache')).toEqual([])
+    expect(await s.storage.kvGet('photoAttempts')).toBeUndefined()
+    expect(await ids(s.storage, 'outbox')).toEqual(['op-mine', 'op-theirs'])
+    expect(await ids(s.storage, 'photos')).toEqual(['mine', 'orphan', 'theirs'])
+  })
+
   it('without keeping them: removes this person\'s waiting items and photos, and the id map once nothing needs it', async () => {
     const s = await stocked()
 
@@ -545,6 +629,24 @@ describe('start', () => {
     current.rawApi.session.fetch.mockImplementation(() => new Promise(() => {}))
 
     await expect(Promise.race([current.services.start().then(() => 'started'), new Promise((r) => setTimeout(() => r('waited'), 500))])).resolves.toBe('started')
+  })
+})
+
+describe('a session that could not be confirmed at start', () => {
+  it('is confirmed again on resume while the site is reachable, and the waiting item then goes', async () => {
+    const s = await started({ signal: true })
+    s.rawApi.session.fetch.mockRejectedValue(NO_SIGNAL)
+    await saveSession(s.storage, '12', { user: { id: 7 } })
+    await bootSession({ services: s.services, auth: s.auth, session: s.session, fetchSession: async () => { throw NO_SIGNAL } })
+    s.services.pause()
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    expect(s.services.confirmedUserId).toBeNull()
+
+    s.rawApi.session.fetch.mockResolvedValue({ data: { user: { id: 7 }, config: {}, flags: {} } })
+    s.services.resume()
+
+    await vi.waitFor(() => expect(s.services.confirmedUserId).toBe(7))
+    await vi.waitFor(() => expect(s.rawApi.device.create).toHaveBeenCalledTimes(1))
   })
 })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import APIError from '../../app/api/APIError.js'
-import { WrongShapeError, classify, isNoResponse } from '../../app/offline/errors.js'
+import { WrongShapeError, classify, hasNoAnswer, isNoResponse } from '../../app/offline/errors.js'
 
 const http = (status, data = null) =>
   new APIError({ status, data, path: '/x', method: 'POST' })
@@ -71,5 +71,13 @@ describe('classify', () => {
 
   it('keeps work for later when the failure is not understood', () => {
     expect(classify('device.update', new Error('weird'))).toEqual({ action: 'retry-later-stop', code: null })
+  })
+})
+
+describe('hasNoAnswer', () => {
+  it('covers no reply and a reply that is not the site\'s, nothing else', () => {
+    expect(hasNoAnswer(none())).toBe(true)
+    expect(hasNoAnswer(new WrongShapeError())).toBe(true)
+    expect(hasNoAnswer(http(500))).toBe(false)
   })
 })

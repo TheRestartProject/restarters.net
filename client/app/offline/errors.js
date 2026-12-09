@@ -29,6 +29,10 @@ export function isNoResponse(error) {
   return error instanceof TypeError
 }
 
+// One definition of "the server did not answer": no reply at all, or a reply
+// that is not the server's (a sign-in page from a hotspot, say).
+export const hasNoAnswer = (error) => error instanceof WrongShapeError || isNoResponse(error)
+
 const STOP = { action: 'retry-later-stop', code: null }
 
 /**
@@ -40,7 +44,7 @@ const STOP = { action: 'retry-later-stop', code: null }
  * tries one fresh upload first and uses that code only if it fails again.
  */
 export function classify(kind, error) {
-  if (error instanceof WrongShapeError || isNoResponse(error)) {
+  if (hasNoAnswer(error)) {
     return STOP
   }
 

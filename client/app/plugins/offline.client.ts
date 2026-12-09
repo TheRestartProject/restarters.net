@@ -1,6 +1,4 @@
 import { resolveOfflineMode, setOffline } from '~/offline/runtime.js'
-import { openIdbStorage } from '~/offline/storage.js'
-import { createOffline } from '~/offline/index.js'
 import { useAuthStore } from '~/stores/auth.js'
 import { useDevicesStore } from '~/stores/devices.js'
 import { useEventsStore } from '~/stores/events.js'
@@ -125,6 +123,10 @@ export default defineNuxtPlugin({
     if (!on) {
       return
     }
+
+    // Loaded only now, so that visitors with the layer off never download it.
+    const { openIdbStorage } = await import('~/offline/storage.js')
+    const { createOffline } = await import('~/offline/index.js')
 
     const offlineStore = useOfflineStore()
     let storage

@@ -5,7 +5,7 @@ import { offlineBarState, useOfflineStore } from '../../app/stores/offline.js'
 
 const NOW = 1_000_000
 const base = {
-  enabled: true, unavailable: false, online: true, waiting: 0, sending: false, failed: 0,
+  enabled: true, unavailable: false, online: true, waiting: 0, sending: false, failed: 0, waitingItems: 0, failedItems: 0, unsentItems: 0,
   needsSignIn: false, needsConsent: false, allSentAt: null, servedFromCache: null, notSaved: false,
 }
 const bar = (over) => offlineBarState({ ...base, ...over }, NOW)
@@ -16,12 +16,12 @@ describe('offlineBarState', () => {
   })
 
   it.each([
-    ['not-sent', { failed: 2 }, 2],
-    ['sign-in', { needsSignIn: true, waiting: 3 }, 3],
-    ['consent', { needsConsent: true, waiting: 3 }, 3],
-    ['sending', { sending: true, waiting: 4 }, 4],
-    ['waiting-no-signal', { waiting: 1, online: false }, 1],
-    ['waiting', { waiting: 5 }, 5],
+    ['not-sent', { failed: 3, failedItems: 2 }, 2],
+    ['sign-in', { needsSignIn: true, waiting: 5, waitingItems: 3 }, 3],
+    ['consent', { needsConsent: true, waiting: 5, waitingItems: 3 }, 3],
+    ['sending', { sending: true, waiting: 6, waitingItems: 4 }, 4],
+    ['waiting-no-signal', { waiting: 3, waitingItems: 1, online: false }, 1],
+    ['waiting', { waiting: 7, waitingItems: 5 }, 5],
     ['all-sent', { allSentAt: NOW - 1000 }, 0],
     ['no-signal-not-saved', { online: false, notSaved: true }, 0],
     ['no-signal-saved', { online: false, servedFromCache: { savedAt: 55 } }, 0],
@@ -92,7 +92,7 @@ describe('stores/offline', () => {
   it('starts at rest with the documented state', () => {
     const s = useOfflineStore()
     expect(s.$state).toEqual({
-      enabled: false, unavailable: false, online: true, waiting: 0, sending: false, failed: 0,
+      enabled: false, unavailable: false, online: true, waiting: 0, sending: false, failed: 0, waitingItems: 0, failedItems: 0, unsentItems: 0,
       otherUsers: false, needsSignIn: false, needsConsent: false, lastSentAt: null, allSentAt: null,
       servedFromCache: null, notSaved: false, items: [],
       prefetch: { state: 'idle', groups: 0, events: 0, at: null }, photoAttempts: [],
@@ -102,8 +102,8 @@ describe('stores/offline', () => {
 
   it('applySummary copies the counts and flags', () => {
     const s = useOfflineStore()
-    s.applySummary({ waiting: 2, sending: true, failed: 1, otherUsers: true, needsSignIn: true, needsConsent: true, items: [{ id: 'a' }] })
-    expect(s).toMatchObject({ waiting: 2, sending: true, failed: 1, otherUsers: true, needsSignIn: true, needsConsent: true, items: [{ id: 'a' }] })
+    s.applySummary({ waiting: 2, waitingItems: 1, failedItems: 1, unsentItems: 2, sending: true, failed: 1, otherUsers: true, needsSignIn: true, needsConsent: true, items: [{ id: 'a' }] })
+    expect(s).toMatchObject({ waiting: 2, waitingItems: 1, failedItems: 1, unsentItems: 2, sending: true, failed: 1, otherUsers: true, needsSignIn: true, needsConsent: true, items: [{ id: 'a' }] })
   })
 
   it('setOnline and setUnavailable', () => {

@@ -99,6 +99,9 @@ export default class BaseAPI {
 
       if (services !== null) {
         services.connectivity.reportResponse()
+        // Any success counts for "something else worked", which is what turns
+        // an item the site keeps refusing into one the person is told about.
+        services.sync?.noteSuccess?.()
 
         // Only parsed JSON is kept: a string is a captive portal's page.
         if (cacheable && result !== null && typeof result === 'object') {

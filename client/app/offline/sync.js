@@ -5,7 +5,7 @@
 // answered for it, so a lost reply only ever means "send the same thing again"
 // (creates and photo attachments carry a client-made id the server recognises).
 
-import { WrongShapeError, classify, isNoResponse } from './errors.js'
+import { WrongShapeError, classify, hasNoAnswer } from './errors.js'
 import { laneKeyOf } from './deviceRows.js'
 
 const LOCK_NAME = 'restarters-sync'
@@ -29,6 +29,9 @@ function expectShape(reply, ok) {
 const objectReply = (reply) => expectShape(reply, isObject)
 const deviceReply = (reply) =>
   expectShape(reply, (r) => isObject(r) && typeof r.id === 'number' && isObject(r.device))
+// The site answers an edit with the id as it appeared in the address, a
+// string, so only the item itself has to look right.
+const updateReply = (reply) => expectShape(reply, (r) => isObject(r) && isObject(r.device))
 const listReply = (reply) =>
   expectShape(reply, (r) => isObject(r) && Array.isArray(r.data) && r.data.every(isObject))
 
@@ -54,6 +57,10 @@ export function createSyncEngine({
   api,
   connectivity,
   canSend = () => false,
+  // Waiting items that cannot go only because the person is not yet confirmed
+  // keep the timer running, and each pass first asks for the confirmation.
+  awaitingSession = () => false,
+  confirmSession = async () => {},
   onChange = () => {},
   onProblem = () => {},
   setTimeout: setTimer = (...a) => globalThis.setTimeout(...a),
@@ -304,7 +311,7 @@ export function createSyncEngine({
           // No answer, or an answer that is not the server's.
           await outbox.markQueued(op)
           noAnswer.add(op.id)
-          if (error instanceof WrongShapeError || isNoResponse(error)) {
+          if (hasNoAnswer(error)) {
             connectivity?.reportNoResponse?.()
           }
           result.hardStop = true
@@ -385,7 +392,7 @@ export function createSyncEngine({
           case 'device.update': {
             const reply = await viaApi(
               () => api.updateDevice(serverId, { ...op.payload, eventid: op.eventId }),
-              deviceReply,
+              updateReply,
             )
             await complete(op, lane, reply)
             break
@@ -407,7 +414,21 @@ export function createSyncEngine({
             break
           }
           case 'photo.remove': {
-            const reply = await viaApi(() => api.deleteImage(serverId, op.idxref), objectReply)
+            let idxref = op.idxref
+            if (idxref === null || idxref === undefined) {
+              // Removed while its attachment might already be on the site:
+              // find the photo by the id this phone gave it, if it is there.
+              const list = await viaApi(() => api.listDevices(op.eventId), listReply)
+              noteSuccess()
+              const device = list.data.find((d) => d.id === serverId)
+              const found = (device?.images || []).find((i) => op.clientUuid && i.client_uuid === op.clientUuid)
+              if (!found) {
+                await complete(op, lane, { id: null })
+                break
+              }
+              idxref = found.idxref
+            }
+            const reply = await viaApi(() => api.deleteImage(serverId, idxref), objectReply)
             await complete(op, lane, reply)
             break
           }
@@ -533,7 +554,7 @@ export function createSyncEngine({
 
   async function anythingSendable() {
     try {
-      return (await outbox.ops({ mine: true })).some((op) => op.state !== 'failed' && canSend(op))
+      return (await outbox.ops({ mine: true })).some((op) => op.state !== 'failed' && (canSend(op) || awaitingSession(op)))
     } catch {
       return false
     }
@@ -556,6 +577,7 @@ export function createSyncEngine({
   async function oneRun() {
     let result
     try {
+      await confirmSession().catch(() => {})
       result = await pass()
       setProblem('storage', false)
       // Someone else signing in leaves nothing to ask them for.

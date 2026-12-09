@@ -19,6 +19,16 @@ function mountDialog(props = {}, locale = 'en') {
 }
 
 describe('SignOutDialog', () => {
+  it('only refused items left: does not offer to send, and says they were refused', async () => {
+    const wrapper = mountDialog({ count: 1, waiting: 0, remaining: 1 })
+
+    expect(tid(wrapper, 'offline-signout-send').exists()).toBe(false)
+    expect(tid(wrapper, 'offline-signout-body').text()).toBe('1 item was refused and has not been sent.')
+    expect(tid(wrapper, 'offline-signout-stay').attributes('id')).toBe('offline-signout-default')
+    expect(tid(wrapper, 'offline-signout-anyway').exists()).toBe(true)
+    expect(tid(wrapper, 'offline-signout-still-waiting').text()).toBe('1 item could not be sent.')
+  })
+
   it('online: offers to send first, with that as the default', async () => {
     const wrapper = mountDialog()
 
@@ -112,7 +122,7 @@ describe('signing out with items on the phone', () => {
   })
 
   it('signs out as today when the layer is off, even with stale counts', async () => {
-    const pinia = setup({ enabled: false, waiting: 2, failed: 1 })
+    const pinia = setup({ enabled: false, waiting: 2, waitingItems: 2, failed: 1, failedItems: 1, unsentItems: 3 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
 
@@ -121,24 +131,24 @@ describe('signing out with items on the phone', () => {
   })
 
   it('asks first when items are waiting or not sent, and does not sign out yet', async () => {
-    const pinia = setup({ waiting: 2, failed: 1 })
+    const pinia = setup({ waiting: 2, waitingItems: 2, failed: 1, failedItems: 1, unsentItems: 3 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
 
     expect(auth.logout).not.toHaveBeenCalled()
     expect(tid(wrapper, 'offline-signout-body').text()).toBe('3 items have not been sent.')
 
-    const failedOnly = mountLogout(setup({ failed: 1 }))
+    const failedOnly = mountLogout(setup({ failed: 1, failedItems: 1, unsentItems: 1 }))
     await flushPromises()
     expect(auth.logout).not.toHaveBeenCalled()
-    expect(tid(failedOnly, 'offline-signout-body').text()).toBe('1 item has not been sent.')
+    expect(tid(failedOnly, 'offline-signout-body').text()).toBe('1 item was refused and has not been sent.')
   })
 
   it('"Send now, then sign out" signs out when nothing is left', async () => {
-    const pinia = setup({ waiting: 2 })
+    const pinia = setup({ waiting: 2, waitingItems: 2, unsentItems: 2 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
-    offline.sendNow = vi.fn(async () => offline.$patch({ waiting: 0 }))
+    offline.sendNow = vi.fn(async () => offline.$patch({ waiting: 0, waitingItems: 0, unsentItems: 0 }))
 
     await tid(wrapper, 'offline-signout-send').trigger('click')
     await flushPromises()
@@ -150,10 +160,10 @@ describe('signing out with items on the phone', () => {
   })
 
   it('"Send now, then sign out" stays and says so when something is left', async () => {
-    const pinia = setup({ waiting: 3 })
+    const pinia = setup({ waiting: 3, waitingItems: 3, unsentItems: 3 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
-    offline.sendNow = vi.fn(async () => offline.$patch({ waiting: 1, failed: 1 }))
+    offline.sendNow = vi.fn(async () => offline.$patch({ waiting: 1, waitingItems: 1, failed: 1, failedItems: 1, unsentItems: 2 }))
 
     await tid(wrapper, 'offline-signout-send').trigger('click')
     await flushPromises()
@@ -164,7 +174,7 @@ describe('signing out with items on the phone', () => {
   })
 
   it('"Send now, then sign out" stays when sending itself throws', async () => {
-    const pinia = setup({ waiting: 1 })
+    const pinia = setup({ waiting: 1, waitingItems: 1, unsentItems: 1 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
     offline.sendNow = vi.fn().mockRejectedValue(new Error('no signal'))
@@ -177,7 +187,7 @@ describe('signing out with items on the phone', () => {
   })
 
   it('closing the dialog while sending means staying: the send finishing does not sign out', async () => {
-    const pinia = setup({ waiting: 2 })
+    const pinia = setup({ waiting: 2, waitingItems: 2, unsentItems: 2 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
     let finish
@@ -185,7 +195,7 @@ describe('signing out with items on the phone', () => {
       () =>
         new Promise((resolve) => {
           finish = () => {
-            offline.$patch({ waiting: 0 })
+            offline.$patch({ waiting: 0, waitingItems: 0, unsentItems: 0 })
             resolve()
           }
         }),
@@ -210,7 +220,7 @@ describe('signing out with items on the phone', () => {
   })
 
   it('"Sign out anyway" keeps the unsent items on the phone', async () => {
-    const pinia = setup({ waiting: 2 })
+    const pinia = setup({ waiting: 2, waitingItems: 2, unsentItems: 2 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
 
@@ -223,7 +233,7 @@ describe('signing out with items on the phone', () => {
   })
 
   it('with no signal, "Stay signed in" leaves the sign-out page without signing out', async () => {
-    const pinia = setup({ waiting: 2, online: false })
+    const pinia = setup({ waiting: 2, waitingItems: 2, online: false, unsentItems: 2 })
     const wrapper = mountLogout(pinia)
     await flushPromises()
 
@@ -254,7 +264,7 @@ describe('signing out with items on the phone', () => {
     })
 
     it('asks first when items are waiting, then signs out anyway on request', async () => {
-      const wrapper = mountNavbar(setup({ waiting: 2 }))
+      const wrapper = mountNavbar(setup({ waiting: 2, waitingItems: 2, unsentItems: 2 }))
       await wrapper.find('[data-testid="nav-logout"]').trigger('click')
       await flushPromises()
 
@@ -269,7 +279,7 @@ describe('signing out with items on the phone', () => {
     })
 
     it('stays signed in and closes the dialog when asked to stay', async () => {
-      const wrapper = mountNavbar(setup({ waiting: 2, online: false }))
+      const wrapper = mountNavbar(setup({ waiting: 2, waitingItems: 2, online: false, unsentItems: 2 }))
       await wrapper.find('[data-testid="nav-logout"]').trigger('click')
       await flushPromises()
       await tid(wrapper, 'offline-signout-stay').trigger('click')

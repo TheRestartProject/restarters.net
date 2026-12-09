@@ -170,6 +170,7 @@ describe('stores/auth', () => {
         sessionPending: true,
         confirmSession: vi.fn(),
         onSignOut: vi.fn(async () => {}),
+        forgetReadingCopies: vi.fn(async () => {}),
       }
       setOffline(services)
     })
@@ -260,7 +261,7 @@ describe('stores/auth', () => {
       expect(store.token).toBeNull()
     })
 
-    it('clear() forgets the saved session and who was confirmed, and wipes nothing else', async () => {
+    it('clear() forgets the saved session and who was confirmed, and the saved pages, but not the waiting items', async () => {
       await saveSession(services.storage, '12', { user: { id: 1 } })
       await services.storage.put('outbox', { id: 'op1' })
       services.confirmedUserId = 1
@@ -273,6 +274,7 @@ describe('stores/auth', () => {
       expect(services.confirmedUserId).toBeNull()
       expect(services.sessionPending).toBe(false)
       expect(await services.storage.get('outbox', 'op1')).toBeTruthy()
+      expect(services.forgetReadingCopies).toHaveBeenCalled()
       expect(services.onSignOut).not.toHaveBeenCalled()
     })
   })

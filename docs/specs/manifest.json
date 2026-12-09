@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-12-09T10:59:00Z",
+    "generatedAt": "2026-12-09T13:46:17Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -413,6 +413,10 @@
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
                             "test": "testRepeatAnswersWithoutAUsableUploadKey"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatWithAMalformedUploadKeyStillAnswersAsARepeat"
                         },
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",

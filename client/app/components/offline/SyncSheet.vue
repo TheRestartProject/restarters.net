@@ -141,6 +141,32 @@ async function remove() {
 
 const hasWaiting = computed(() => store.waiting > 0)
 
+// Sending cannot work until the person has signed in again or finished the
+// consent form, so the sheet says so and points at the right page.
+const needsLink = computed(() => {
+  if (store.needsSignIn) {
+    const here = typeof useRoute === 'function' ? useRoute()?.fullPath : null
+
+    return {
+      testid: 'offline-needs-sign-in',
+      note: t('client.offline.sheet.sign_in_needed'),
+      text: t('client.offline.sheet.sign_in_link'),
+      to: here ? `/login?redirect=${encodeURIComponent(here)}` : '/login',
+    }
+  }
+
+  if (store.needsConsent) {
+    return {
+      testid: 'offline-needs-consent',
+      note: t('client.offline.sheet.consent_needed'),
+      text: t('client.offline.sheet.consent_link'),
+      to: '/user/consent',
+    }
+  }
+
+  return null
+})
+
 async function sendNow() {
   sending.value = true
 
@@ -223,6 +249,13 @@ function close() {
     </div>
 
     <div v-else class="offline-sheet__stack">
+      <section v-if="needsLink && hasWaiting" id="offline-needs-note" :data-testid="needsLink.testid">
+        <p class="offline-sheet__line">{{ needsLink.note }}</p>
+        <NuxtLink :to="needsLink.to" class="offline-sheet__link" data-testid="offline-needs-link">
+          {{ needsLink.text }}
+        </NuxtLink>
+      </section>
+
       <section v-if="notSent.length" data-testid="offline-sheet-not-sent">
         <h3 class="offline-sheet__subheading">{{ t('client.offline.sheet.not_sent_heading') }}</h3>
         <ul class="offline-sheet__list">
@@ -233,6 +266,7 @@ function close() {
             data-testid="offline-item-failed"
           >
             <p class="offline-sheet__line">{{ itemText(item) }}</p>
+            <p class="offline-sheet__reason" data-testid="offline-item-event">{{ eventName(item) }}</p>
             <p class="offline-sheet__reason" data-testid="offline-item-state">{{ stateText(item) }}</p>
             <BButton
               variant="primary"
@@ -278,8 +312,8 @@ function close() {
         <BButton
           variant="primary"
           class="offline-sheet__button"
-          :disabled="!store.online || sending || store.sending"
-          :aria-describedby="store.online ? undefined : 'offline-send-reason'"
+          :disabled="!store.online || sending || store.sending || !!needsLink"
+          :aria-describedby="needsLink ? 'offline-needs-note' : store.online ? undefined : 'offline-send-reason'"
           data-testid="offline-send-now"
           @click="sendNow"
         >

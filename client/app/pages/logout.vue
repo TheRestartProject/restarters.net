@@ -28,6 +28,7 @@ onMounted(() => signOutFlow.signOut())
       :online="offlineStore.online"
       :busy="signOutFlow.busy.value"
       :remaining="signOutFlow.remaining.value"
+      :waiting="signOutFlow.waiting()"
       @send="signOutFlow.sendThenSignOut"
       @anyway="signOutFlow.signOutAnyway"
       @stay="stay"

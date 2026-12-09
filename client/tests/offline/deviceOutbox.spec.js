@@ -151,6 +151,34 @@ describe('deleting', () => {
     expect((await all(h)).map((o) => o.kind)).toEqual(['device.delete'])
   })
 
+  it('deleting the saved row of a create whose reply was lost removes the create and deletes by client id', async () => {
+    const h = harness()
+    const created = await h.outbox.addCreate(5, laptop())
+    await h.outbox.markSending(created)
+    await h.outbox.markQueued(created)
+    await h.storage.put('eventDevices', {
+      key: 'tok1|5',
+      devices: [serverRow(101, { client_uuid: created.clientUuid })],
+    })
+
+    const del = await h.outbox.addDelete(5, 101)
+    expect(del).toMatchObject({ kind: 'device.delete', deviceId: null, clientUuid: created.clientUuid })
+    expect((await all(h)).map((o) => o.kind)).toEqual(['device.delete'])
+  })
+
+  it('removing a waiting photo that may be on the server leaves a removal by client id', async () => {
+    const h = harness()
+    await h.storage.put('photos', { id: 'p1' })
+    const add = await h.outbox.addPhoto(5, 100, 'p1')
+    await h.outbox.markSending(add)
+    await h.outbox.markQueued(add) // no answer: it may be attached
+
+    await h.outbox.removePhoto(5, 100, { photoId: 'p1' })
+    const ops = await all(h)
+    expect(ops).toHaveLength(1)
+    expect(ops[0]).toMatchObject({ kind: 'photo.remove', deviceId: 100, idxref: null, clientUuid: add.clientUuid })
+  })
+
   it('a local item whose create is in flight: the create is marked cancelled, a lookup-delete queues behind it', async () => {
     const h = harness()
     const created = await h.outbox.addCreate(5, laptop())
@@ -497,13 +525,35 @@ describe('reading', () => {
     h.state.user = 7
 
     const s = await h.outbox.summary()
-    expect(s).toMatchObject({ waiting: 1, sending: 1, failed: 1, otherUsers: true })
+    expect(s).toMatchObject({ waiting: 1, sending: 1, failed: 1, waitingItems: 1, failedItems: 1, unsentItems: 2, otherUsers: true })
     expect(s.items).toHaveLength(2)
     expect(s.items.find((i) => i.opId === mine.id)).toMatchObject({ eventId: 5, kind: 'device.create', label: 'Laptop, Acme', state: 'sending' })
     expect(s.items.find((i) => i.opId === edit.id)).toMatchObject({ label: 'Kettle, Bosch', state: 'failed', code: 'invalid' })
 
     h.state.user = 9
-    expect(await h.outbox.summary()).toMatchObject({ waiting: 0, failed: 0, otherUsers: true, items: [] })
+    expect(await h.outbox.summary()).toMatchObject({ waiting: 0, failed: 0, waitingItems: 0, failedItems: 0, unsentItems: 0, otherUsers: true, items: [] })
+  })
+
+  it('counts items, not operations: an item and its photo are one item, an edit is the same item', async () => {
+    const h = harness()
+    await h.storage.put('photos', { id: 'p1', bytes: new ArrayBuffer(4), type: 'image/jpeg', size: 4 })
+    await h.outbox.saveServerList(5, [serverRow(40)], 0)
+    const created = await h.outbox.addCreate(5, laptop())
+    await h.outbox.addPhoto(5, created.localId, 'p1')
+    await h.outbox.addUpdate(5, 40, laptop({ brand: 'Beta' }))
+    await h.outbox.addPhoto(5, 40, 'p2')
+
+    expect(await h.outbox.summary()).toMatchObject({ waiting: 4, waitingItems: 2, failed: 0, failedItems: 0, unsentItems: 2 })
+  })
+
+  it('an item with something that could not be sent counts once as not sent, whatever else of it waits', async () => {
+    const h = harness()
+    const created = await h.outbox.addCreate(5, laptop())
+    const photo = await h.outbox.addPhoto(5, created.localId, 'p1')
+    await h.outbox.addPhoto(5, created.localId, 'p2')
+    await h.outbox.markFailed(photo, 'invalid', 422)
+
+    expect(await h.outbox.summary()).toMatchObject({ waiting: 2, failed: 1, waitingItems: 1, failedItems: 1, unsentItems: 1 })
   })
 })
 

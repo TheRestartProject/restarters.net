@@ -131,8 +131,18 @@ onBeforeUnmount(() => {
   }
 })
 
-const stateText = (photo) =>
-  photo.state === 'sending' ? t('client.offline.mark.sending') : t('client.offline.photo.waiting')
+const REASONS = ['no_permission', 'event_gone', 'item_gone', 'invalid', 'photo_refused', 'photo_unreadable', 'server_error']
+
+// A refused photo is not on its way; say so and why, so the person can remove it.
+function stateText(photo) {
+  if (photo.state === 'failed') {
+    const reason = REASONS.includes(photo.code) ? photo.code : 'unknown'
+
+    return `${t('client.offline.mark.not_sent')}: ${t(`client.offline.reason.${reason}`)}`
+  }
+
+  return photo.state === 'sending' ? t('client.offline.mark.sending') : t('client.offline.photo.waiting')
+}
 </script>
 
 <template>

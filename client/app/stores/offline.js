@@ -9,27 +9,29 @@ const ALL_SENT_MS = 8000
  * or null when all is well. Pure so every row can be tested on its own.
  */
 export function offlineBarState(state, now = Date.now()) {
+  // Something waiting is a question about operations; what is said is items.
   const waiting = state.waiting || 0
+  const waitingItems = state.waitingItems || 0
   const count = (kind, extra = {}) => ({ kind, count: 0, savedAt: null, ...extra })
 
   if (state.failed > 0) {
-    return count('not-sent', { count: state.failed })
+    return count('not-sent', { count: state.failedItems })
   }
 
   if (state.needsSignIn && waiting > 0) {
-    return count('sign-in', { count: waiting })
+    return count('sign-in', { count: waitingItems })
   }
 
   if (state.needsConsent && waiting > 0) {
-    return count('consent', { count: waiting })
+    return count('consent', { count: waitingItems })
   }
 
   if (state.sending) {
-    return count('sending', { count: waiting })
+    return count('sending', { count: waitingItems })
   }
 
   if (waiting > 0) {
-    return count(state.online ? 'waiting' : 'waiting-no-signal', { count: waiting })
+    return count(state.online ? 'waiting' : 'waiting-no-signal', { count: waitingItems })
   }
 
   if (state.allSentAt && now - state.allSentAt < ALL_SENT_MS) {
@@ -68,6 +70,9 @@ export const useOfflineStore = defineStore('offline', {
     waiting: 0,
     sending: false,
     failed: 0,
+    waitingItems: 0,
+    failedItems: 0,
+    unsentItems: 0,
     otherUsers: false,
     needsSignIn: false,
     needsConsent: false,
@@ -91,6 +96,9 @@ export const useOfflineStore = defineStore('offline', {
       this.waiting = summary.waiting ?? 0
       this.sending = !!summary.sending
       this.failed = summary.failed ?? 0
+      this.waitingItems = summary.waitingItems ?? 0
+      this.failedItems = summary.failedItems ?? 0
+      this.unsentItems = summary.unsentItems ?? 0
       this.otherUsers = !!summary.otherUsers
       this.needsSignIn = !!summary.needsSignIn
       this.needsConsent = !!summary.needsConsent

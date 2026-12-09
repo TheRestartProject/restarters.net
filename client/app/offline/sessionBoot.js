@@ -1,11 +1,11 @@
-import { isNoResponse, WrongShapeError } from './errors.js'
+import { hasNoAnswer } from './errors.js'
 import { clearSession, loadSession, saveSession, tokenIdOf } from './sessionCache.js'
 
 // Who is signed in when the app starts, or when the connection comes back.
 // Only a definite "you are not signed in" answer signs the person out: having
 // no signal must never delete the saved token.
 
-const noAnswer = (error) => error instanceof WrongShapeError || isNoResponse(error)
+const noAnswer = hasNoAnswer
 
 // A saved copy that cannot be read or written must not stop the app starting.
 async function quietly(fn, fallback = null) {
@@ -40,6 +40,18 @@ function confirm({ services }, data) {
     services.confirmSession?.(data.user.id)
   } catch {
     // The answer itself is good; confirmation is bookkeeping.
+  }
+}
+
+// The saved copy says who is signed in; whatever was computed before that
+// (the layer starts first) is computed again.
+function restoreSaved({ services, session }, saved) {
+  session.restore(saved)
+
+  try {
+    services.sessionChanged?.()?.catch?.(() => {})
+  } catch {
+    // Bookkeeping only.
   }
 }
 
@@ -95,7 +107,7 @@ export async function bootSession(deps) {
 
     if (noAnswer(error)) {
       if (saved) {
-        session.restore(saved)
+        restoreSaved(deps, saved)
         return 'restored'
       }
 
@@ -110,7 +122,7 @@ export async function bootSession(deps) {
 
     // Any other failure (a 5xx): trust the saved copy if there is one.
     if (saved) {
-      session.restore(saved)
+      restoreSaved(deps, saved)
       return 'restored'
     }
 

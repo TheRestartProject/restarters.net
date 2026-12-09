@@ -19,8 +19,12 @@ export function useSignOutFlow(finish) {
   const remaining = ref(null)
   let cancelled = false
 
-  // Failed items are still on the phone, so they count too.
-  const unsent = () => (offline.waiting || 0) + (offline.failed || 0)
+  // Failed items are still on the phone, so they count too; an item with
+  // something waiting and something not sent is one item.
+  const unsent = () => offline.unsentItems || 0
+
+  // Items with something still to send; the rest were refused.
+  const waiting = () => offline.waitingItems || 0
 
   async function complete(options) {
     asking.value = false
@@ -79,5 +83,5 @@ export function useSignOutFlow(finish) {
     asking.value = false
   }
 
-  return { asking, busy, remaining, unsent, signOut, sendThenSignOut, signOutAnyway, stay }
+  return { asking, busy, remaining, unsent, waiting, signOut, sendThenSignOut, signOutAnyway, stay }
 }

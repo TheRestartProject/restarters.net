@@ -141,6 +141,7 @@ describe('BaseAPI with the offline layer', () => {
         reportResponse: vi.fn(),
         reportNoResponse: vi.fn(),
       },
+      sync: { noteSuccess: vi.fn() },
       cache: {
         isCacheable: vi.fn(() => cacheable),
         read: vi.fn(async () => saved),
@@ -269,6 +270,18 @@ describe('BaseAPI with the offline layer', () => {
     await expect(api.$get('/api/v2/groups')).rejects.toBeInstanceOf(APIError)
     expect(services.connectivity.reportResponse).toHaveBeenCalledTimes(2)
     expect(services.connectivity.reportNoResponse).not.toHaveBeenCalled()
+  })
+
+  it('tells the sender about a successful request, not about an HTTP error', async () => {
+    const { api, services } = setup()
+
+    ofetchMock.mockRejectedValueOnce({ response: { status: 500, _data: {} } })
+    await expect(api.$get('/api/v2/groups')).rejects.toBeInstanceOf(APIError)
+    expect(services.sync.noteSuccess).not.toHaveBeenCalled()
+
+    ofetchMock.mockResolvedValueOnce({ data: 1 })
+    await api.$get('/api/v2/groups')
+    expect(services.sync.noteSuccess).toHaveBeenCalledTimes(1)
   })
 
   it('reports no response when nothing came back', async () => {

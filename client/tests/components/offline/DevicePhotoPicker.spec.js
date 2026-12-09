@@ -57,7 +57,16 @@ describe('components/offline/DevicePhotoPicker', () => {
   })
 
   describe('the two buttons', () => {
-    it('"Take a photo" is a visible label for a hidden camera input with exactly image/*', () => {
+    it('a refused photo says it was not sent and why, not that it is waiting', async () => {
+    const wrapper = mountPicker({ pending: [{ photoId: 'p1', state: 'failed', code: 'photo_refused' }] })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Not sent')
+    expect(wrapper.text()).toContain('The photo is too big or not a picture.')
+    expect(wrapper.text()).not.toContain('Waiting to send')
+  })
+
+  it('"Take a photo" is a visible label for a hidden camera input with exactly image/*', () => {
       const wrapper = mountPicker()
       const label = wrapper.find('[data-testid="device-photo-take-label"]')
       const input = wrapper.find(TAKE)

@@ -134,7 +134,10 @@ export const useAuthStore = defineStore('auth', {
       if (services) {
         services.confirmedUserId = null
         services.sessionPending = false
+        // The saved pages and the record of photos not kept are this person's
+        // too; the next one to sign in on this phone must not meet them.
         clearSession(services.storage).catch(() => {})
+        services.forgetReadingCopies?.()?.catch(() => {})
 
         // Lists already on screen hold this person's waiting items, which exist
         // nowhere on the server; the next person must read their own.
@@ -150,6 +153,7 @@ export const useAuthStore = defineStore('auth', {
       // Downgrade the session context to a guest view. Config/flags keep
       // their last values (they are not user-specific).
       useSessionStore().user = null
+      getOffline()?.sessionChanged?.()?.catch?.(() => {})
     },
   },
 

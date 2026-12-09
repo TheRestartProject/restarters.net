@@ -16,7 +16,7 @@ function deps() {
 
 beforeEach(() => {
   storage = createMemoryStorage()
-  services = { storage, sessionPending: false, confirmSession: vi.fn() }
+  services = { storage, sessionPending: false, confirmSession: vi.fn(), sessionChanged: vi.fn() }
   auth = { token: '12|secret', clear: vi.fn(function () { this.token = null }) }
   session = { restore: vi.fn() }
   fetchSession = vi.fn().mockResolvedValue(DATA)
@@ -37,6 +37,14 @@ describe('bootSession with a token', () => {
     expect(session.restore).toHaveBeenCalledWith(DATA)
     expect(auth.token).toBe('12|secret')
     expect(services.confirmSession).not.toHaveBeenCalled()
+    expect(services.sessionChanged).toHaveBeenCalledTimes(1)
+  })
+
+  it('a session restored from a later 5xx answer also tells the layer who is signed in', async () => {
+    await saveSession(storage, '12', DATA)
+    fetchSession.mockRejectedValue(http(503))
+    expect(await bootSession(deps())).toBe('restored')
+    expect(services.sessionChanged).toHaveBeenCalledTimes(1)
   })
 
   it('no response with nothing saved: keeps the token and marks the session pending', async () => {

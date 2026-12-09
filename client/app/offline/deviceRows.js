@@ -189,7 +189,7 @@ export function applyOutbox(serverDevices, ops, { idMap = {}, categories = [], u
         slot.gone = true
       } else if (op.kind === 'photo.add') {
         pending = pending || []
-        pending.push({ photoId: op.photoId, state: op.state })
+        pending.push({ photoId: op.photoId, state: op.state, code: op.lastError?.code })
       } else if (op.kind === 'photo.remove') {
         slot.row = { ...slot.row, images: (slot.row.images || []).filter((i) => i.idxref !== op.idxref) }
       }

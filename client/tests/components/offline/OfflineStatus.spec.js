@@ -29,12 +29,12 @@ describe('OfflineStatus', () => {
 
   // The table of what the bar says, one row per kind.
   it.each([
-    ['not-sent', { failed: 3 }, '3 items not sent. Tap to fix.', 'alert', 'warning'],
-    ['sign-in', { needsSignIn: true, waiting: 2 }, 'Sign in again to send 2 items.', 'status', 'warning'],
-    ['consent', { needsConsent: true, waiting: 2 }, 'Finish the consent form to send 2 items.', 'status', 'warning'],
-    ['sending', { sending: true, waiting: 4 }, 'Sending 4 items…', 'status', 'sending'],
-    ['waiting-no-signal', { waiting: 5, online: false }, 'No signal. 5 items waiting to send.', 'status', 'clock'],
-    ['waiting', { waiting: 6 }, '6 items waiting to send.', 'status', 'clock'],
+    ['not-sent', { failed: 3, failedItems: 3, unsentItems: 3 }, '3 items not sent. Tap to fix.', 'alert', 'warning'],
+    ['sign-in', { needsSignIn: true, waiting: 2, waitingItems: 2, unsentItems: 2 }, 'Sign in again to send 2 items.', 'status', 'warning'],
+    ['consent', { needsConsent: true, waiting: 2, waitingItems: 2, unsentItems: 2 }, 'Finish the consent form to send 2 items.', 'status', 'warning'],
+    ['sending', { sending: true, waiting: 4, waitingItems: 4, unsentItems: 4 }, 'Sending 4 items…', 'status', 'sending'],
+    ['waiting-no-signal', { waiting: 5, waitingItems: 5, online: false, unsentItems: 5 }, 'No signal. 5 items waiting to send.', 'status', 'clock'],
+    ['waiting', { waiting: 6, waitingItems: 6, unsentItems: 6 }, '6 items waiting to send.', 'status', 'clock'],
     ['no-signal-not-saved', { online: false, notSaved: true }, "No signal. This page isn't saved on this phone.", 'status', 'no-signal'],
     ['no-signal', { online: false }, 'No signal.', 'status', 'no-signal'],
     ['unavailable', { unavailable: true }, "Saved items can't be used on this phone right now.", 'status', 'no-signal'],
@@ -49,26 +49,26 @@ describe('OfflineStatus', () => {
   })
 
   it('is polite for a status and assertive only for the not-sent alert', () => {
-    expect(bar(mountBar({ waiting: 1 }).wrapper).attributes('aria-live')).toBe('polite')
-    expect(bar(mountBar({ failed: 1 }).wrapper).attributes('aria-live')).toBe('assertive')
+    expect(bar(mountBar({ waiting: 1, waitingItems: 1, unsentItems: 1 }).wrapper).attributes('aria-live')).toBe('polite')
+    expect(bar(mountBar({ failed: 1, failedItems: 1, unsentItems: 1 }).wrapper).attributes('aria-live')).toBe('assertive')
   })
 
   it('uses the singular for one item', () => {
-    expect(words(mountBar({ failed: 1 }).wrapper)).toBe('1 item not sent. Tap to fix.')
-    expect(words(mountBar({ waiting: 1 }).wrapper)).toBe('1 item waiting to send.')
-    expect(words(mountBar({ sending: true, waiting: 1 }).wrapper)).toBe('Sending 1 item…')
-    expect(words(mountBar({ needsSignIn: true, waiting: 1 }).wrapper)).toBe('Sign in again to send 1 item.')
-    expect(words(mountBar({ waiting: 1, online: false }).wrapper)).toBe('No signal. 1 item waiting to send.')
+    expect(words(mountBar({ failed: 1, failedItems: 1, unsentItems: 1 }).wrapper)).toBe('1 item not sent. Tap to fix.')
+    expect(words(mountBar({ waiting: 1, waitingItems: 1, unsentItems: 1 }).wrapper)).toBe('1 item waiting to send.')
+    expect(words(mountBar({ sending: true, waiting: 1, waitingItems: 1, unsentItems: 1 }).wrapper)).toBe('Sending 1 item…')
+    expect(words(mountBar({ needsSignIn: true, waiting: 1, waitingItems: 1, unsentItems: 1 }).wrapper)).toBe('Sign in again to send 1 item.')
+    expect(words(mountBar({ waiting: 1, waitingItems: 1, online: false, unsentItems: 1 }).wrapper)).toBe('No signal. 1 item waiting to send.')
   })
 
   it('reads in French, with the plural rule of the language', () => {
-    expect(words(mountBar({ failed: 1 }, 'fr').wrapper)).toBe('1 objet non envoyé. Touchez pour corriger.')
-    expect(words(mountBar({ failed: 2 }, 'fr').wrapper)).toBe('2 objets non envoyés. Touchez pour corriger.')
+    expect(words(mountBar({ failed: 1, failedItems: 1, unsentItems: 1 }, 'fr').wrapper)).toBe('1 objet non envoyé. Touchez pour corriger.')
+    expect(words(mountBar({ failed: 2, failedItems: 2, unsentItems: 2 }, 'fr').wrapper)).toBe('2 objets non envoyés. Touchez pour corriger.')
     expect(words(mountBar({ online: false }, 'fr').wrapper)).toBe('Pas de réseau.')
   })
 
   it('is one real button, at least a button element, that opens nothing else', () => {
-    const { wrapper } = mountBar({ waiting: 2 })
+    const { wrapper } = mountBar({ waiting: 2, waitingItems: 2, unsentItems: 2 })
     const button = wrapper.find('button')
 
     expect(button.exists()).toBe(true)
@@ -114,7 +114,7 @@ describe('OfflineStatus', () => {
     })
 
     it('renders nothing when the layer is off, whatever the other state says', () => {
-      const { wrapper } = mountBar({ enabled: false, waiting: 3, failed: 1, online: false })
+      const { wrapper } = mountBar({ enabled: false, waiting: 3, waitingItems: 3, failed: 1, failedItems: 1, online: false, unsentItems: 4 })
 
       expect(wrapper.html().replaceAll('<!--v-if-->', '').trim()).toBe('')
     })
@@ -149,7 +149,7 @@ describe('OfflineStatus', () => {
       expect(vi.getTimerCount()).toBe(0)
       wrapper.unmount()
 
-      mountBar({ waiting: 2 })
+      mountBar({ waiting: 2, waitingItems: 2, unsentItems: 2 })
       expect(vi.getTimerCount()).toBe(0)
     })
 
@@ -161,10 +161,10 @@ describe('OfflineStatus', () => {
     })
 
     it('shows it when the last item goes, even though the bar was showing something else', async () => {
-      const { wrapper, store } = mountBar({ waiting: 2 })
+      const { wrapper, store } = mountBar({ waiting: 2, waitingItems: 2, unsentItems: 2 })
       expect(words(wrapper)).toBe('2 items waiting to send.')
 
-      store.$patch({ waiting: 0 })
+      store.$patch({ waiting: 0, waitingItems: 0, unsentItems: 0 })
       store.markAllSent(Date.now())
       await nextTick()
       expect(words(wrapper)).toBe('All sent.')
@@ -176,13 +176,13 @@ describe('OfflineStatus', () => {
   })
 
   it('opens the sheet when the bar is pressed, and the sheet stays if the bar goes away', async () => {
-    const { wrapper, store } = mountBar({ waiting: 2 })
+    const { wrapper, store } = mountBar({ waiting: 2, waitingItems: 2, unsentItems: 2 })
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 
     await wrapper.find('button').trigger('click')
     expect(wrapper.find('[role="dialog"]').text()).toContain('Saved on this phone')
 
-    store.$patch({ waiting: 0 })
+    store.$patch({ waiting: 0, waitingItems: 0, unsentItems: 0 })
     await nextTick()
     expect(wrapper.find('[data-testid="offline-status"]').exists()).toBe(false)
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
@@ -194,7 +194,7 @@ describe('OfflineStatus', () => {
 
     const pinia = createPinia()
     setActivePinia(pinia)
-    useOfflineStore().$patch({ ...AT_REST, waiting: 2 })
+    useOfflineStore().$patch({ ...AT_REST, waiting: 2, waitingItems: 2, unsentItems: 2 })
     const attached = mount(OfflineStatus, {
       attachTo: host,
       global: { plugins: [pinia, makeI18n()], stubs: STUBS },

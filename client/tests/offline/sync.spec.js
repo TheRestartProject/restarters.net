@@ -176,6 +176,31 @@ describe('bodies and the first send', () => {
     expect(s.api.callsOf('updateDevice')[0].args).toEqual([100, { ...PAYLOAD, brand: 'Beta', eventid: 5 }])
   })
 
+  it('an edit is sent for good when the site answers with the id as a string', async () => {
+    const s = setup()
+    s.api.script('updateDevice', (id) => ({ id: String(id), device: serverRow(id), stats: {} }))
+    await s.outbox.addUpdate(5, 100, { ...PAYLOAD, brand: 'Beta' })
+    await s.engine.flush()
+
+    expect(await s.ops()).toEqual([])
+  })
+
+  it('a photo removal made by client id finds the photo on the item and deletes it', async () => {
+    const s = setup()
+    s.photos.put('p1')
+    const add = await s.outbox.addPhoto(5, 100, 'p1')
+    await s.outbox.markSending(add)
+    await s.outbox.markQueued(add)
+    await s.outbox.removePhoto(5, 100, { photoId: 'p1' })
+    s.api.script('listDevices', () => ({
+      data: [serverRow(100, { images: [{ idxref: 7, client_uuid: add.clientUuid }] })],
+    }))
+    await s.engine.flush()
+
+    expect(s.api.callsOf('deleteImage')[0].args).toEqual([100, 7])
+    expect(await s.ops()).toEqual([])
+  })
+
   it('a photo is uploaded then attached with its own client uuid', async () => {
     const s = setup()
     const op = await seed(s, 'photo.add')

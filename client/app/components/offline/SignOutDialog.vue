@@ -12,22 +12,33 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   // Items still left after "Send now, then sign out" tried.
   remaining: { type: Number, default: null },
+  // How many of them can still be sent; null means all of them.
+  waiting: { type: Number, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'send', 'anyway', 'stay'])
 
 const { t } = useI18n()
 
+// Only refused items left: sending has nothing to send.
+const onlyRefused = computed(() => props.waiting === 0)
+
 const body = computed(() =>
-  props.online
+  onlyRefused.value
+    ? t('client.offline.signout.body_refused', { n: props.count }, props.count)
+    : props.online
     ? t('client.offline.signout.body_online', { n: props.count }, props.count)
     : t('client.offline.signout.body_offline', { n: props.count }, props.count),
 )
 
-const stillWaiting = computed(() =>
-  props.remaining
-    ? t('client.offline.signout.still_waiting', { n: props.remaining }, props.remaining)
-    : '',
-)
+const stillWaiting = computed(() => {
+  if (!props.remaining) {
+    return ''
+  }
+
+  return onlyRefused.value
+    ? t('client.offline.signout.still_refused', { n: props.remaining }, props.remaining)
+    : t('client.offline.signout.still_waiting', { n: props.remaining }, props.remaining)
+})
 
 // Closing the dialog any other way (Escape, the corner button) is staying.
 function stay() {
@@ -56,7 +67,7 @@ function stay() {
         {{ stillWaiting }}
       </p>
 
-      <template v-if="online">
+      <template v-if="online && !onlyRefused">
         <BButton
           id="offline-signout-default"
           variant="primary"

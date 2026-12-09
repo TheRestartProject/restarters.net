@@ -323,6 +323,10 @@
         "refreshing": "Saving your events…",
         "refresh_failed": "Your events could not be saved. Try again.",
         "photos_heading": "Photos not kept",
+        "sign_in_needed": "Your sign-in has run out. Sign in to send these items.",
+        "sign_in_link": "Sign in",
+        "consent_needed": "Finish the consent form to send these items.",
+        "consent_link": "Open the consent form",
         "other_users": "Items from another person are waiting on this phone. They are sent when that person signs in."
       },
       "item": {
@@ -363,6 +367,8 @@
         "anyway": "Sign out anyway",
         "stay": "Stay signed in",
         "sending": "Sending…",
+        "body_refused": "{n} item was refused and has not been sent. | {n} items were refused and have not been sent.",
+        "still_refused": "{n} item could not be sent. | {n} items could not be sent.",
         "still_waiting": "Not everything was sent. {n} item is still waiting. | Not everything was sent. {n} items are still waiting."
       },
       "event_notice": "{n} item is saved on this phone and not sent yet. The totals don't include it. | {n} items are saved on this phone and not sent yet. The totals don't include them.",

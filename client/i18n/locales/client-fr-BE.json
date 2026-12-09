@@ -324,6 +324,10 @@
         "refreshing": "Enregistrement en cours…",
         "refresh_failed": "Vos événements n'ont pas pu être enregistrés. Réessayez.",
         "photos_heading": "Photos non conservées",
+        "sign_in_needed": "Votre connexion a expiré. Connectez-vous pour envoyer ces objets.",
+        "sign_in_link": "Se connecter",
+        "consent_needed": "Terminez le formulaire de consentement pour envoyer ces objets.",
+        "consent_link": "Ouvrir le formulaire de consentement",
         "other_users": "Des objets d'une autre personne attendent sur ce téléphone. Ils seront envoyés quand elle se connectera."
       },
       "item": {
@@ -364,6 +368,8 @@
         "anyway": "Me déconnecter quand même",
         "stay": "Rester connecté",
         "sending": "Envoi…",
+        "body_refused": "{n} objet a été refusé et n'a pas été envoyé. | {n} objets ont été refusés et n'ont pas été envoyés.",
+        "still_refused": "{n} objet n'a pas pu être envoyé. | {n} objets n'ont pas pu être envoyés.",
         "still_waiting": "Tout n'a pas été envoyé. {n} objet est encore en attente. | Tout n'a pas été envoyé. {n} objets sont encore en attente."
       },
       "event_notice": "{n} objet est enregistré sur ce téléphone, pas encore envoyé. Les totaux n'en tiennent pas compte. | {n} objets sont enregistrés sur ce téléphone, pas encore envoyés. Les totaux n'en tiennent pas compte.",

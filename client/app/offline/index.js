@@ -22,6 +22,7 @@ const SENDER_TIMEOUT_MS = 20000
 const PROBE_TIMEOUT_MS = 5000
 const RESUME_REFRESH_MS = 15 * 60 * 1000
 const SAVED_TOAST = 'offline-saved'
+const LAST_SENT_KEY = 'lastSent'
 
 const isObject = (v) => v !== null && typeof v === 'object'
 
@@ -132,12 +133,33 @@ export function createOffline({
   // from the server, in this run of the app, confirms who is signed in.
   const canSend = (op) => services.confirmedUserId !== null && services.confirmedUserId === op.userId
 
+  // A session that could not be confirmed at start (a slow or failing answer
+  // while the site is in fact reachable) is asked for again whenever the
+  // sender or the app wakes up, one request at a time.
+  let confirming = null
+  const awaitingSession = () => !!auth.token && services.confirmedUserId === null
+
+  function ensureSession() {
+    if (!awaitingSession() || !connectivity.online) {
+      return Promise.resolve()
+    }
+    confirming ||= retrySession(sessionDeps())
+      .catch(() => {})
+      .finally(() => {
+        confirming = null
+      })
+
+    return confirming
+  }
+
   const sync = createSyncEngine({
     outbox,
     photos,
     api: senderApi,
     connectivity,
     canSend,
+    awaitingSession,
+    confirmSession: ensureSession,
     onChange: onSent,
     onProblem,
     setTimeout: setTimer,
@@ -225,12 +247,13 @@ export function createOffline({
   // One message, counted in place, for everything kept for later. Only a save
   // that was kept raises it; a save that went straight through must not bring
   // it back for an item that was already waiting.
-  function countSaved(waiting, { raise = false } = {}) {
+  function countSaved(summary, { raise = false } = {}) {
+    const waiting = summary.waiting
     const existing = toast.toasts?.find((item) => item.key === SAVED_TOAST)
 
     if (waiting > 0) {
       if (raise || existing) {
-        toast.upsert(SAVED_TOAST, t('client.offline.toast_saved', { n: waiting }, waiting))
+        toast.upsert(SAVED_TOAST, t('client.offline.toast_saved', { n: summary.waitingItems }, summary.waitingItems))
       }
     } else if (existing) {
       toast.dismiss(existing.id)
@@ -243,7 +266,7 @@ export function createOffline({
     const summary = await refreshSummary()
 
     if (queued && summary) {
-      countSaved(summary.waiting, { raise: true })
+      countSaved(summary, { raise: true })
     }
   }
 
@@ -267,13 +290,18 @@ export function createOffline({
     }
 
     if (summary) {
-      countSaved(summary.waiting)
+      countSaved(summary)
     }
 
     if (allSent && completed > 0) {
       offlineStore.markAllSent(now())
     } else if (completed > 0) {
       offlineStore.lastSentAt = now()
+    }
+
+    if (completed > 0) {
+      // Kept beside the rest so the sheet can still say it after a restart.
+      storage.kvSet(LAST_SENT_KEY, offlineStore.lastSentAt).catch(() => {})
     }
   }
 
@@ -331,12 +359,41 @@ export function createOffline({
     }
   }
 
+  // Whoever is signed in became known or changed (the saved session restored
+  // at start, a live answer, signing in or out): everything that depends on
+  // who they are is read again. The layer starts before the session does, so
+  // its first summary cannot know.
+  async function sessionChanged() {
+    if (userId() !== null) {
+      await showSavedState()
+    }
+
+    await refreshSummary()
+  }
+
+  // What the last run of the app kept in storage: how much was saved ahead,
+  // and when something was last sent.
+  async function showSavedState() {
+    await prefetch.load().catch(() => {})
+    offlineStore.setPrefetch(prefetch.state)
+
+    try {
+      const sent = await storage.kvGet(LAST_SENT_KEY)
+
+      if (typeof sent === 'number' && !offlineStore.lastSentAt) {
+        offlineStore.lastSentAt = sent
+      }
+    } catch {
+      // The sheet just says nothing about it.
+    }
+  }
+
   function confirmSession(id) {
     services.confirmedUserId = id
     services.sessionPending = false
 
     sync.kick('session confirmed').catch(() => {})
-    refreshSummary()
+    sessionChanged().catch(() => {})
 
     if (connectivity.online) {
       prefetch.run().catch(() => {})
@@ -388,6 +445,20 @@ export function createOffline({
     }
   }
 
+  // What was saved for reading, and the record of photos that were not kept,
+  // belong to whoever was signed in; the waiting items are left alone. Used
+  // when the site refuses the token as well as on sign out.
+  async function forgetReadingCopies() {
+    await storage.clear('cache')
+    await storage.clear('eventDevices')
+    await wipeKv((key) => ['session', 'prefetch', 'photoAttempts', LAST_SENT_KEY].includes(key))
+
+    prefetch.reset()
+    offlineStore.lastSentAt = null
+    offlineStore.photoAttempts = []
+    offlineStore.clearPageNotes()
+  }
+
   // What was saved for reading always goes. Waiting items go only when the
   // person chose to lose them, and then only their own: another person's
   // waiting items are not this person's to throw away.
@@ -395,9 +466,7 @@ export function createOffline({
     services.confirmedUserId = null
     services.sessionPending = false
 
-    await storage.clear('cache')
-    await storage.clear('eventDevices')
-    await wipeKv((key) => ['session', 'prefetch', 'photoAttempts'].includes(key))
+    await forgetReadingCopies()
 
     if (!keepUnsent) {
       for (const op of await outbox.ops()) {
@@ -414,8 +483,6 @@ export function createOffline({
     const left = await outbox.ops()
     await photos.reap(left.map((op) => op.photoId).filter(Boolean))
 
-    prefetch.reset()
-    offlineStore.clearPageNotes()
     await refreshSummary()
   }
 
@@ -456,8 +523,7 @@ export function createOffline({
       // Unreferenced photos are tidied next time.
     }
 
-    await prefetch.load().catch(() => {})
-    await refreshSummary()
+    await sessionChanged()
 
     sync.start().catch(() => {})
     connectivity.start()
@@ -479,9 +545,11 @@ export function createOffline({
     prefetch: Object.assign(Object.create(prefetch), { refresh: () => prefetch.run({ force: true }) }),
     deviceApi,
     confirmSession,
+    sessionChanged,
     noteServedFromCache: (path, savedAt) => offlineStore.noteServedFromCache(savedAt),
     noteNotSaved: () => offlineStore.noteNotSaved(),
     onSignOut,
+    forgetReadingCopies,
     resume,
     pause,
     start,

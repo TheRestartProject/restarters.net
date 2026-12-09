@@ -351,4 +351,39 @@ describe('SyncSheet', () => {
       expect(readFileSync(join(dir, '../../../app/components/offline', file), 'utf8')).not.toContain('v-html')
     }
   })
+
+  describe('sign-in and consent', () => {
+    it('says the sign-in has run out, links to the sign-in page and turns Send now off', async () => {
+      const { wrapper } = mountSheet({ needsSignIn: true, waiting: 1, waitingItems: 1, items: [item({})] })
+
+      expect(tid(wrapper, 'offline-needs-sign-in').text()).toContain('Your sign-in has run out. Sign in to send these items.')
+      expect(tid(wrapper, 'offline-needs-link').attributes('href')).toMatch(/^\/login\?redirect=/)
+      expect(tid(wrapper, 'offline-send-now').attributes('disabled')).toBeDefined()
+      expect(tid(wrapper, 'offline-send-now').attributes('aria-describedby')).toBe('offline-needs-note')
+    })
+
+    it('links to the consent form when consent is outstanding', async () => {
+      const { wrapper } = mountSheet({ needsConsent: true, waiting: 1, waitingItems: 1, items: [item({})] })
+
+      expect(tid(wrapper, 'offline-needs-consent').text()).toContain('Finish the consent form to send these items.')
+      expect(tid(wrapper, 'offline-needs-link').attributes('href')).toBe('/user/consent')
+      expect(tid(wrapper, 'offline-send-now').attributes('disabled')).toBeDefined()
+    })
+
+    it('has the sign-in line in French', () => {
+      const { wrapper } = mountSheet({ needsSignIn: true, waiting: 1, items: [item({})] }, { locale: 'fr' })
+
+      expect(tid(wrapper, 'offline-needs-sign-in').text()).toContain('Votre connexion a expiré. Connectez-vous pour envoyer ces objets.')
+    })
+  })
+
+  it('names the event on refused rows', () => {
+    const { wrapper } = mountSheet({
+      failed: 1,
+      failedItems: 1,
+      items: [item({ opId: 'f', eventId: 41, eventName: 'Repair Cafe Tuesday', state: 'failed', code: 'invalid' })],
+    })
+
+    expect(tid(wrapper, 'offline-item-failed').text()).toContain('Repair Cafe Tuesday')
+  })
 })

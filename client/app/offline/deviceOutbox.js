@@ -279,8 +279,20 @@ export function createDeviceOutbox({
 
     return run('readwrite', async (tx) => {
       const idMap = await readIdMap(tx)
-      const ref = resolveRef(deviceRef, idMap)
-      const lane = (await allOps(tx)).filter((o) => sameLane(o, ref.laneKey, idMap, user))
+      const ops = await allOps(tx)
+      let ref = resolveRef(deviceRef, idMap)
+
+      // A create whose reply was lost shows up in the saved list under its
+      // server id. Delete it through the create, which is still waiting, so
+      // that it is not sent again after the delete.
+      if (ref.deviceId !== null && ref.localId === null) {
+        const uuid = (await savedRow(tx, eventId, ref.laneKey))?.client_uuid
+        const waiting = uuid && ops.find((o) => o.kind === 'device.create' && o.userId === user && o.clientUuid === uuid)
+        if (waiting) {
+          ref = resolveRef(waiting.localId, idMap)
+        }
+      }
+      const lane = ops.filter((o) => sameLane(o, ref.laneKey, idMap, user))
 
       // Already on its way out: leave the delete that is there.
       const existing = lane.find((o) => o.kind === 'device.delete' && !o.cancelled)
@@ -369,8 +381,21 @@ export function createDeviceOutbox({
           throw new BusyError()
         }
         await removeOp(tx, op)
+        if (!op.mayBeOnServer) {
+          return op
+        }
 
-        return op
+        // The attachment may already be on the server: leave a removal that
+        // finds the photo by the id this phone gave it.
+        const gone = newOp(user, await counter(tx, 'seq', 1, 1), eventId, {
+          kind: 'photo.remove',
+          deviceId: op.deviceId,
+          localId: op.localId,
+          clientUuid: op.clientUuid,
+        })
+        await tx.put('outbox', gone)
+
+        return gone
       }
 
       const idMap = await readIdMap(tx)
@@ -712,11 +737,18 @@ export function createDeviceOutbox({
     const sending = mine.filter((o) => o.state === 'sending').length
     const failed = mine.filter((o) => o.state === 'failed').length
 
+    // What a person counts is items: a photo belongs to its item, and an edit
+    // is that same item.
+    const itemsWhere = (test) => new Set(mine.filter(test).map((o) => laneKeyOf(o, idMap))).size
+
     return {
       // Not yet sent and still going to be: queued plus in flight. Failed ones are counted apart.
       waiting: mine.length - failed,
       sending,
       failed,
+      waitingItems: itemsWhere((o) => o.state !== 'failed'),
+      failedItems: itemsWhere((o) => o.state === 'failed'),
+      unsentItems: itemsWhere(() => true),
       otherUsers: all.some((o) => o.userId !== user),
       items,
     }
