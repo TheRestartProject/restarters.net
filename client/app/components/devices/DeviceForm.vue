@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDevicesStore } from '../../stores/devices.js'
 import { suggestDeviceCategory } from '../../composables/useDeviceCategorySuggestion.js'
@@ -115,10 +115,16 @@ const miscCategoryId = computed(() => (props.powered ? CATEGORY_MISC_POWERED : C
 const itemTypeInput = ref(null)
 
 onMounted(() => {
+  // A list refresh in the background waits while a form is open, so it cannot tear the form down.
+  devicesStore.formOpened(props.eventId)
   devicesStore.ensureMetaLoaded()
   if (!editing.value && !props.readonly) {
     itemTypeInput.value?.focus({ preventScroll: true })
   }
+})
+
+onBeforeUnmount(() => {
+  Promise.resolve(devicesStore.formClosed(props.eventId)).catch(() => {})
 })
 
 const itemTypes = computed(() => devicesStore.itemTypes.data)
@@ -389,6 +395,9 @@ function selectBrand(value) {
   form.brand = value
   openDropdown.value = null
 }
+
+// What the item is called, for messages about its photos.
+const photoLabel = computed(() => [props.device?.item_type, props.device?.brand].filter(Boolean).join(', '))
 
 const submitting = ref(false)
 const missingCategory = ref(false)
@@ -749,7 +758,7 @@ const SHOW_DEVICE_REFERENCE = false
           </span>
         </div>
 
-        <DevicePhotos v-if="editing" class="mt-2" :event-id="eventId" :device-id="device.id" :images="device.images || []" :readonly="readonly" />
+        <DevicePhotos v-if="editing" class="mt-2" :event-id="eventId" :device-id="device.id" :images="device.images || []" :pending-images="device.pending_images || []" :label="photoLabel" :readonly="readonly" />
       </div>
 
       <div class="device-form-card card" data-testid="device-form-card-repair">

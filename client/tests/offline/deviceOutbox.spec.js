@@ -499,8 +499,8 @@ describe('reading', () => {
     const s = await h.outbox.summary()
     expect(s).toMatchObject({ waiting: 1, sending: 1, failed: 1, otherUsers: true })
     expect(s.items).toHaveLength(2)
-    expect(s.items.find((i) => i.opId === mine.id)).toMatchObject({ eventId: 5, kind: 'device.create', label: 'Laptop Acme', state: 'sending' })
-    expect(s.items.find((i) => i.opId === edit.id)).toMatchObject({ label: 'Kettle Bosch', state: 'failed', code: 'invalid' })
+    expect(s.items.find((i) => i.opId === mine.id)).toMatchObject({ eventId: 5, kind: 'device.create', label: 'Laptop, Acme', state: 'sending' })
+    expect(s.items.find((i) => i.opId === edit.id)).toMatchObject({ label: 'Kettle, Bosch', state: 'failed', code: 'invalid' })
 
     h.state.user = 9
     expect(await h.outbox.summary()).toMatchObject({ waiting: 0, failed: 0, otherUsers: true, items: [] })
@@ -517,7 +517,7 @@ describe('an event id given as a string or a number is the same event', () => {
     expect(await h.outbox.gen(5)).toBe(await h.outbox.gen('5'))
     const op = await h.outbox.addUpdate('5', 40, laptop({ brand: 'Edited' }))
     expect(op.eventId).toBe(5)
-    expect((await h.outbox.summary()).items.find((i) => i.opId === op.id).label).toBe('Laptop Edited')
+    expect((await h.outbox.summary()).items.find((i) => i.opId === op.id).label).toBe('Laptop, Edited')
     expect(await h.outbox.ops({ eventId: '5' })).toHaveLength(2)
   }
 
@@ -544,7 +544,7 @@ describe('the summary keeps an item name for a delete', () => {
     await h.outbox.addDelete(5, created.localId)
 
     const { items } = await h.outbox.summary()
-    expect(items.find((i) => i.kind === 'device.delete').label).toBe('Laptop Acme')
+    expect(items.find((i) => i.kind === 'device.delete').label).toBe('Laptop, Acme')
   })
 
   it('a failed create that may be on the server is discarded', async () => {
@@ -555,7 +555,7 @@ describe('the summary keeps an item name for a delete', () => {
     await h.outbox.discard(created.id)
 
     const { items } = await h.outbox.summary()
-    expect(items.find((i) => i.kind === 'device.delete').label).toBe('Laptop Acme')
+    expect(items.find((i) => i.kind === 'device.delete').label).toBe('Laptop, Acme')
   })
 })
 
@@ -608,5 +608,18 @@ describe('the same scenarios on IndexedDB', () => {
     await h.outbox.markFailed(created, 'server_error', 500)
     await h.outbox.discard(created.id)
     expect((await all(h)).map((o) => o.kind)).toEqual(['device.delete'])
+  })
+})
+
+describe('the summary names the event from the saved lists', () => {
+  it('takes eventName from the eventtitle of a saved row of that event', async () => {
+    const h = harness()
+    await h.outbox.saveServerList(5, [serverRow(100, { eventtitle: 'Hall repair cafe' })])
+    await h.outbox.addCreate(5, laptop())
+    await h.outbox.addCreate(6, laptop())
+
+    const { items } = await h.outbox.summary()
+    expect(items.find((i) => i.eventId === 5).eventName).toBe('Hall repair cafe')
+    expect(items.find((i) => i.eventId === 6)).not.toHaveProperty('eventName')
   })
 })

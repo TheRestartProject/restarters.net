@@ -3,6 +3,7 @@ import { openIdbStorage } from '~/offline/storage.js'
 import { createOffline } from '~/offline/index.js'
 import { useAuthStore } from '~/stores/auth.js'
 import { useDevicesStore } from '~/stores/devices.js'
+import { useEventsStore } from '~/stores/events.js'
 import { useOfflineStore } from '~/stores/offline.js'
 import { useSessionStore } from '~/stores/session.js'
 import { useToastStore } from '~/stores/toast.js'
@@ -72,7 +73,7 @@ function listenToTheBrowser(services: Services) {
   })
 }
 
-function hideImagesThatCannotLoad(services: Services) {
+function hideImagesThatCannotLoad(services: Services, offlineStore: { $subscribe: (fn: () => void, options?: object) => void; online: boolean }) {
   const style = document.createElement('style')
   style.textContent = UNAVAILABLE_IMAGE_CSS
   document.head.appendChild(style)
@@ -88,6 +89,25 @@ function hideImagesThatCannotLoad(services: Services) {
       }
     },
     true,
+  )
+
+  // With the connection back the hidden pictures get one more try.
+  let wasOnline = offlineStore.online
+  offlineStore.$subscribe(
+    () => {
+      const online = offlineStore.online
+
+      if (online && !wasOnline) {
+        document.querySelectorAll<HTMLImageElement>('img.img-unavailable').forEach((img) => {
+          img.classList.remove('img-unavailable')
+          // Setting the same address again makes the browser fetch it again.
+          const address = img.src
+          img.src = address
+        })
+      }
+      wasOnline = online
+    },
+    { flush: 'sync' },
   )
 }
 
@@ -128,6 +148,7 @@ export default defineNuxtPlugin({
       session: useSessionStore(),
       offlineStore,
       devicesStore: useDevicesStore(),
+      eventsStore: useEventsStore(),
       toast: useToastStore(),
       // The translator is ready later than this plugin; ask it at the time.
       t: (key: string, named?: object, plural?: number) => (nuxtApp.$i18n as unknown as { t: (...args: unknown[]) => string }).t(key, named, plural),
@@ -137,7 +158,7 @@ export default defineNuxtPlugin({
     await services.start()
 
     listenToTheBrowser(services)
-    hideImagesThatCannotLoad(services)
+    hideImagesThatCannotLoad(services, offlineStore)
     void listenToThePhone(services)
 
     // What a page says about itself ("saved on this phone") belongs to that page.

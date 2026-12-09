@@ -359,6 +359,10 @@ export function createSyncEngine({
       if (!op) {
         return 'next'
       }
+      // Sent again (a person corrected an item marked not sent): the old
+      // refusal is no longer current, so the corrected save is judged on its
+      // own answer.
+      recent.delete(op.id)
       result.changed = true
 
       // The person can change between choosing the op and sending it.

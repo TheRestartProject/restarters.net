@@ -131,10 +131,14 @@ export function createOfflineDeviceApi({
   }
 
   // The form shows the refusal and keeps what was typed, so the waiting copy
-  // goes. When something else waits behind it, it stays for the sheet.
+  // of this save goes. When something else waits behind it, it stays for the sheet.
   async function giveUp(op, outcome, path, method) {
     try {
-      await outbox.discardSilently(op.id)
+      // A correction made over a waiting item puts that item back as it was;
+      // anything else was only ever this save.
+      if (!(op.previous && (await outbox.restore(op.id, op.previous)))) {
+        await outbox.discardSilently(op.id)
+      }
     } catch {
       // Left for the sheet: the person is still told below.
     }
@@ -231,7 +235,7 @@ export function createOfflineDeviceApi({
     try {
       const row = (await outbox.readList(eventId)).devices.find((d) => d.id === Number(deviceId))
 
-      return [row?.item_type, row?.brand].filter(Boolean).join(' ')
+      return [row?.item_type, row?.brand].filter(Boolean).join(', ')
     } catch {
       return ''
     }

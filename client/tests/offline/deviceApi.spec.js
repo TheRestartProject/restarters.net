@@ -168,6 +168,73 @@ describe('editing an item already marked not sent', () => {
   })
 })
 
+describe('a correction the server refuses', () => {
+  // The item was kept for later and the edit rewrites it in place; a refusal
+  // of the edit must not take the earlier, valid item with it.
+  async function keptItem(s) {
+    s.flags.can = false
+    const made = await s.wrapper.create(withEvent)
+    s.flags.can = true
+    s.api.script('createDevice', apiError(422, { message: 'Nope' }))
+
+    return made
+  }
+
+  it('leaves the earlier waiting item on the list with its original values', async () => {
+    const s = build()
+    const made = await keptItem(s)
+
+    await expect(s.wrapper.update(made.id, { ...withEvent, age: 99999 })).rejects.toMatchObject({ status: 422 })
+
+    const ops = await s.ops()
+    expect(ops).toHaveLength(1)
+    expect(ops[0]).toMatchObject({ kind: 'device.create', state: 'queued', payload: expect.objectContaining({ item_type: 'Laptop' }) })
+    expect(ops[0].payload.age).not.toBe(99999)
+    const { devices } = await s.outbox.readList(5)
+    expect(devices.map((d) => d.id)).toEqual([made.id])
+  })
+
+  it('lets the form save again: the item is still the waiting one, not a PATCH on a missing id', async () => {
+    const s = build()
+    const made = await keptItem(s)
+    await expect(s.wrapper.update(made.id, { ...withEvent, age: 99999 })).rejects.toMatchObject({ status: 422 })
+    s.flags.can = false
+
+    const again = await s.wrapper.update(made.id, { ...withEvent, brand: 'Beta' })
+
+    expect(again).toMatchObject({ queued: true, device: { id: made.id, brand: 'Beta' } })
+    expect((await s.ops()).map((o) => [o.kind, o.payload.brand])).toEqual([['device.create', 'Beta']])
+  })
+
+  it('leaves the earlier waiting edit of a saved item in place', async () => {
+    const s = build()
+    await s.outbox.saveServerList(5, [serverRow(100)])
+    s.flags.can = false
+    await s.wrapper.update(100, { ...withEvent, brand: 'Beta' })
+    s.flags.can = true
+    s.api.script('updateDevice', apiError(422, { message: 'Nope' }))
+
+    await expect(s.wrapper.update(100, { ...withEvent, brand: 'Refused' })).rejects.toMatchObject({ status: 422 })
+
+    const ops = await s.ops()
+    expect(ops).toHaveLength(1)
+    expect(ops[0].payload.brand).toBe('Beta')
+    expect((await s.outbox.readList(5)).devices[0]).toMatchObject({ brand: 'Beta' })
+  })
+
+  it('keeps the item when photos wait behind it, with the original values', async () => {
+    const s = build()
+    const made = await keptItem(s)
+    await s.wrapper.addPhoto(5, made.id, { name: 'a.jpg' })
+
+    await expect(s.wrapper.update(made.id, { ...withEvent, age: 99999 })).rejects.toMatchObject({ status: 422 })
+
+    const create = (await s.ops()).find((o) => o.kind === 'device.create')
+    expect(create).toMatchObject({ state: 'queued' })
+    expect(create.payload.age).not.toBe(99999)
+  })
+})
+
 describe('del', () => {
   it('finds the event from the saved list and returns the server reply', async () => {
     const s = build()
@@ -230,7 +297,7 @@ describe('photos', () => {
     await expect(s.wrapper.addPhoto(5, 100, { name: 'big.jpg' })).rejects.toBeInstanceOf(PhotoNotKeptError)
 
     expect(await listPhotoAttempts(s.storage)).toEqual([
-      expect.objectContaining({ eventId: 5, name: 'big.jpg', reason: 'space', deviceLabel: 'Laptop Acme' }),
+      expect.objectContaining({ eventId: 5, name: 'big.jpg', reason: 'space', deviceLabel: 'Laptop, Acme' }),
     ])
     expect(await s.ops()).toEqual([])
   })

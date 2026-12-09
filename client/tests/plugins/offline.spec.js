@@ -274,6 +274,7 @@ describe('plugins/offline', () => {
   describe('images that cannot load', () => {
     function failingImage() {
       const img = document.createElement('img')
+      img.setAttribute('src', 'http://api.test/uploads/group.png')
       document.body.appendChild(img)
       img.dispatchEvent(new Event('error'))
 
@@ -289,6 +290,20 @@ describe('plugins/offline', () => {
       expect(img.classList.contains('img-unavailable')).toBe(true)
       expect(document.head.textContent).toContain('.img-unavailable')
       expect(document.head.textContent).not.toMatch(/display:\s*none/)
+    })
+
+    it('are shown again, and asked for once more, when the connection returns', async () => {
+      document.body.innerHTML = ''
+      await runPlugin()
+      await vi.waitFor(() => expect(getOffline().connectivity.online).toBe(false))
+      const img = failingImage()
+      const asked = vi.spyOn(HTMLImageElement.prototype, 'src', 'set')
+
+      useOfflineStore().setOnline(true)
+
+      expect(img.classList.contains('img-unavailable')).toBe(false)
+      expect(asked).toHaveBeenCalledTimes(1)
+      expect(asked).toHaveBeenCalledWith('http://api.test/uploads/group.png')
     })
 
     it('are left alone when the site can be reached (the picture itself is the problem)', async () => {

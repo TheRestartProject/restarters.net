@@ -375,7 +375,7 @@
       "photo": {
         "take": "Prendre une photo",
         "choose": "Choisir une photo",
-        "count": "{n} photos sur {max}",
+        "count": "{n} photo sur {max} | {n} photos sur {max}",
         "limit_reached": "Vous pouvez ajouter jusqu'à {max} photos.",
         "preparing": "Préparation de la photo…",
         "waiting": "En attente d'envoi",

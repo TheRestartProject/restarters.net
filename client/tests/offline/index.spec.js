@@ -14,7 +14,7 @@ const OPTIONS = { data: { barriers: [], spare_parts: [], next_steps: [] } }
 
 // The real modules over memory storage; only the requests, the translator and
 // the platform are faked.
-function build({ token = '12|secret', user = { id: 7 }, signal = false } = {}) {
+function build({ token = '12|secret', user = { id: 7 }, signal = false, eventsStore = undefined } = {}) {
   setActivePinia(createPinia())
   const storage = createMemoryStorage()
   const auth = { token }
@@ -71,6 +71,7 @@ function build({ token = '12|secret', user = { id: 7 }, signal = false } = {}) {
     session,
     offlineStore,
     devicesStore,
+    eventsStore,
     toast,
     t,
     timers: { sleep: async () => {} },
@@ -289,6 +290,19 @@ describe('sending', () => {
     expect(s.offlineStore.items[0].eventName).toBe('Hall repair cafe')
   })
 
+  it('names the event from the events store when no saved list or page has it', async () => {
+    const eventsStore = { current: { data: { id: 5, title: 'Current event' } }, myEvents: { data: [{ id: 6, title: 'Mine' }] } }
+    const s = await started({ eventsStore })
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    await s.services.outbox.addCreate(6, PAYLOAD)
+    await s.services.outbox.addCreate(7, PAYLOAD)
+
+    await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
+
+    const names = Object.fromEntries(s.offlineStore.items.map((i) => [i.eventId, i.eventName]))
+    expect(names).toEqual({ 5: 'Current event', 6: 'Mine', 7: undefined })
+  })
+
   it('a problem from the sender shows on the store', async () => {
     const s = await started()
     await s.services.outbox.addCreate(5, PAYLOAD)
@@ -313,6 +327,76 @@ describe('an item refused after the wait', () => {
 
     await vi.waitFor(() => expect(s.offlineStore.failed).toBe(1))
     await vi.waitFor(() => expect(s.devicesStore.refreshEvent).toHaveBeenCalledWith(5))
+  })
+})
+
+describe('what the screens read', () => {
+  it('a photo kept for later counts in the same toast, in place', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    await s.services.outbox.saveServerList(5, [serverRow(100)])
+    await s.services.deviceApi.update(100, { ...PAYLOAD, eventid: 5 })
+
+    await s.services.deviceApi.addPhoto(5, 100, { name: 'a.jpg' })
+
+    expect(s.toast.toasts.map((x) => x.message)).toEqual(['client.offline.toast_saved|{"n":2}|2'])
+  })
+
+  it('a save that went straight through shows no toast', async () => {
+    const s = await started()
+    s.link.up = true
+    s.services.confirmSession(7)
+
+    await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
+
+    expect(s.toast.toasts).toEqual([])
+  })
+
+  it('a save that went straight through shows no toast even while another item waits', async () => {
+    const s = await started()
+    s.link.up = true
+    s.services.confirmSession(7)
+    const failing = Object.assign(new Error('Server error'), { status: 503, data: null })
+    s.rawApi.device.create.mockRejectedValueOnce(failing)
+
+    await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
+    const first = s.toast.toasts.find((x) => x.key === 'offline-saved')
+    expect(first).toBeTruthy()
+    s.toast.dismiss(first.id)
+
+    const second = await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5, brand: 'Beta' })
+
+    // The count is refreshed after the answer is in.
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(second.queued).toBeUndefined()
+    expect(s.toast.toasts.find((x) => x.key === 'offline-saved')).toBeUndefined()
+  })
+
+  it('the first finished saving of groups and events says so once', async () => {
+    const s = await started()
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+    expect(s.toast.toasts.map((x) => x.message)).toEqual(['client.offline.first_save|{}|'])
+
+    await s.offlineStore.refreshSaved()
+    expect(s.toast.toasts.filter((x) => x.message.startsWith('client.offline.first_save'))).toHaveLength(1)
+  })
+
+  it('remembers when something was last sent, even when other items are still waiting', async () => {
+    const s = await started()
+    s.link.up = true
+    s.services.confirmSession(7)
+    s.rawApi.device.create
+      .mockImplementationOnce(async () => ({ id: 101, device: serverRow(101), stats: {} }))
+      .mockRejectedValue(new TypeError('Failed to fetch'))
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    await s.services.outbox.addCreate(5, { ...PAYLOAD, brand: 'Other' })
+
+    await s.offlineStore.sendNow()
+
+    expect(s.offlineStore.waiting).toBe(1)
+    expect(s.offlineStore.lastSentAt).toEqual(expect.any(Number))
+    expect(s.offlineStore.allSentAt).toBeNull()
   })
 })
 

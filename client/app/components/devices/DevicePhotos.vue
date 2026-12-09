@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDevicesStore } from '../../stores/devices.js'
+import { useOfflineStore } from '../../stores/offline.js'
 import { useUploadedImageUrl } from '../../composables/useUploadedImageUrl.js'
 import TusImageUpload from '../forms/TusImageUpload.vue'
+import DevicePhotoPicker from '../offline/DevicePhotoPicker.vue'
 
 // develop's DeviceImages.vue: maxFiles = 5, the upload widget is hidden
 // once that many images already exist for this device.
@@ -35,11 +37,24 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // With the offline layer on: photos kept on the phone and not yet sent
+  // ([{ photoId, state }]), and what the item is called.
+  pendingImages: {
+    type: Array,
+    default: () => [],
+  },
+  label: {
+    type: String,
+    default: '',
+  },
 })
 
 const { t } = useI18n()
 const devicesStore = useDevicesStore()
 const { uploadedImageUrl } = useUploadedImageUrl()
+// The website keeps the upload widget; the app, with the layer on, keeps photos on the phone first.
+const offline = useOfflineStore()
+const layerOn = computed(() => offline.enabled === true)
 
 const uploadError = ref('')
 const uploading = ref(false)
@@ -89,7 +104,14 @@ async function confirmRemoveImage() {
   uploadError.value = ''
 
   try {
-    await devicesStore.deleteDeviceImage(props.eventId, props.deviceId, image.idxref)
+    if (image.photoId !== undefined) {
+      // Still waiting on the phone: it simply goes.
+      await devicesStore.removeDevicePhoto(props.eventId, props.deviceId, { photoId: image.photoId })
+    } else if (layerOn.value) {
+      await devicesStore.removeDevicePhoto(props.eventId, props.deviceId, { idxref: image.idxref })
+    } else {
+      await devicesStore.deleteDeviceImage(props.eventId, props.deviceId, image.idxref)
+    }
   } catch {
     uploadError.value = t('client.devices.image_delete_error')
   } finally {
@@ -139,6 +161,7 @@ function closeZoom() {
           v-if="!readonly"
           type="button"
           class="btn btn-sm btn-light position-absolute top-0 end-0 p-1 lh-1"
+          :class="{ 'device-photo-remove--touch': layerOn }"
           :disabled="deletingIdxref === image.idxref || uploading"
           :aria-label="t('client.devices.remove_photo')"
           :data-testid="`device-photo-remove-${image.idxref}`"
@@ -149,7 +172,16 @@ function closeZoom() {
       </div>
     </div>
 
-    <TusImageUpload v-if="!readonly && !atLimit" @uploaded="onUploaded" @upload-error="onUploadError" />
+    <DevicePhotoPicker
+      v-if="layerOn && !readonly"
+      :event-id="eventId"
+      :device-id="deviceId"
+      :server-count="images.length"
+      :pending="pendingImages"
+      :label="label"
+      @remove="askRemoveImage"
+    />
+    <TusImageUpload v-else-if="!readonly && !atLimit" @uploaded="onUploaded" @upload-error="onUploadError" />
 
     <BAlert v-if="uploadError" :model-value="true" variant="danger" data-testid="device-photos-error">
       {{ uploadError }}
@@ -187,3 +219,11 @@ function closeZoom() {
     </BModal>
   </div>
 </template>
+
+<style scoped lang="scss">
+// One-handed in a busy hall: the same size as the buttons on waiting photos.
+.device-photo-remove--touch {
+  min-width: 44px;
+  min-height: 44px;
+}
+</style>

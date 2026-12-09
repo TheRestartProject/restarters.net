@@ -188,6 +188,12 @@ export const useDevicesStore = defineStore('devices', {
       const { $api } = useNuxtApp()
 
       try {
+        // Rows kept on the phone take their category name and tab from this
+        // list, which nothing else on the event page loads.
+        if (getOffline()) {
+          await this.fetchCategories().catch(() => {})
+        }
+
         const { data, saved } = await $api.event.devices(eventId)
         entry.data = data
         entry.saved = saved ?? null

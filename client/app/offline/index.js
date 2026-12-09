@@ -34,6 +34,7 @@ export function createOffline({
   session,
   offlineStore,
   devicesStore,
+  eventsStore = null,
   toast,
   t = (key) => key,
   now = () => Date.now(),
@@ -174,11 +175,22 @@ export function createOffline({
 
   // ---- what the screens show ----------------------------------------------------
 
-  // The sheet groups waiting items by event name: the saved event page has it.
+  // The sheet groups waiting items by event name. The waiting list names an
+  // event when it has a saved list of its items; otherwise the page the person
+  // has open or their list of events, then the saved event page.
   async function eventNames(eventIds) {
     const names = {}
 
     for (const id of new Set(eventIds)) {
+      const known =
+        (eventsStore?.current?.data?.id === id ? eventsStore.current.data : null) ||
+        (eventsStore?.myEvents?.data ?? []).find((event) => event.id === id)
+
+      if (known?.title) {
+        names[id] = known.title
+        continue
+      }
+
       try {
         names[id] = (await cache.read(`/api/v2/events/${id}`))?.body?.data?.title
       } catch {
@@ -192,11 +204,13 @@ export function createOffline({
   async function refreshSummary() {
     try {
       const summary = await outbox.summary()
-      const names = await eventNames(summary.items.map((item) => item.eventId))
+      const names = await eventNames(summary.items.filter((item) => !item.eventName).map((item) => item.eventId))
 
       offlineStore.applySummary({
         ...summary,
-        items: summary.items.map((item) => (names[item.eventId] ? { ...item, eventName: names[item.eventId] } : item)),
+        items: summary.items.map((item) =>
+          !item.eventName && names[item.eventId] ? { ...item, eventName: names[item.eventId] } : item,
+        ),
         needsSignIn: problems.needsSignIn,
         needsConsent: problems.needsConsent,
         photoAttempts: await listPhotoAttempts(storage),
@@ -208,12 +222,16 @@ export function createOffline({
     }
   }
 
-  // One message, counted in place, for everything kept for later.
-  function countSaved(waiting) {
+  // One message, counted in place, for everything kept for later. Only a save
+  // that was kept raises it; a save that went straight through must not bring
+  // it back for an item that was already waiting.
+  function countSaved(waiting, { raise = false } = {}) {
     const existing = toast.toasts?.find((item) => item.key === SAVED_TOAST)
 
     if (waiting > 0) {
-      toast.upsert(SAVED_TOAST, t('client.offline.toast_saved', { n: waiting }, waiting))
+      if (raise || existing) {
+        toast.upsert(SAVED_TOAST, t('client.offline.toast_saved', { n: waiting }, waiting))
+      }
     } else if (existing) {
       toast.dismiss(existing.id)
     }
@@ -225,7 +243,7 @@ export function createOffline({
     const summary = await refreshSummary()
 
     if (queued && summary) {
-      countSaved(summary.waiting)
+      countSaved(summary.waiting, { raise: true })
     }
   }
 
@@ -254,6 +272,8 @@ export function createOffline({
 
     if (allSent && completed > 0) {
       offlineStore.markAllSent(now())
+    } else if (completed > 0) {
+      offlineStore.lastSentAt = now()
     }
   }
 
@@ -331,6 +351,9 @@ export function createOffline({
     }
 
     await sync.flush()
+    // The sender reports its result without being waited for; the sheet must
+    // read the final state when the button finishes.
+    await refreshSummary()
   }
 
   async function retry(opId) {

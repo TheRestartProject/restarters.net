@@ -40,7 +40,7 @@ function cleanPayload(payload) {
 function labelOf(payload, row) {
   const source = payload?.item_type || payload?.brand ? payload : row
 
-  return [source?.item_type, source?.brand].filter(Boolean).join(' ')
+  return [source?.item_type, source?.brand].filter(Boolean).join(', ')
 }
 
 export function createDeviceOutbox({
@@ -187,6 +187,14 @@ export function createDeviceOutbox({
     })
   }
 
+  // What an edit made in place overwrites, so a refused edit can put it back.
+  const foldOf = (op) => ({
+    payload: op.payload,
+    state: op.state,
+    lastError: op.lastError,
+    refusals: op.refusals,
+  })
+
   async function addUpdate(eventId, deviceRef, payload) {
     const user = userId()
 
@@ -204,20 +212,22 @@ export function createDeviceOutbox({
             await tx.del('outbox', o.id)
           }
         }
+        const previous = foldOf(create)
         Object.assign(create, { payload: body, state: 'queued', lastError: null, refusals: 0, updatedAt: now() })
         await tx.put('outbox', create)
 
-        return create
+        return { ...create, previous }
       }
 
       // Editing a waiting or failed update replaces it; one in flight is left
       // alone and the new edit queues behind it.
       const open = lane.filter((o) => o.kind === 'device.update' && o.state !== 'sending' && !o.cancelled).pop()
       if (open) {
+        const previous = foldOf(open)
         Object.assign(open, { payload: body, state: 'queued', lastError: null, refusals: 0, updatedAt: now() })
         await tx.put('outbox', open)
 
-        return open
+        return { ...open, previous }
       }
 
       const op = newOp(user, await counter(tx, 'seq', 1, 1), eventId, {
@@ -430,6 +440,21 @@ export function createDeviceOutbox({
     }
 
     return true
+  }
+
+  // A correction made in place over a waiting item was refused: the item goes
+  // back to what it was before the edit rather than being lost with it.
+  async function restore(opId, previous) {
+    return run('readwrite', async (tx) => {
+      const op = await tx.get('outbox', opId)
+      if (!op || op.state !== 'failed') {
+        return false
+      }
+      Object.assign(op, { ...previous, updatedAt: now() })
+      await tx.put('outbox', op)
+
+      return true
+    })
   }
 
   async function discard(opId) {
@@ -662,8 +687,13 @@ export function createDeviceOutbox({
       return list.find((d) => d.id === laneKey || (op.clientUuid && op.kind !== 'photo.add' && d.client_uuid === op.clientUuid))
     }
 
+    // Device rows carry the name of their event.
+    const nameOf = (eventId) =>
+      rowsOf.find((l) => Number(l.eventId) === eventId)?.devices.find((d) => d.eventtitle)?.eventtitle
+
     const items = mine.map((op) => {
       const key = laneKeyOf(op, idMap)
+      const eventName = nameOf(op.eventId)
       const lane = mine.filter((o) => laneKeyOf(o, idMap) === key)
       const withPayload = [...lane].reverse().find((o) => o.payload && (o.payload.item_type || o.payload.brand))
 
@@ -675,6 +705,7 @@ export function createDeviceOutbox({
         state: op.state,
         code: op.lastError?.code ?? null,
         photoCount: lane.filter((o) => o.kind === 'photo.add').length,
+        ...(eventName ? { eventName } : {}),
       }
     })
 
@@ -700,6 +731,7 @@ export function createDeviceOutbox({
     retry,
     discard,
     discardSilently,
+    restore,
     saveServerList,
     gen,
     readList,

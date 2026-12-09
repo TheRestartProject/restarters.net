@@ -806,6 +806,26 @@ describe('waitFor', () => {
     expect(await waiting).toEqual({ status: 'pending' })
   })
 
+  it('forgets a refusal when the same op is sent again: the corrected save is judged on its own answer', async () => {
+    const s = setup()
+    const op = await s.outbox.addCreate(5, PAYLOAD)
+    s.api.script('createDevice', apiError(422))
+    await s.engine.flush()
+    expect((await s.engine.waitFor(op.id, 10)).status).toBe('refused')
+
+    // The person corrects the item: same op, put back in the list and sent again.
+    await s.outbox.addUpdate(5, op.localId, { ...PAYLOAD, brand: 'Fixed' })
+    const inFlight = deferred()
+    s.api.script('createDevice', () => inFlight.promise)
+    const done = s.engine.flush()
+    await vi.advanceTimersByTimeAsync(0)
+    const waiting = s.engine.waitFor(op.id, 60000)
+    inFlight.resolve({ id: 150, device: serverRow(150), stats: {} })
+    await done
+
+    expect((await waiting).status).toBe('done')
+  })
+
   it('an op that finished before waitFor was called is still reported done', async () => {
     const s = setup()
     const op = await s.outbox.addCreate(5, PAYLOAD)

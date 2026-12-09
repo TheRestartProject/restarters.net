@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { watch } from 'vue'
 import { useDevicesStore } from '../../app/stores/devices.js'
 import { useToastStore } from '../../app/stores/toast.js'
+import { setOffline } from '../../app/offline/runtime.js'
 
 describe('stores/devices', () => {
   let mockApi
 
   beforeEach(() => {
     setActivePinia(createPinia())
+    setOffline(null)
 
     mockApi = {
       device: {
@@ -519,6 +521,46 @@ describe('stores/devices', () => {
 
       expect(store.list(5)).toEqual(rows)
       expect(store.savedInfo(5)).toEqual(saved)
+    })
+
+    it('loads the category list first, so waiting rows get their category name and tab', async () => {
+      const order = []
+      mockApi.device.categories.mockImplementationOnce(async () => {
+        order.push('categories')
+
+        return { data: [{ id: 11, name: 'Laptop', powered: true }] }
+      })
+      mockApi.event.devices.mockImplementationOnce(async () => {
+        order.push('devices')
+
+        return { data: [] }
+      })
+      setOffline({ deviceApi: {} })
+
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+
+      expect(order).toEqual(['categories', 'devices'])
+      expect(store.categories.data).toEqual([{ id: 11, name: 'Laptop', powered: true }])
+    })
+
+    it('still shows the list when the category list cannot be had', async () => {
+      mockApi.device.categories.mockRejectedValueOnce(new Error('no signal'))
+      mockApi.event.devices.mockResolvedValueOnce({ data: [{ id: 1 }] })
+      setOffline({ deviceApi: {} })
+
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+
+      expect(store.list(5)).toEqual([{ id: 1 }])
+    })
+
+    it('does not ask for categories on the website', async () => {
+      mockApi.event.devices.mockResolvedValueOnce({ data: [] })
+
+      await useDevicesStore().fetchForEvent(5)
+
+      expect(mockApi.device.categories).not.toHaveBeenCalled()
     })
 
     it('has no saved note on the website', async () => {
