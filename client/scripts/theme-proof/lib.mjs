@@ -442,7 +442,13 @@ export function flatten(css) {
         walk(n, ctx, canonSelector(n.selector))
       } else if (n.type === 'atrule') {
         const text = `@${n.name} ${canonParams(n.params)}`.trim()
-        if (n.nodes) walk(n, [...ctx, text], sel)
+        // A block at-rule that holds declarations itself (@font-face, @page) is a
+        // rule of its own: without its own number, thirty @font-face blocks in a
+        // row would count as one rule, and dropping one would drop them all.
+        if (n.nodes) {
+          rid++
+          walk(n, [...ctx, text], sel)
+        }
         else entries.push({ ctx, sel, prop: `@${n.name}`, val: canonParams(n.params), imp: false, rid: ++rid })
       }
     })

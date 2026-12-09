@@ -92,6 +92,16 @@ export const PAGES = [
     },
   },
   {
+    // The group edit page with the Look card (new, no BASE counterpart) taken out of the page: whatever else differs from BASE shows here.
+    name: 'state-group-edit-without-look-card',
+    path: '/group/edit/1',
+    user: 'host',
+    expect: 'h1',
+    act: async (page) => {
+      await page.evaluate(() => document.querySelectorAll('[data-testid^="look-card-"]').forEach((el) => el.remove()))
+    },
+  },
+  {
     name: 'state-confirm-modal',
     path: '/party/view/41',
     user: 'host',
