@@ -311,3 +311,11 @@ const logoHintId = computed(() => `look-${props.kind}-logo-hint`)
     </form>
   </section>
 </template>
+
+<style scoped>
+/* The box of a choice that is not picked has to be seen as well. A box that
+   is switched off stays faint. */
+.look-card .form-check-input:not(:checked):not(:disabled) {
+  border-color: var(--rs-muted);
+}
+</style>

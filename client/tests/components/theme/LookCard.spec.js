@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
@@ -353,6 +355,12 @@ describe('components/theme/LookCard', () => {
       expect(row.classes()).toEqual(expect.arrayContaining(['d-flex', 'align-items-start']))
       expect(row.find('input').classes()).toEqual(expect.arrayContaining(['flex-shrink-0', 'mt-1']))
     }
+  })
+
+  it('draws the ring of a box that is not picked in a colour that can be seen', () => {
+    const source = readFileSync(join(process.cwd(), 'app/components/theme/LookCard.vue'), 'utf8')
+
+    expect(source).toMatch(/\.look-card \.form-check-input:not\(:checked\):not\(:disabled\)\s*\{\s*border-color:\s*var\(--rs-muted\)/)
   })
 
   describe('saving', () => {
