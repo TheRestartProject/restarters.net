@@ -172,4 +172,62 @@ describe('stores/toast', () => {
       expect(store.toasts[1].variant).toBe('success')
     })
   })
+
+  describe('a message that hides by itself', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('stays until it is closed unless it asks to hide', () => {
+      const store = useToastStore()
+      store.push({ message: 'Saved' })
+      store.success('Done')
+      store.error('Failed')
+      store.upsert('k', 'Counted')
+
+      vi.advanceTimersByTime(60 * 60 * 1000)
+
+      expect(store.toasts.map((t) => t.message)).toEqual(['Saved', 'Done', 'Failed', 'Counted'])
+    })
+
+    it('goes after the time it asked for, and leaves the others', () => {
+      const store = useToastStore()
+      store.push({ message: 'Stays' })
+      store.push({ message: 'Goes', autoHide: 6000 })
+      store.success('Goes too', { autoHide: 4000 })
+
+      vi.advanceTimersByTime(3999)
+      expect(store.toasts.map((t) => t.message)).toEqual(['Stays', 'Goes', 'Goes too'])
+
+      vi.advanceTimersByTime(1)
+      expect(store.toasts.map((t) => t.message)).toEqual(['Stays', 'Goes'])
+
+      vi.advanceTimersByTime(2000)
+      expect(store.toasts.map((t) => t.message)).toEqual(['Stays'])
+    })
+
+    it('starts its time again when its text is replaced', () => {
+      const store = useToastStore()
+      store.upsert('saved', '1 waiting', 'info', { autoHide: 6000 })
+
+      vi.advanceTimersByTime(5000)
+      store.upsert('saved', '2 waiting', 'info', { autoHide: 6000 })
+
+      vi.advanceTimersByTime(5000)
+      expect(store.toasts.map((t) => t.message)).toEqual(['2 waiting'])
+
+      vi.advanceTimersByTime(1000)
+      expect(store.toasts).toEqual([])
+    })
+
+    it('closing it by hand, or clearing them all, leaves no timer behind', () => {
+      const store = useToastStore()
+      const first = store.push({ message: 'A', autoHide: 6000 })
+      store.push({ message: 'B', autoHide: 6000 })
+
+      store.dismiss(first)
+      store.clear()
+
+      expect(vi.getTimerCount()).toBe(0)
+    })
+  })
 })

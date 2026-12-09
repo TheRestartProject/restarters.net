@@ -242,6 +242,11 @@ export function createOfflineDeviceApi({
   }
 
   async function addPhoto(eventId, deviceId, file) {
+    // Checked before the photo is kept: a photo for no item could never be sent.
+    if (deviceId === undefined || deviceId === null || deviceId === '' || Number.isNaN(Number(deviceId))) {
+      throw new TypeError('A photo needs the item it belongs to.')
+    }
+
     let kept
     try {
       kept = await photos.add(file)

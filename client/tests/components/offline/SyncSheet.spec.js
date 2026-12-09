@@ -176,6 +176,31 @@ describe('SyncSheet', () => {
       expect(store.discard).not.toHaveBeenCalled()
     })
 
+    it('sends focus to the question, not to a button, and back to the title afterwards', async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      const store = useOfflineStore()
+      store.$patch({ ...AT_REST, items: [item({ opId: 'f1', state: 'failed', code: 'invalid' })], failed: 1 })
+      store.discard = vi.fn().mockResolvedValue()
+      const wrapper = mount(SyncSheet, {
+        props: { modelValue: true },
+        attachTo: document.body,
+        global: { plugins: [pinia, makeI18n()], stubs: STUBS },
+      })
+
+      await tid(wrapper, 'offline-item-remove').trigger('click')
+      await flushPromises()
+      const question = tid(wrapper, 'offline-remove-confirm').find('h3')
+      expect(question.attributes('tabindex')).toBe('-1')
+      expect(document.activeElement).toBe(question.element)
+
+      await tid(wrapper, 'offline-remove-keep').trigger('click')
+      await flushPromises()
+      expect(document.activeElement).toBe(tid(wrapper, 'offline-sheet-title').element)
+
+      wrapper.unmount()
+    })
+
     it('uses the singular for one photo and leaves photos out when there are none', async () => {
       const one = mountSheet({ items: [item({ state: 'failed', photoCount: 1 })], failed: 1 })
       await tid(one.wrapper, 'offline-item-remove').trigger('click')

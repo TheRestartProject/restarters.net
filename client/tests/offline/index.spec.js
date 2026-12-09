@@ -390,6 +390,22 @@ describe('what the screens read', () => {
     expect(s.toast.toasts.find((x) => x.key === 'offline-saved')).toBeUndefined()
   })
 
+  it('its own messages hide by themselves: the status bar goes on saying the same thing', async () => {
+    const s = await started()
+    const upsert = vi.spyOn(s.toast, 'upsert')
+    const success = vi.spyOn(s.toast, 'success')
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+
+    await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
+    expect(upsert).toHaveBeenLastCalledWith('offline-saved', 'client.offline.toast_saved|{"n":1}|1', 'info', {
+      autoHide: 6000,
+    })
+
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+    expect(success).toHaveBeenCalledWith('client.offline.first_save|{}|', { autoHide: 6000 })
+  })
+
   it('the first finished saving of groups and events says so once', async () => {
     const s = await started()
     await comesBack(s)

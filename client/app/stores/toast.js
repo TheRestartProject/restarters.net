@@ -2,6 +2,15 @@ import { defineStore } from 'pinia'
 
 let nextId = 1
 
+// Timers of the messages that hide by themselves, by toast id. A timer handle
+// is not data, so it is kept out of the store's state.
+const hideTimers = new Map()
+
+function stopTimer(id) {
+  clearTimeout(hideTimers.get(id))
+  hideTimers.delete(id)
+}
+
 // A request that got no answer: say so plainly instead of the raw error text.
 // The translator is read lazily because unit tests (and very early start-up)
 // have no i18n instance.
@@ -28,10 +37,25 @@ export const useToastStore = defineStore('toast', {
   }),
 
   actions: {
-    push({ message, variant = 'info', timeout = 5000 }) {
+    push({ message, variant = 'info', timeout = 5000, autoHide = 0 }) {
       const id = nextId++
       this.toasts.push({ id, message, variant, timeout })
+      this.hideAfter(id, autoHide)
       return id
+    },
+
+    // A message stays until it is closed. One that only repeats what the
+    // screen goes on showing can ask to go by itself after `ms`; asking again
+    // starts the time again.
+    hideAfter(id, ms) {
+      stopTimer(id)
+
+      if (ms > 0) {
+        hideTimers.set(
+          id,
+          setTimeout(() => this.dismiss(id), ms),
+        )
+      }
     },
 
     // Surfaces an APIError (or any {message}-shaped error, or a plain
@@ -53,32 +77,38 @@ export const useToastStore = defineStore('toast', {
 
     // Shows a toast, or replaces the text of the one already on screen under
     // the same key (a counting message such as "3 saved on this phone").
-    upsert(key, message, variant = 'info') {
+    upsert(key, message, variant = 'info', { autoHide = 0 } = {}) {
       const existing = this.toasts.find((toast) => toast.key === key)
 
       if (existing) {
         existing.message = message
         existing.variant = variant
+        this.hideAfter(existing.id, autoHide)
 
         return existing.id
       }
 
-      const id = this.push({ message, variant })
+      const id = this.push({ message, variant, autoHide })
       const added = this.toasts.find((toast) => toast.id === id)
       added.key = key
 
       return id
     },
 
-    success(message) {
-      return this.push({ message, variant: 'success' })
+    success(message, { autoHide = 0 } = {}) {
+      return this.push({ message, variant: 'success', autoHide })
     },
 
     dismiss(id) {
+      stopTimer(id)
       this.toasts = this.toasts.filter((toast) => toast.id !== id)
     },
 
     clear() {
+      for (const id of [...hideTimers.keys()]) {
+        stopTimer(id)
+      }
+
       this.toasts = []
     },
   },

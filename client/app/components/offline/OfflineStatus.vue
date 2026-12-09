@@ -194,10 +194,10 @@ function onSheetHidden() {
 .offline-status {
   position: sticky;
   top: 0;
-  /* No higher than the navbar (1000): its dropdown menus open from the edge
-     the bar sits on, and a higher bar would hide their first rows. It follows
-     the navbar in the page, so at the same level it still covers content. */
-  z-index: 1000;
+  /* One below the navbar (1000): its menus open over the edge the bar sits
+     on. The bar follows the navbar in the page, so at the same level it would
+     be drawn on top and hide their first rows. Still above the page content. */
+  z-index: 999;
   min-height: 44px;
   color: var(--rs-status-quiet-text);
   background-color: var(--rs-status-quiet);

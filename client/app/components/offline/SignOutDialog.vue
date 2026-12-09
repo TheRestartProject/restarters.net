@@ -19,6 +19,11 @@ const emit = defineEmits(['update:modelValue', 'send', 'anyway', 'stay'])
 
 const { t } = useI18n()
 
+// The dialog opens with focus on its title, not on a button: in the classic
+// look a main button that is given focus (and is not under a finger or the
+// pointer) turns white on white, and its words are lost.
+const TITLE_ID = 'offline-signout-title'
+
 // Only refused items left: sending has nothing to send.
 const onlyRefused = computed(() => props.waiting === 0)
 
@@ -56,11 +61,16 @@ function stay() {
     :no-close-on-backdrop="busy"
     :hide-header-close="busy"
     class="offline-signout-modal"
-    focus="#offline-signout-default"
+    :focus="`#${TITLE_ID}`"
     data-testid="offline-signout-dialog"
-    :title="t('client.offline.signout.title')"
     @hide="stay"
   >
+    <template #title>
+      <span :id="TITLE_ID" tabindex="-1" data-testid="offline-signout-title">
+        {{ t('client.offline.signout.title') }}
+      </span>
+    </template>
+
     <div class="offline-signout">
       <p class="mb-0" data-testid="offline-signout-body">{{ body }}</p>
       <p v-if="stillWaiting" role="alert" class="mb-0 fw-bold" data-testid="offline-signout-still-waiting">
@@ -69,7 +79,6 @@ function stay() {
 
       <template v-if="online && !onlyRefused">
         <BButton
-          id="offline-signout-default"
           variant="primary"
           class="offline-signout__button"
           :disabled="busy"
@@ -90,7 +99,6 @@ function stay() {
       </template>
       <template v-else>
         <BButton
-          id="offline-signout-default"
           variant="primary"
           class="offline-signout__button"
           data-testid="offline-signout-stay"

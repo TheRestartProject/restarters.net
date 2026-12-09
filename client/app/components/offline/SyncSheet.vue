@@ -18,7 +18,7 @@ const store = useOfflineStore()
 const TITLE_ID = 'offline-sheet-title'
 
 const confirming = ref(null)
-const keepButton = ref(null)
+const question = ref(null)
 const heading = ref(null)
 const sending = ref(false)
 
@@ -120,7 +120,7 @@ const removeBody = computed(() => {
 async function askToRemove(item) {
   confirming.value = item
   await nextTick()
-  focusElement(keepButton.value)
+  focusElement(question.value)
 }
 
 async function keep() {
@@ -225,12 +225,12 @@ function close() {
     </template>
 
     <!-- Asking before removing replaces the list, so the question is the only
-         thing on screen and the safe button is the one with focus. -->
+         thing on screen. Focus goes to the question, not to a button: in the
+         classic look a main button given focus loses its words. -->
     <div v-if="confirming" class="offline-sheet__stack" data-testid="offline-remove-confirm">
-      <h3 class="offline-sheet__subheading">{{ t('client.offline.remove.title') }}</h3>
+      <h3 ref="question" tabindex="-1" class="offline-sheet__subheading">{{ t('client.offline.remove.title') }}</h3>
       <p class="mb-0" data-testid="offline-remove-text">{{ removeBody }}</p>
       <BButton
-        ref="keepButton"
         variant="primary"
         class="offline-sheet__button"
         data-testid="offline-remove-keep"

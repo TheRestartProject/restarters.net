@@ -24,19 +24,29 @@ describe('SignOutDialog', () => {
 
     expect(tid(wrapper, 'offline-signout-send').exists()).toBe(false)
     expect(tid(wrapper, 'offline-signout-body').text()).toBe('1 item was refused and has not been sent.')
-    expect(tid(wrapper, 'offline-signout-stay').attributes('id')).toBe('offline-signout-default')
+    expect(tid(wrapper, 'offline-signout-stay').exists()).toBe(true)
     expect(tid(wrapper, 'offline-signout-anyway').exists()).toBe(true)
     expect(tid(wrapper, 'offline-signout-still-waiting').text()).toBe('1 item could not be sent.')
   })
 
-  it('online: offers to send first, with that as the default', async () => {
+  it('opens with focus on its title, never on a button: a focused main button loses its words in the classic look', () => {
+    for (const props of [{}, { online: false }, { count: 1, waiting: 0, remaining: 1 }]) {
+      const wrapper = mountDialog(props)
+      const title = tid(wrapper, 'offline-signout-title')
+
+      expect(title.text()).toBe('Sign out?')
+      expect(title.attributes('tabindex')).toBe('-1')
+      expect(wrapper.find('[role="dialog"]').attributes('data-focus')).toBe(`#${title.attributes('id')}`)
+      expect(wrapper.findAll('button').filter((button) => button.attributes('id') === title.attributes('id'))).toEqual([])
+    }
+  })
+
+  it('online: offers to send first, as the main button', async () => {
     const wrapper = mountDialog()
 
     expect(tid(wrapper, 'offline-signout-body').text()).toBe('3 items have not been sent.')
     expect(tid(wrapper, 'offline-signout-send').text()).toBe('Send now, then sign out')
     expect(tid(wrapper, 'offline-signout-send').attributes('variant')).toBe('primary')
-    expect(tid(wrapper, 'offline-signout-send').attributes('id')).toBe('offline-signout-default')
-    expect(wrapper.find('[role="dialog"]').attributes('data-focus')).toBe('#offline-signout-default')
     expect(tid(wrapper, 'offline-signout-anyway').text()).toBe('Sign out anyway')
     expect(tid(wrapper, 'offline-signout-stay').exists()).toBe(false)
 
@@ -46,7 +56,7 @@ describe('SignOutDialog', () => {
     expect(wrapper.emitted('anyway')).toHaveLength(1)
   })
 
-  it('no signal: says the items stay on the phone, and makes staying the default', async () => {
+  it('no signal: says the items stay on the phone, and makes staying the main button', async () => {
     const wrapper = mountDialog({ online: false, count: 3 })
 
     expect(tid(wrapper, 'offline-signout-body').text()).toBe(
@@ -54,7 +64,6 @@ describe('SignOutDialog', () => {
     )
     expect(tid(wrapper, 'offline-signout-stay').text()).toBe('Stay signed in')
     expect(tid(wrapper, 'offline-signout-stay').attributes('variant')).toBe('primary')
-    expect(tid(wrapper, 'offline-signout-stay').attributes('id')).toBe('offline-signout-default')
     expect(tid(wrapper, 'offline-signout-anyway').text()).toBe('Sign out anyway')
     expect(tid(wrapper, 'offline-signout-send').exists()).toBe(false)
 

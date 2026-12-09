@@ -210,9 +210,10 @@ describe('OfflineStatus', () => {
     host.remove()
   })
 
-  // The navbar is one stacking context at 1000 and its menus drop from the
-  // bar's position, so the bar must not outrank it.
-  it('does not stack above the navbar, whose dropdown menus open beneath it', async () => {
+  // The navbar is one stacking context at 1000 and its menus drop over the
+  // bar's position. The bar comes after the navbar in the page, so at the same
+  // level it is drawn on top of those menus: it has to be strictly lower.
+  it('stacks below the navbar, whose dropdown menus open over it', async () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
     const source = readFileSync(resolve(process.cwd(), 'app/components/offline/OfflineStatus.vue'), 'utf8')
@@ -220,6 +221,6 @@ describe('OfflineStatus', () => {
     const bar = Number(/\.offline-status \{[^}]*?z-index:\s*(\d+)/s.exec(source)[1])
     const nav = Number(/\.nav-wrapper[^{]*\{[^}]*?z-index:\s*(\d+)/s.exec(navbar)[1])
 
-    expect(bar).toBeLessThanOrEqual(nav)
+    expect(bar).toBeLessThan(nav)
   })
 })

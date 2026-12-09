@@ -22,6 +22,9 @@ const SENDER_TIMEOUT_MS = 20000
 const PROBE_TIMEOUT_MS = 5000
 const RESUME_REFRESH_MS = 15 * 60 * 1000
 const SAVED_TOAST = 'offline-saved'
+// The layer's own messages go by themselves: the status bar goes on saying
+// what is waiting, and the sheet says what is saved.
+const MESSAGE_MS = 6000
 const LAST_SENT_KEY = 'lastSent'
 
 const isObject = (v) => v !== null && typeof v === 'object'
@@ -253,7 +256,12 @@ export function createOffline({
 
     if (waiting > 0) {
       if (raise || existing) {
-        toast.upsert(SAVED_TOAST, t('client.offline.toast_saved', { n: summary.waitingItems }, summary.waitingItems))
+        toast.upsert(
+          SAVED_TOAST,
+          t('client.offline.toast_saved', { n: summary.waitingItems }, summary.waitingItems),
+          'info',
+          { autoHide: MESSAGE_MS },
+        )
       }
     } else if (existing) {
       toast.dismiss(existing.id)
@@ -324,7 +332,7 @@ export function createOffline({
 
     if (state.firstRun && !firstSaveShown) {
       firstSaveShown = true
-      toast.success(t('client.offline.first_save'))
+      toast.success(t('client.offline.first_save'), { autoHide: MESSAGE_MS })
     }
   }
 

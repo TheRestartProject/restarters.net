@@ -289,6 +289,17 @@ describe('photos', () => {
     await vi.waitFor(() => expect(s.api.count('attachImage')).toBe(1))
   })
 
+  it('a photo for no item is refused, and nothing is kept for it', async () => {
+    const s = build()
+
+    for (const missing of [undefined, null, '', Number.NaN]) {
+      await expect(s.wrapper.addPhoto(5, missing, { name: 'a.jpg' })).rejects.toThrow(TypeError)
+    }
+
+    expect(s.photos.add).not.toHaveBeenCalled()
+    expect(await s.outbox.ops({ mine: true })).toEqual([])
+  })
+
   it('records a photo that could not be kept and says so', async () => {
     const s = build()
     s.photos.add.mockRejectedValueOnce(new PhotoNotKeptError('space'))
