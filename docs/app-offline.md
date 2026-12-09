@@ -212,8 +212,10 @@ work and the looks:
   to 213 KB). It holds the wiring every page passes through: the stores, the
   request layer, the session start-up and the look code.
 - The item pages carry the photo buttons and the "waiting to send" mark, and
-  the navbar carries the sign-out question, because website components
-  import those directly.
+  the navbar carries the few lines that decide whether to ask before signing
+  out (`signOutFlow.js`), because website components import those directly.
+  The sign-out question itself is a file of its own, loaded only when it is
+  needed.
 - The rest of the layer is in files of its own: the waiting list, the sender,
   storage, the status bar, the sheet and the phone plugins, about 70 KB. The
   page would normally ask the browser to fetch those in idle time.
