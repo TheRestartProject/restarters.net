@@ -888,10 +888,14 @@
         "error_occurred": "Une erreur est survenue. Veuillez réessayer."
     },
     "group-audits": {
+        "theme_accent": "accent",
+        "theme_highlight": "accentuation",
+        "theme_none": "aucune",
         "unavailable_audits": "No changes have been made to this group!",
         "created": {
             "metadata": "On {audit_created_at}, {user_name} created record <strong>{audit_url}</strong>",
             "modified": {
+                "theme": "<strong>Couleurs</strong> définies comme \"<strong>{new}</strong>\"",
                 "name": "<strong>Name</strong> set as \"<strong>{new}</strong>\"",
                 "website": "<strong>Website</strong> set as \"<strong>{new}</strong>\"",
                 "area": "<strong>Area</strong> set as \"<strong>{new}</strong>\"",
@@ -906,6 +910,7 @@
         "updated": {
             "metadata": "On {audit_created_at}, {user_name} updated record <strong>{audit_url}</strong>",
             "modified": {
+                "theme": "<strong>Couleurs</strong> modifiées de \"<strong>{old}</strong>\" à \"<strong>{new}</strong>\"",
                 "name": "<strong>Name</strong> was modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
                 "website": "<strong>Website</strong> was modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
                 "area": "<strong>Area</strong> was modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
@@ -1220,7 +1225,8 @@
             "add_groups_success": "{number} repair café ajouté.|{number} repair cafés ajoutés.",
             "add_groups_warning_none_selected": "Pas de repair café(s) sélectionné(s)",
             "none": "Aucun"
-        }
+        },
+        "theme_logo_missing": "Téléversez d'abord un logo avant de choisir de l'afficher."
     },
     "non-existent": "Non existant",
     "notifications": {
@@ -1501,6 +1507,15 @@
         "create_error": "Impossible de créer la compétence.",
         "update_error": "Impossible d'enregistrer la compétence.",
         "delete_error": "Impossible de supprimer la compétence."
+    },
+    "themes": {
+        "unknown": "« {key} » n'est pas un réglage modifiable ici.",
+        "hex": "Utilisez une couleur de la forme #rrggbb, par exemple #c2410c.",
+        "accent_pale": "Cette couleur est trop pâle pour être visible sur une page blanche.",
+        "highlight_pale": "Cette couleur est trop proche du blanc pour s'en distinguer.",
+        "preset": "L'aspect doit être classique (classic) ou moderne (modern).",
+        "boolean": "« {key} » doit être oui ou non.",
+        "body": "Le corps de la requête doit être un objet JSON, par exemple \"accent\" défini à \"#c2410c\"."
     },
     "users": {
         "title": "Utilisateurs",

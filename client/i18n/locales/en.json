@@ -873,10 +873,14 @@
         "error_occurred": "An error occurred. Please try again."
     },
     "group-audits": {
+        "theme_accent": "accent",
+        "theme_highlight": "highlight",
+        "theme_none": "none",
         "unavailable_audits": "No changes have been made to this group!",
         "created": {
             "metadata": "On {audit_created_at}, {user_name} created record <strong>{audit_url}</strong>",
             "modified": {
+                "theme": "<strong>Colours</strong> set as \"<strong>{new}</strong>\"",
                 "name": "<strong>Name</strong> set as \"<strong>{new}</strong>\"",
                 "website": "<strong>Website</strong> set as \"<strong>{new}</strong>\"",
                 "area": "<strong>Area</strong> set as \"<strong>{new}</strong>\"",
@@ -892,6 +896,7 @@
         "updated": {
             "metadata": "On {audit_created_at}, {user_name} updated record <strong>{audit_url}</strong>",
             "modified": {
+                "theme": "<strong>Colours</strong> were modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
                 "name": "<strong>Name</strong> was modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
                 "website": "<strong>Website</strong> was modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
                 "area": "<strong>Area</strong> was modified from \"<strong>{old}</strong>\" to \"<strong>{new}</strong>\"",
@@ -1202,7 +1207,8 @@
             "add_new_field": "Add new field",
             "new_field_name": "New field name",
             "add_field": "Add field"
-        }
+        },
+        "theme_logo_missing": "Upload a logo before choosing to show it."
     },
     "notifications": {
         "notifications": "Notifications",
@@ -1477,6 +1483,15 @@
         "create_error": "Could not create skill.",
         "update_error": "Could not save skill.",
         "delete_error": "Could not delete skill."
+    },
+    "themes": {
+        "unknown": "\"{key}\" is not a setting that can be changed here.",
+        "hex": "Use a colour in the form #rrggbb, for example #c2410c.",
+        "accent_pale": "That colour is too pale to see on a white page.",
+        "highlight_pale": "That colour is too close to white to be told apart from it.",
+        "preset": "The look must be classic or modern.",
+        "boolean": "\"{key}\" must be yes or no.",
+        "body": "The request body must be a JSON object, for example \"accent\" set to \"#c2410c\"."
     },
     "users": {
         "title": "Users",
