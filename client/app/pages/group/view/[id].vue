@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useGroupsStore } from '~/stores/groups.js'
 import { useSessionStore } from '~/stores/session.js'
 import { useSsoBridge } from '~/composables/useSsoBridge.js'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 import { useUploadedImageUrl } from '~/composables/useUploadedImageUrl.js'
 import { escapeHtml } from '~/utils/escapeHtml.js'
 import ConfirmModal from '~/components/ConfirmModal.vue'
@@ -50,6 +51,9 @@ const statsLayout = computed(() => {
 })
 
 const group = computed(() => groupsStore.current.data)
+// The store may still hold the group last viewed while this one loads; its
+// colours must not show on this page.
+useGroupTheme(() => (group.value?.id === id.value ? group.value : null))
 const permissions = computed(() => group.value?.permissions || {})
 const canedit = computed(() => !!permissions.value.can_edit)
 const candemote = computed(() => !!permissions.value.can_demote)
@@ -571,8 +575,8 @@ onMounted(() => {
 /* GroupHeading.vue's border-top-very-thick/border-bottom-thin: a 5px top /
    1px bottom black border bar wrapping the whole header row. */
 .group-header {
-  border-top: 5px solid #000;
-  border-bottom: 1px solid #000;
+  border-top: 5px solid var(--rs-edge-black);
+  border-bottom: 1px solid var(--rs-edge-black);
   padding: 1.5rem 0;
   margin-bottom: 1.5rem;
 }
@@ -603,7 +607,7 @@ onMounted(() => {
    and the location/actions column, desktop only. */
 @media (min-width: 768px) {
   .group-header__left {
-    border-right: 1px solid #000;
+    border-right: 1px solid var(--rs-edge-black);
   }
 }
 

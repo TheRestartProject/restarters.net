@@ -141,6 +141,26 @@ describe('stores/session', () => {
       expect(result).toEqual(sessionData)
     })
 
+    it('takes the site block the reply carries, so its theme and logo follow', async () => {
+      const site = { name: 'Repair Together', theme: { accent: '#c2410c' }, logo: 'https://example.org/l.png' }
+      mockApi.session.save.mockResolvedValueOnce({ data: { user: { id: 1 }, config: {}, flags: {}, site } })
+
+      const store = useSessionStore()
+      await store.saveLocale('fr')
+
+      expect(store.site).toEqual(site)
+    })
+
+    it('keeps the site it had when a reply leaves the block out', async () => {
+      mockApi.session.save.mockResolvedValueOnce({ data: { user: { id: 1 }, config: {}, flags: {} } })
+
+      const store = useSessionStore()
+      store.site = { name: 'Repair Together' }
+      await store.saveLocale('fr')
+
+      expect(store.site).toEqual({ name: 'Repair Together' })
+    })
+
     it('rejects when the API call fails, leaving prior state untouched', async () => {
       mockApi.session.save.mockRejectedValueOnce({ status: 401 })
 
@@ -150,5 +170,24 @@ describe('stores/session', () => {
       await expect(store.saveLocale('fr')).rejects.toEqual({ status: 401 })
       expect(store.user).toEqual({ id: 1, name: 'Jane' })
     })
+  })
+
+  it('restore applies a saved payload like fetch does, without calling the API', () => {
+    const store = useSessionStore()
+    store.restore({ user: { id: 3 }, config: { a: 1 }, flags: { b: 2 }, site: { shortname: 'x' } })
+
+    expect(mockApi.session.fetch).not.toHaveBeenCalled()
+    expect(store.user).toEqual({ id: 3 })
+    expect(store.config).toEqual({ a: 1 })
+    expect(store.flags).toEqual({ b: 2 })
+    expect(store.site).toEqual({ shortname: 'x' })
+    expect(store.loaded).toBe(true)
+    expect(useAuthStore().user).toEqual({ id: 3 })
+  })
+
+  it('restore tolerates a payload with no site', () => {
+    const store = useSessionStore()
+    store.restore({ user: { id: 3 }, config: {}, flags: {} })
+    expect(store.site).toBeNull()
   })
 })

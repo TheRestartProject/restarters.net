@@ -104,11 +104,11 @@ const groupImageUrl = computed(() => uploadedImageUrl(props.latestData?.group?.i
 .latest-repairs__card {
   height: 100%;
   padding: 1rem;
-  background-color: #4aaebc;
-  color: #222;
+  background-color: var(--rs-accent-soft);
+  color: var(--rs-accent-on);
   // $shadow (assets/css/_variables.scss) is 5px.
-  border: 1px solid #222;
-  box-shadow: 5px 5px 0 #222;
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -129,12 +129,12 @@ const groupImageUrl = computed(() => uploadedImageUrl(props.latestData?.group?.i
 .latest-repairs__description {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 3px dashed #222;
+  border-top: 3px var(--rs-rule-style) var(--rs-edge);
   font-weight: bold;
 }
 
 .latest-repairs__description :deep(a) {
-  color: #222;
+  color: var(--rs-accent-on);
   text-decoration: underline;
 }
 </style>

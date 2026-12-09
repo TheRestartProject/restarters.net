@@ -8,10 +8,10 @@
 // override has no BS5 target and was dropped rather than translated.
 .alert {
   &-success {
-    color: #222;
-    background-color: #fff4e4;
-    border: 3px dashed #222;
-    border-radius: 0;
+    color: var(--rs-ink);
+    background-color: var(--rs-highlight-tint);
+    border: 3px var(--rs-rule-style) var(--rs-edge);
+    border-radius: var(--rs-radius);
     padding-left: 15px;
     padding-top: 15px;
     padding-bottom: 15px;
@@ -20,11 +20,11 @@
 
     p {
       font-size: 18px;
-      font-family: $font-family-third;
+      font-family: var(--rs-font-text);
       font-weight: bold;
       font-stretch: normal;
       font-style: normal;
-      color: $white;
+      color: var(--rs-on-dark);
     }
   }
 
@@ -34,7 +34,7 @@
 
     p {
       font-size: 18px;
-      font-family: $font-family-third;
+      font-family: var(--rs-font-text);
       font-weight: bold;
       font-stretch: normal;
       font-style: normal;
@@ -59,16 +59,16 @@
     }
 
     .btn-primary {
-      color: black;
+      color: var(--rs-black);
     }
   }
 }
 
 .information-alert {
-  color: #222;
-  background-color: #fff4e4;
-  border: 3px dashed #222;
-  border-radius: 0;
+  color: var(--rs-ink);
+  background-color: var(--rs-highlight-tint);
+  border: 3px var(--rs-rule-style) var(--rs-edge);
+  border-radius: var(--rs-radius);
   padding-left: 10px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -76,7 +76,7 @@
   overflow: hidden;
 
   a {
-    color: #222;
+    color: var(--rs-ink);
     text-decoration: underline;
   }
 

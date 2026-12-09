@@ -1,8 +1,8 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '~/stores/session.js'
-import { useAuthStore } from '~/stores/auth.js'
+import { useOfflineStore } from '~/stores/offline.js'
 import { useAuth } from '~/composables/useAuth.js'
 import { useSsoBridge } from '~/composables/useSsoBridge.js'
 import { useUploadedImageUrl } from '~/composables/useUploadedImageUrl.js'
@@ -14,6 +14,7 @@ import IconGroups from './icons/IconGroups.vue'
 import IconWiki from './icons/IconWiki.vue'
 import IconAdmin from './icons/IconAdmin.vue'
 import AppNotifications from './AppNotifications.vue'
+import { useSignOutFlow } from './offline/signOutFlow.js'
 
 // Driven entirely by the session store (design.md §6.2 task brief): a null
 // session user renders login/join links, otherwise role-conditional items
@@ -22,9 +23,12 @@ import AppNotifications from './AppNotifications.vue'
 // bridge (design.md §4.3, useSsoBridge) on click - the plain href stays as
 // a fallback for open-in-new-tab/right-click, but lands unauthenticated
 // there since a fresh ticket can only be minted on click.
+// The dialog is only ever asked for when items wait on the phone.
+const SignOutDialog = defineAsyncComponent(() => import('./offline/SignOutDialog.vue'))
+
 const { t } = useI18n()
 const sessionStore = useSessionStore()
-const authStore = useAuthStore()
+const offlineStore = useOfflineStore()
 const { hasRole } = useAuth()
 const { goTo } = useSsoBridge()
 
@@ -48,6 +52,12 @@ function closeMenu() {
   menuOpen.value = false
 }
 
+// "Saved on this phone", from the account menu (the app only).
+function openSaved() {
+  closeMenu()
+  offlineStore.openSheet()
+}
+
 const isAdministrator = computed(() => hasRole('Administrator'))
 const isNetworkCoordinator = computed(() => hasRole('NetworkCoordinator'))
 
@@ -56,10 +66,13 @@ const singleNetwork = computed(() => {
   return networks.length === 1 ? networks[0] : null
 })
 
+// With items still waiting on the phone the person is asked first (see
+// offline/signOutFlow.js); otherwise this is the plain sign-out.
+const signOutFlow = useSignOutFlow(() => navigateTo('/login'))
+
 async function logout() {
   closeMenu()
-  await authStore.logout()
-  await navigateTo('/login')
+  await signOutFlow.signOut()
 }
 
 // Mirrors legacy navbar.blade.php's Talk link:
@@ -302,6 +315,16 @@ onUnmounted(() => {
                       {{ t('auth.change_password') }}
                     </NuxtLink>
                   </li>
+                  <li v-if="offlineStore.enabled">
+                    <!-- Only in the app (the offline layer is on): what is
+                         saved for use without signal, and what is waiting. The
+                         status bar opens the same sheet, but it is hidden when
+                         all is well, which is when a host checks before a
+                         session. A link like its siblings, as "Logout" is. -->
+                    <a href="#" role="button" data-testid="nav-saved-on-phone" @click.prevent="openSaved">
+                      {{ t('client.offline.sheet.title') }}
+                    </a>
+                  </li>
                   <li>
                     <!-- A link like its siblings (live: <a href="/logout">), not a
                          .btn-link button, which picked up button padding, size
@@ -317,5 +340,17 @@ onUnmounted(() => {
         </li>
       </template>
     </ul>
+    <SignOutDialog
+      v-if="signOutFlow.asking.value"
+      :model-value="true"
+      :count="signOutFlow.unsent()"
+      :online="offlineStore.online"
+      :busy="signOutFlow.busy.value"
+      :remaining="signOutFlow.remaining.value"
+      :waiting="signOutFlow.waiting()"
+      @send="signOutFlow.sendThenSignOut"
+      @anyway="signOutFlow.signOutAnyway"
+      @stay="signOutFlow.stay"
+    />
   </nav>
 </template>

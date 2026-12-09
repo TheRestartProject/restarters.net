@@ -41,10 +41,10 @@ async function onCreated(id) {
 
 <style scoped>
 .group-create-box {
-  background-color: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px #222;
-  border-radius: 0;
+  background-color: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
+  border-radius: var(--rs-radius);
   margin-top: 1.5rem;
   padding: 1.5rem;
 }

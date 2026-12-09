@@ -284,10 +284,170 @@
       "expand": "Développer",
       "collapse": "Réduire"
     },
+    "offline": {
+      "needs_connection": "Pas de connexion. Il faut Internet pour cela.",
+      "bar": {
+        "not_sent": "{n} objet non envoyé. Touchez pour corriger. | {n} objets non envoyés. Touchez pour corriger.",
+        "sign_in": "Reconnectez-vous pour envoyer {n} objet. | Reconnectez-vous pour envoyer {n} objets.",
+        "consent": "Remplissez le consentement pour envoyer {n} objet. | Remplissez le consentement pour envoyer {n} objets.",
+        "sending": "Envoi de {n} objet… | Envoi de {n} objets…",
+        "waiting_no_signal": "Pas de réseau. {n} objet en attente d'envoi. | Pas de réseau. {n} objets en attente d'envoi.",
+        "waiting": "{n} objet en attente d'envoi. | {n} objets en attente d'envoi.",
+        "all_sent": "Tout est envoyé.",
+        "no_signal_not_saved": "Pas de réseau. Page non enregistrée sur ce téléphone.",
+        "no_signal_saved": "Pas de réseau. Page enregistrée {when}.",
+        "no_signal": "Pas de réseau.",
+        "unavailable": "Impossible d'utiliser les objets enregistrés pour le moment."
+      },
+      "when": {
+        "today": "aujourd'hui à {time}",
+        "date": "le {date} à {time}"
+      },
+      "sheet": {
+        "title": "Enregistré sur ce téléphone",
+        "close": "Fermer",
+        "not_sent_heading": "Non envoyés",
+        "waiting_heading": "En attente d'envoi",
+        "nothing_waiting": "Rien n'est en attente d'envoi.",
+        "event_unnamed": "Événement {id}",
+        "try_again": "Réessayer",
+        "open_event": "Ouvrir l'événement",
+        "remove_link": "Retirer de ce téléphone",
+        "send_now": "Envoyer maintenant",
+        "send_now_no_signal": "Pas de réseau",
+        "last_sent": "Dernier envoi : {when}.",
+        "ready": "Utilisable sans réseau : {groups}, {events}. Mis à jour {when}.",
+        "ready_none": "Rien n'est encore enregistré pour un usage sans réseau.",
+        "groups": "{n} groupe | {n} groupes",
+        "events": "{n} événement | {n} événements",
+        "count_of": "{n} sur {all}",
+        "incomplete": "Certains n'ont pas pu être enregistrés. Touchez « Actualiser mes événements » pour réessayer.",
+        "refresh": "Actualiser mes événements",
+        "refreshing": "Enregistrement en cours…",
+        "refresh_failed": "Vos événements n'ont pas pu être enregistrés. Réessayez.",
+        "photos_heading": "Photos non conservées",
+        "sign_in_needed": "Votre connexion a expiré. Connectez-vous pour envoyer ces objets.",
+        "sign_in_link": "Se connecter",
+        "consent_needed": "Terminez le formulaire de consentement pour envoyer ces objets.",
+        "consent_link": "Ouvrir le formulaire de consentement",
+        "other_users": "Des objets d'une autre personne attendent sur ce téléphone. Ils seront envoyés quand elle se connectera."
+      },
+      "item": {
+        "new": "{label} — nouvel objet",
+        "changed": "{label} — modifié",
+        "removed": "{label} — supprimé",
+        "photo": "{label} — photo",
+        "photo_removed": "{label} — photo supprimée",
+        "unnamed": "Objet"
+      },
+      "state": {
+        "waiting": "En attente",
+        "sending": "Envoi…",
+        "not_sent": "Non envoyé : {reason}"
+      },
+      "reason": {
+        "no_permission": "Vous ne pouvez plus modifier les objets de cet événement.",
+        "event_gone": "Cet événement a été supprimé.",
+        "item_gone": "Quelqu'un d'autre a supprimé cet objet.",
+        "invalid": "Quelque chose n'est pas valide dans cet objet. Ouvrez-le pour vérifier.",
+        "photo_refused": "La photo est trop lourde ou n'est pas une image.",
+        "photo_unreadable": "La photo n'a pas pu être lue sur le téléphone. Ajoutez-la à nouveau.",
+        "server_error": "Le site n'a pas pu l'enregistrer. Réessayez plus tard.",
+        "unknown": "L'envoi a échoué. Réessayez."
+      },
+      "remove": {
+        "title": "Retirer cet objet du téléphone ?",
+        "body_new": "{label} ne sera pas ajouté à l'événement. Cette action est définitive. | {label} et {n} photo ne seront pas ajoutés à l'événement. Cette action est définitive. | {label} et {n} photos ne seront pas ajoutés à l'événement. Cette action est définitive.",
+        "body_other": "Rien ne sera envoyé pour {label}. Cette action est définitive.",
+        "keep": "Le garder",
+        "confirm": "Retirer"
+      },
+      "signout": {
+        "title": "Se déconnecter ?",
+        "body_online": "{n} objet n'a pas été envoyé. | {n} objets n'ont pas été envoyés.",
+        "body_offline": "{n} objet n'a pas été envoyé. Si vous vous déconnectez, il reste sur ce téléphone jusqu'à votre prochaine connexion ici. | {n} objets n'ont pas été envoyés. Si vous vous déconnectez, ils restent sur ce téléphone jusqu'à votre prochaine connexion ici.",
+        "send_then_out": "Envoyer, puis me déconnecter",
+        "anyway": "Me déconnecter quand même",
+        "stay": "Rester connecté",
+        "sending": "Envoi…",
+        "body_refused": "{n} objet a été refusé et n'a pas été envoyé. | {n} objets ont été refusés et n'ont pas été envoyés.",
+        "still_refused": "{n} objet n'a pas pu être envoyé. | {n} objets n'ont pas pu être envoyés.",
+        "still_waiting": "Tout n'a pas été envoyé. {n} objet est encore en attente. | Tout n'a pas été envoyé. {n} objets sont encore en attente."
+      },
+      "event_notice": "{n} objet est enregistré sur ce téléphone, pas encore envoyé. Les totaux n'en tiennent pas compte. | {n} objets sont enregistrés sur ce téléphone, pas encore envoyés. Les totaux n'en tiennent pas compte.",
+      "mark": {
+        "waiting": "En attente d'envoi",
+        "sending": "Envoi…",
+        "not_sent": "Non envoyé"
+      },
+      "photo": {
+        "take": "Prendre une photo",
+        "choose": "Choisir une photo",
+        "count": "{n} photo sur {max} | {n} photos sur {max}",
+        "limit_reached": "Vous pouvez ajouter jusqu'à {max} photos.",
+        "preparing": "Préparation de la photo…",
+        "waiting": "En attente d'envoi",
+        "remove": "Supprimer la photo",
+        "not_kept": "La photo de {label} n'a pas pu être gardée sur ce téléphone. Ajoutez-la à nouveau quand vous aurez du réseau."
+      },
+      "toast_saved": "Enregistré sur ce téléphone. {n} objet en attente d'envoi. | Enregistré sur ce téléphone. {n} objets en attente d'envoi.",
+      "first_save": "Vos groupes et événements sont enregistrés sur ce téléphone. Vous pouvez les utiliser sans réseau.",
+      "save_incomplete": "Certains de vos groupes ou événements n'ont pas pu être enregistrés sur ce téléphone. Ouvrez « Enregistré sur ce téléphone » dans le menu pour réessayer.",
+      "map_needs_connection": "La carte a besoin de connexion."
+    },
     "onboarding": {
       "slide1_alt": "Deux Restarters tentant une réparation",
       "slide2_alt": "Un·e bénévole aidant un membre du public avec son téléphone",
       "slide3_alt": "Un·e Restarter réparant un appareil lors d’un de nos événements"
+    },
+    "theme": {
+      "appearance": {
+        "title": "Apparence",
+        "intro": "Choisissez l'apparence de Restarters sur cet appareil. Elle s'applique immédiatement. Votre choix n'est mémorisé que sur cet appareil, pas sur votre compte.",
+        "site": "Utiliser l'apparence de ce site",
+        "site_description": "Suivre l'apparence proposée par ce site. C'est le réglage par défaut.",
+        "classic": "Classique",
+        "classic_description": "L'apparence habituelle de Restarters : contours marqués et boutons en capitales.",
+        "modern": "Moderne",
+        "modern_description": "Une apparence plus calme : coins arrondis, boutons en casse normale et sans ombres marquées.",
+        "sample_button": "Bouton",
+        "sample_text": "Une ligne de texte"
+      },
+      "look": {
+        "title": "Apparence",
+        "intro_group": "Donnez à ce groupe ses propres couleurs. Elles s’affichent sur la page du groupe et sur celles de ses événements. Laissez une couleur vide pour utiliser celle de Restarters.",
+        "intro_network": "Choisissez l’apparence du site de votre réseau : ses couleurs, le style dans lequel il s’ouvre et son logo. Laissez une couleur vide pour utiliser celle de Restarters.",
+        "main_colour": "Couleur principale",
+        "main_hint": "Utilisée pour les liens, les onglets et les éléments mis en avant dans la navigation.",
+        "highlight_colour": "Couleur d’accent",
+        "highlight_hint": "Utilisée pour les boutons secondaires et les encadrés mis en valeur.",
+        "picker": "{label}, sélecteur de couleur",
+        "use_default": "Utiliser la couleur de Restarters",
+        "too_pale": "Cette couleur est trop pâle pour être visible sur une page blanche.",
+        "hex_invalid": "Saisissez une couleur sous forme de six chiffres hexadécimaux, par exemple #c2410c.",
+        "start_title": "Style de départ",
+        "preset_classic": "Classique",
+        "preset_modern": "Moderne",
+        "start_help": "C’est ce que voient les visiteurs tant qu’ils n’ont pas choisi le leur dans Profil et préférences.",
+        "show_logo": "Afficher notre logo à la place du nom Restarters",
+        "logo_hint": "Téléversez d’abord un logo ci-dessus pour activer cette option.",
+        "groups_own": "Laisser les groupes utiliser leurs propres couleurs",
+        "network_help": "Les autres personnes verront le changement la prochaine fois qu’elles ouvriront le site ou l’application.",
+        "sample_title": "Aperçu",
+        "sample_classic": "Classique",
+        "sample_modern": "Moderne",
+        "sample_main": "Bouton principal",
+        "sample_secondary": "Bouton secondaire",
+        "sample_link": "Un lien",
+        "sample_tab": "Un onglet",
+        "sample_panel": "Un encadré mis en valeur",
+        "contrast_main": "Le texte sur la couleur principale",
+        "contrast_highlight": "Le texte sur la couleur d’accent",
+        "contrast_low": "{what} a un contraste de {ratio}:1, inférieur aux 4,5:1 nécessaires pour une lecture confortable. Une couleur plus foncée serait plus lisible.",
+        "save": "Enregistrer",
+        "saved": "Apparence enregistrée.",
+        "failed": "L’apparence n’a pas pu être enregistrée. Veuillez réessayer."
+      }
     },
     "uploads": {
       "off": "L'envoi de photos est désactivé sur ce site."

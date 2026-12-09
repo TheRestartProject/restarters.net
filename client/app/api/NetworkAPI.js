@@ -75,4 +75,12 @@ export default class NetworkAPI extends BaseAPI {
   update(id, payload) {
     return this.$patch(`/api/v2/networks/${id}`, payload)
   }
+
+  // PATCH /api/v2/networks/{id}/theme - the network site's look:
+  // {preset?, accent?, highlight?, logo?, groups?}, a null colour removing it
+  // (NetworkController::updateThemev2). Administrator or a coordinator of the
+  // network. Replies {data: {theme: {...} | null}}.
+  updateTheme(id, theme) {
+    return this.$patch(`/api/v2/networks/${id}/theme`, theme)
+  }
 }

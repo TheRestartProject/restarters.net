@@ -36,6 +36,14 @@ function setLoggedInUser(user) {
   useAuthStore().token = 'tok-1'
 }
 
+// The module body runs only when something asks for the dialog.
+const dialogLoaded = vi.hoisted(() => ({ count: 0 }))
+vi.mock('../../app/components/offline/SignOutDialog.vue', async (importOriginal) => {
+  dialogLoaded.count += 1
+
+  return importOriginal()
+})
+
 describe('AppNavbar', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -48,6 +56,29 @@ describe('AppNavbar', () => {
     expect(wrapper.find('[data-testid="nav-login"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="nav-join"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="nav-user-menu"]').exists()).toBe(false)
+  })
+
+  it('with the offline layer on, the account menu opens "Saved on this phone"', async () => {
+    const { useOfflineStore } = await import('../../app/stores/offline.js')
+    setLoggedInUser({ id: 5, name: 'Jane', role_name: 'Restarter', networks: [] })
+    const offline = useOfflineStore()
+    offline.enabled = true
+
+    const wrapper = mountNavbar()
+    const entry = wrapper.find('[data-testid="nav-saved-on-phone"]')
+
+    expect(entry.text()).toBe('Saved on this phone')
+    await entry.trigger('click')
+    expect(offline.sheetOpen).toBe(true)
+  })
+
+  it('on the website, with the layer off, the account menu has no such entry', () => {
+    setLoggedInUser({ id: 5, name: 'Jane', role_name: 'Restarter', networks: [] })
+
+    const wrapper = mountNavbar()
+
+    expect(wrapper.find('[data-testid="nav-logout"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="nav-saved-on-phone"]').exists()).toBe(false)
   })
 
   it('shows the user menu (not admin) for a plain Restarter', () => {
@@ -148,6 +179,7 @@ describe('AppNavbar', () => {
 
     expect(authStore.logout).toHaveBeenCalledTimes(1)
     expect(navigateToMock).toHaveBeenCalledWith('/login')
+    expect(dialogLoaded.count).toBe(0)
   })
 
   // Mirrors legacy's resources/js/app.js scroll listener (hide-on-scroll

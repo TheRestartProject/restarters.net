@@ -14,6 +14,11 @@ import APIError from './APIError.js'
  *   getLocale()     - returns the current i18n locale code, or null/undefined
  *   onUnauthorized() - called when a 401 comes back from /session (see §4.4
  *                      client conventions: a 401 elsewhere must NOT log out)
+ *   offline()       - the live offline services, or null when the layer is
+ *                      off (then requests behave exactly as on the website)
+ *   requestTimeout  - ms; only with the layer on, and only for an instance
+ *                      made for the sender (see offline/index.js): its
+ *                      requests give up after this long instead of hanging
  */
 export default class BaseAPI {
   constructor(config = {}) {
@@ -21,6 +26,8 @@ export default class BaseAPI {
     this.getToken = config.getToken || (() => null)
     this.getLocale = config.getLocale || (() => null)
     this.onUnauthorized = config.onUnauthorized || (() => {})
+    this.offline = config.offline || (() => null)
+    this.requestTimeout = config.requestTimeout
   }
 
   async $request(method, path, { params, body } = {}) {
@@ -39,14 +46,70 @@ export default class BaseAPI {
       headers.Authorization = `Bearer ${token}`
     }
 
+    const services = this.offline()
+    // Who is signed in as the request starts: the answer is saved for that
+    // person only, even if someone else signs in before it arrives.
+    const requestOwner = services !== null ? services.cache.owner() : null
+    const cacheable =
+      services !== null &&
+      method === 'GET' &&
+      services.cache.isCacheable(method, path)
+
+    // A saved copy is looked up first: it decides the timeout, and when the
+    // phone already knows it is offline it is the answer.
+    let saved = null
+    if (cacheable) {
+      try {
+        saved = await services.cache.read(path, params)
+      } catch {
+        saved = null
+      }
+
+      if (saved && services.connectivity.online === false) {
+        services.noteServedFromCache(path, saved.savedAt)
+
+        return saved.body
+      }
+    }
+
+    const options = {
+      baseURL: this.base,
+      method,
+      query,
+      body,
+      headers,
+    }
+
+    if (services !== null) {
+      // ofetch re-sends a failed GET once by itself; the layer decides what
+      // to do about a failure, and a repeated write is not always safe.
+      options.retry = 0
+
+      if (method === 'GET') {
+        options.timeout = saved ? 8000 : 20000
+      }
+
+      if (this.requestTimeout) {
+        options.timeout = this.requestTimeout
+      }
+    }
+
     try {
-      return await ofetch(path, {
-        baseURL: this.base,
-        method,
-        query,
-        body,
-        headers,
-      })
+      const result = await ofetch(path, options)
+
+      if (services !== null) {
+        services.connectivity.reportResponse()
+        // Any success counts for "something else worked", which is what turns
+        // an item the site keeps refusing into one the person is told about.
+        services.sync?.noteSuccess?.()
+
+        // Only parsed JSON is kept: a string is a captive portal's page.
+        if (cacheable && result !== null && typeof result === 'object') {
+          this._saveCopy(services, path, params, result, requestOwner)
+        }
+      }
+
+      return result
     } catch (error) {
       const status = error?.response?.status ?? error?.statusCode ?? null
       const data = error?.response?._data ?? error?.data ?? null
@@ -57,7 +120,36 @@ export default class BaseAPI {
         this.onUnauthorized()
       }
 
-      throw new APIError({ status, data, path, method })
+      if (services !== null) {
+        if (status === null) {
+          services.connectivity.reportNoResponse()
+
+          // The server never answered, so what the phone saved is the best
+          // answer there is. An HTTP error is a real answer: never masked.
+          if (cacheable && saved) {
+            services.noteServedFromCache(path, saved.savedAt)
+
+            return saved.body
+          }
+
+          if (cacheable) {
+            services.noteNotSaved(path)
+          }
+        } else {
+          services.connectivity.reportResponse()
+        }
+      }
+
+      throw new APIError({ status, data, path, method, cause: error })
+    }
+  }
+
+  // Fire and forget: a copy that cannot be saved must not fail the request.
+  _saveCopy(services, path, params, body, requestOwner) {
+    try {
+      Promise.resolve(services.cache.write(path, params, body, requestOwner)).catch(() => {})
+    } catch {
+      // Nothing to do: the answer has already been returned to the caller.
     }
   }
 

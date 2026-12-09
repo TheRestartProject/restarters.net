@@ -142,6 +142,21 @@ describe('pages/group/edit/[id]', () => {
     expect(groupsStore.fetchCurrent).toHaveBeenCalledTimes(2)
   })
 
+  it('shows the Look card to a person who may edit the group, with its saved colours', async () => {
+    groupsStore.current.data = { ...BASE_GROUP, theme: { accent: '#c2410c' } }
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('[data-testid="look-card-group"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="look-group-accent-text"]').element.value).toBe('#c2410c')
+  })
+
+  it('does not show the Look card to a person who may not edit the group', async () => {
+    groupsStore.current.data = { ...BASE_GROUP, permissions: { ...BASE_GROUP.permissions, can_edit: false } }
+    const wrapper = await mountPage()
+
+    expect(wrapper.find('[data-testid="look-card-group"]').exists()).toBe(false)
+  })
+
   it('shows a forbidden message instead of the form when can_edit is false', async () => {
     groupsStore.current.data = { ...BASE_GROUP, permissions: { ...BASE_GROUP.permissions, can_edit: false } }
     const wrapper = await mountPage()

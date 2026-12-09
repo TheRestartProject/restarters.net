@@ -114,7 +114,7 @@ function onSave() {
   justify-content: space-between;
   padding: 20px;
   background: #333;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(var(--rs-on-dark-rgb), 0.75);
   font-size: 14px;
   line-height: 20px;
 
@@ -128,7 +128,7 @@ function onSave() {
 .cookie-consent__text {
   flex: 1 1 320px;
   padding-right: 16px;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(var(--rs-on-dark-rgb), 0.75);
 
   @media (max-width: 768px) {
     flex: 0 0 auto;
@@ -164,11 +164,11 @@ function onSave() {
   padding: 0 16px;
   font-size: 15px;
   font-weight: 600;
-  color: #fff;
+  color: var(--rs-on-dark);
   text-decoration: none;
 
   &:hover {
-    color: #fff;
+    color: var(--rs-on-dark);
     text-decoration: none;
   }
 }
@@ -176,7 +176,7 @@ function onSave() {
 .cookie-category {
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--rs-line-bs);
 }
 
 // The OK accept button - brand orange fill (.gdpr-cookie-notice-nav-item-btn).

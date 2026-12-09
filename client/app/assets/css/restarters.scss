@@ -27,6 +27,45 @@
 @import '@fontsource/open-sans/700.css';
 @import '@fontsource/patua-one/400.css';
 
+// The modern look's heading face (SIL Open Font License): the wght axis, latin
+// and latin-ext only. Declared here rather than imported from the package so
+// the Vietnamese subset is not shipped. Every rule is unicode-range limited
+// and no classic rule names the family, so a classic page never downloads it.
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('../../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('../../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+// What shows until the face has loaded: Arial scaled to the heading face's
+// width (measured on 700 weight headings: 102.4%) with its vertical metrics, so
+// the swap does not move the page.
+@font-face {
+  font-family: 'Bricolage Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica');
+  font-weight: 200 800;
+  size-adjust: 102.4%;
+  ascent-override: 90.8%;
+  descent-override: 26.4%;
+  line-gap-override: 0%;
+}
+
+// Design tokens: the --rs-* custom properties (classic values). First of our
+// own rules, so everything below can read them.
+@import 'tokens';
+
 // Brand tokens — must load before Bootstrap so its variable overrides win
 // (see _variables.scss's header comment on Sass assignment order).
 @import 'variables';
@@ -58,3 +97,12 @@
 @import 'edit';
 @import 'layout-helpers';
 @import 'multiselect';
+
+// The modern look: token values and rules under html[data-rs-theme='modern'],
+// so with no theme chosen none of it matches. After every partial, before the
+// custom colours, which must still win over it.
+@import 'theme-modern';
+
+// Custom colours: re-points the teal Bootstrap compiles into its own rules.
+// Last, so it wins over everything above (html[data-rs-custom] only).
+@import 'theme-custom';

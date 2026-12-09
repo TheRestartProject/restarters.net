@@ -1,0 +1,130 @@
+// Custom colours: Bootstrap's own accent
+// ======================================
+// A site or group that sets its own colours puts the derived --rs-* tokens
+// on <html> and adds data-rs-custom (plugins/theme.client.ts). Tokens reach
+// everything our partials draw. Bootstrap compiles the brand teal into its
+// own rules as a literal, so these re-point the ones that show: checked and
+// focused form controls, the active dropdown item, pills, progress bars,
+// pagination, the .btn-primary variables and the primary-tinted alerts.
+//
+// Every rule starts html[data-rs-custom], so with no custom colours (the
+// classic look as shipped) none of this matches.
+
+html[data-rs-custom] {
+  // Bootstrap derives these tints from the primary at compile time.
+  --bs-primary-text-emphasis: var(--rs-accent-deep);
+  --bs-primary-bg-subtle: var(--rs-accent-wash);
+  --bs-primary-border-subtle: var(--rs-accent-edge);
+  --bs-warning-bg-subtle: var(--rs-highlight-wash);
+
+  // Form controls
+  // -------------
+  .form-control:focus,
+  .form-select:focus,
+  .form-check-input:focus {
+    border-color: var(--rs-accent-edge);
+    box-shadow: 0 0 0 0.25rem rgba(var(--rs-accent-rgb), 0.25);
+  }
+
+  .form-check-input:checked,
+  .form-check-input[type='checkbox']:indeterminate {
+    background-color: var(--rs-accent);
+    border-color: var(--rs-accent);
+  }
+
+  .form-range::-webkit-slider-thumb {
+    background-color: var(--rs-accent);
+  }
+
+  .form-range::-moz-range-thumb {
+    background-color: var(--rs-accent);
+  }
+
+  .form-range:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px var(--rs-page), 0 0 0 0.25rem rgba(var(--rs-accent-rgb), 0.25);
+  }
+
+  .form-range:focus::-moz-range-thumb {
+    box-shadow: 0 0 0 1px var(--rs-page), 0 0 0 0.25rem rgba(var(--rs-accent-rgb), 0.25);
+  }
+
+  // Navigation components
+  // ---------------------
+  .nav-link:focus-visible {
+    box-shadow: 0 0 0 0.25rem rgba(var(--rs-accent-rgb), 0.25);
+  }
+
+  .nav-pills {
+    --bs-nav-pills-link-active-color: var(--rs-accent-on);
+    --bs-nav-pills-link-active-bg: var(--rs-accent);
+  }
+
+  .dropdown-menu {
+    --bs-dropdown-link-active-color: var(--rs-accent-on);
+    --bs-dropdown-link-active-bg: var(--rs-accent);
+  }
+
+  .accordion {
+    --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem rgba(var(--rs-accent-rgb), 0.25);
+  }
+
+  .pagination {
+    --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(var(--rs-accent-rgb), 0.25);
+    --bs-pagination-active-color: var(--rs-accent-on);
+    --bs-pagination-active-bg: var(--rs-accent);
+    --bs-pagination-active-border-color: var(--rs-accent);
+  }
+
+  .list-group {
+    --bs-list-group-active-color: var(--rs-accent-on);
+    --bs-list-group-active-bg: var(--rs-accent);
+    --bs-list-group-active-border-color: var(--rs-accent);
+  }
+
+  // Progress, buttons, helper classes
+  // ---------------------------------
+  .progress,
+  .progress-stacked {
+    --bs-progress-bar-color: var(--rs-accent-on);
+    --bs-progress-bar-bg: var(--rs-accent);
+  }
+
+  .btn-primary,
+  .btn-checkbox {
+    --bs-btn-color: var(--rs-accent-on);
+    --bs-btn-bg: var(--rs-accent);
+    --bs-btn-border-color: var(--rs-accent);
+    --bs-btn-hover-color: var(--rs-accent-on);
+    --bs-btn-hover-bg: var(--rs-accent-soft);
+    --bs-btn-hover-border-color: var(--rs-accent-soft);
+    --bs-btn-focus-shadow-rgb: var(--rs-accent-rgb);
+    --bs-btn-active-color: var(--rs-accent-on);
+    --bs-btn-active-bg: var(--rs-accent-soft);
+    --bs-btn-active-border-color: var(--rs-accent-soft);
+    --bs-btn-disabled-color: var(--rs-accent-on);
+    --bs-btn-disabled-bg: var(--rs-accent);
+    --bs-btn-disabled-border-color: var(--rs-accent);
+  }
+
+  .btn-outline-primary {
+    --bs-btn-color: var(--rs-link);
+    --bs-btn-border-color: var(--rs-accent);
+    --bs-btn-hover-color: var(--rs-accent-on);
+    --bs-btn-hover-bg: var(--rs-accent);
+    --bs-btn-hover-border-color: var(--rs-accent);
+    --bs-btn-focus-shadow-rgb: var(--rs-accent-rgb);
+    --bs-btn-active-color: var(--rs-accent-on);
+    --bs-btn-active-bg: var(--rs-accent);
+    --bs-btn-active-border-color: var(--rs-accent);
+  }
+
+  .text-bg-primary {
+    color: var(--rs-accent-on) !important;
+  }
+
+  .link-primary:focus,
+  .link-primary:hover {
+    color: rgba(var(--rs-link-hover-rgb), var(--bs-link-opacity, 1)) !important;
+    text-decoration-color: rgba(var(--rs-link-hover-rgb), var(--bs-link-underline-opacity, 1)) !important;
+  }
+}

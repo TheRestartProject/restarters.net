@@ -325,8 +325,8 @@ function removeCompactFile(event) {
   box-sizing: border-box;
   min-height: 150px;
   padding: 20px;
-  border: 2px solid rgba(0, 0, 0, 0.3);
-  background: #fff;
+  border: 2px solid rgba(var(--rs-black-rgb), 0.3);
+  background: var(--rs-paper);
   cursor: pointer;
 
   .dz-message {

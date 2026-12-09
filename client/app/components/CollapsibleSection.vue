@@ -1,5 +1,5 @@
 <script setup>
-import { ref, useId } from 'vue'
+import { ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 // Mobile-collapsible section (legacy resources/js/components/CollapsibleSection.vue):
@@ -14,6 +14,18 @@ const props = defineProps({
 const { t } = useI18n()
 
 const expanded = ref(!props.collapsedOnMobile)
+
+// A section that starts collapsed and is then given a reason to be open (the
+// content it holds turned out to matter) opens; one the person closed stays
+// closed because the prop only ever changes to "open" once per reason.
+watch(
+  () => props.collapsedOnMobile,
+  (collapsed) => {
+    if (!collapsed) {
+      expanded.value = true
+    }
+  },
+)
 
 // Ties the control to the region it controls, so aria-controls has something
 // to point at. useId() rather than a hand-rolled counter: a counter declared

@@ -1,11 +1,11 @@
-<!-- specs:hash groups-v1 (38 stories) -->
+<!-- specs:hash groups-v1 (39 stories) -->
 # Groups
 
 Repair groups are the organisational unit of Restarters. Each group represents a local community of repair volunteers who come together to run events. Groups have a name, location, description, and can belong to one or more networks.
 
 ## What Hosts can do
 
-Hosts manage their group's details, settings, and membership. They edit group information, upload images, send email invitations to join, manage volunteer roles (promoting members to Host or demoting them), and remove volunteers. Hosts can also update their group via the API.
+Hosts manage their group's details, settings, and membership. They edit group information, upload images, send email invitations to join, manage volunteer roles (promoting members to Host or demoting them), and remove volunteers. Hosts can choose their group's own colours, which show on the group's pages and appear in the group log. Hosts can also update their group via the API.
 
 ## What NetworkCoordinators can do
 

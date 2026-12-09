@@ -133,6 +133,8 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
             Route::get('{id}/audits', [API\GroupController::class, 'auditsv2']);
             Route::post('', [API\GroupController::class, 'createGroupv2']);
             Route::patch('{id}', [API\GroupController::class, 'updateGroupv2']);
+            // The auth middleware is on the route itself: the controller reads the user from it.
+            Route::middleware('auth:sanctum,api')->patch('{id}/theme', [API\GroupController::class, 'updateGroupThemev2']);
 
             Route::get('{id}/volunteers', [API\GroupController::class, 'getVolunteersForGroupv2']);
             Route::middleware('auth:sanctum,api')->group(function ()
@@ -241,6 +243,7 @@ Route::prefix('v2')->middleware(\App\Http\Middleware\VerifyUserConsentApi::class
                 Route::delete('{id}/tags/{tagId}', [API\NetworkController::class, 'deleteNetworkTagv2']);
                 Route::patch('{id}', [API\NetworkController::class, 'updateNetworkv2']);
                 Route::post('{id}/logo', [API\NetworkController::class, 'uploadLogov2']);
+                Route::patch('{id}/theme', [API\NetworkController::class, 'updateThemev2']);
                 Route::post('{id}/groups', [API\NetworkController::class, 'associateGroupsv2']);
             });
         });

@@ -165,3 +165,57 @@ describe('components/devices/DeviceRow', () => {
     expect(wrapper.text()).toContain("Sorry, we couldn't delete that item")
   })
 })
+
+describe('components/devices/DeviceRow with items kept on the phone', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('useNuxtApp', () => ({ $api: { device: {}, event: {} } }))
+  })
+
+  it('shows nothing extra for an item that is on the site', () => {
+    const wrapper = mountRow()
+
+    expect(wrapper.find('[data-testid="device-sync-mark"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['queued', 'Waiting to send'],
+    ['sending', 'Sending…'],
+    ['failed', 'Not sent'],
+  ])('says "%s" in words after the item name, as part of the row', (sync, words) => {
+    const wrapper = mountRow({ device: device({ id: -4, sync, sync_error: 'invalid' }) })
+    const cell = wrapper.find('[data-testid="event-device--4"] td')
+
+    expect(cell.text()).toMatch(new RegExp(`^Toaster\\s*${words}`))
+    expect(wrapper.find('[data-testid="event-device-sync--4"]').text()).toContain(words)
+  })
+
+  it('gives the reason for a not-sent item on a second line', () => {
+    const wrapper = mountRow({ device: device({ id: -4, sync: 'failed', sync_error: 'invalid' }) })
+
+    expect(wrapper.find('[data-testid="device-sync-mark-reason"]').text()).toBe(
+      "Something in this item isn't valid. Open it and check.",
+    )
+  })
+
+  it.each(['queued', 'failed'])('keeps edit and delete on a %s row; editing opens the form', async (sync) => {
+    const wrapper = mountRow({ canedit: true, device: device({ id: -4, sync }) })
+
+    expect(wrapper.find('[data-testid="event-device-delete--4"]').exists()).toBe(true)
+    await wrapper.find('[data-testid="event-device-edit--4"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="device-form-stub"]').exists()).toBe(true)
+  })
+
+  it('deleting a waiting row goes through the store with its local id', async () => {
+    const store = useDevicesStore()
+    store.deleteDevice = vi.fn().mockResolvedValue({})
+    const wrapper = mountRow({ canedit: true, device: device({ id: -4, sync: 'queued' }) })
+
+    await wrapper.find('[data-testid="event-device-delete--4"]').trigger('click')
+    await wrapper.find('[data-testid="event-device-delete-confirm--4"]').trigger('click')
+    await flushPromises()
+
+    expect(store.deleteDevice).toHaveBeenCalledWith(5, -4)
+  })
+})

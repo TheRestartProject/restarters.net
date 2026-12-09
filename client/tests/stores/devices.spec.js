@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { watch } from 'vue'
 import { useDevicesStore } from '../../app/stores/devices.js'
 import { useToastStore } from '../../app/stores/toast.js'
+import { setOffline } from '../../app/offline/runtime.js'
 
 describe('stores/devices', () => {
   let mockApi
 
   beforeEach(() => {
     setActivePinia(createPinia())
+    setOffline(null)
 
     mockApi = {
       device: {
@@ -400,6 +402,295 @@ describe('stores/devices', () => {
       expect(store.searchResults.data).toEqual([{ id: 2, item_type: 'Fresh' }])
       expect(store.searchResults.count).toBe(1)
       expect(store.searchResults.loading).toBe(false)
+    })
+  })
+
+  describe('the placeholder row', () => {
+    it('carries the chosen category from the loaded list, so it lands in the right tab', async () => {
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [], loading: false, error: null, loaded: true }
+      store.categories.data = [{ id: 10, name: 'Toaster', powered: true }]
+      mockApi.device.create.mockReturnValueOnce(new Promise(() => {}))
+
+      store.addDevice(5, { category: 10, item_type: 'Toaster' })
+
+      expect(store.list(5)[0].category).toEqual({ id: 10, name: 'Toaster', powered: true })
+    })
+
+    it('stays blank only while the categories have not loaded', () => {
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [], loading: false, error: null, loaded: true }
+      mockApi.device.create.mockReturnValueOnce(new Promise(() => {}))
+
+      store.addDevice(5, { category: 10 })
+
+      expect(store.list(5)[0].category).toEqual({ id: 10, name: '', powered: null })
+    })
+  })
+
+  describe('event totals from the replies', () => {
+    async function withCurrentEvent(id) {
+      const { useEventsStore } = await import('../../app/stores/events.js')
+      const events = useEventsStore()
+      events.current.data = { id, stats: { fixed_devices: 0 } }
+
+      return events
+    }
+
+    it.each([
+      ['add', (s) => { mockApi.device.create.mockResolvedValueOnce({ id: 1, device: { id: 1 }, stats: { fixed_devices: 4 } }); return s.addDevice(5, { category: 1 }) }],
+      ['update', (s) => { mockApi.device.update.mockResolvedValueOnce({ id: 1, device: { id: 1 }, stats: { fixed_devices: 4 } }); return s.updateDevice(5, 1, { category: 1 }) }],
+      ['delete', (s) => { mockApi.device.del.mockResolvedValueOnce({ id: 1, stats: { fixed_devices: 4 } }); return s.deleteDevice(5, 1) }],
+    ])('writes the totals from %s to the event on screen', async (_name, act) => {
+      const events = await withCurrentEvent(5)
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [{ id: 1 }], loading: false, error: null, loaded: true }
+
+      await act(store)
+
+      expect(events.current.data.stats).toEqual({ fixed_devices: 4 })
+    })
+
+    it('leaves another event alone', async () => {
+      const events = await withCurrentEvent(9)
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [], loading: false, error: null, loaded: true }
+      mockApi.device.create.mockResolvedValueOnce({ id: 1, device: { id: 1 }, stats: { fixed_devices: 4 } })
+
+      await store.addDevice(5, { category: 1 })
+
+      expect(events.current.data.stats).toEqual({ fixed_devices: 0 })
+    })
+
+    it('never writes null over the totals (an item kept for later has none)', async () => {
+      const events = await withCurrentEvent(5)
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [], loading: false, error: null, loaded: true }
+      mockApi.device.create.mockResolvedValueOnce({ id: -1, device: { id: -1, sync: 'queued' }, stats: null, queued: true })
+
+      await store.addDevice(5, { category: 1 })
+
+      expect(events.current.data.stats).toEqual({ fixed_devices: 0 })
+    })
+  })
+
+  describe('items kept for later', () => {
+    it('keeps the returned row and does not revert', async () => {
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [], loading: false, error: null, loaded: true }
+      const row = { id: -3, key: 'u1', sync: 'queued', item_type: 'Toaster' }
+      mockApi.device.create.mockResolvedValueOnce({ id: -3, device: row, stats: null, queued: true })
+
+      const result = await store.addDevice(5, { category: 1, item_type: 'Toaster' })
+
+      expect(store.list(5)).toEqual([row])
+      expect(result).toEqual({ device: row, stats: null, queued: true })
+      expect(useToastStore().toasts).toHaveLength(0)
+    })
+
+    it('keeps an edited row the same way', async () => {
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [{ id: 1, item_type: 'Old' }], loading: false, error: null, loaded: true }
+      const row = { id: 1, item_type: 'New', sync: 'queued' }
+      mockApi.device.update.mockResolvedValueOnce({ id: 1, device: row, stats: null, queued: true })
+
+      await store.updateDevice(5, 1, { category: 1, item_type: 'New' })
+
+      expect(store.list(5)).toEqual([row])
+    })
+
+    it('keeps a delete that is waiting: the row stays gone', async () => {
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [{ id: 1 }], loading: false, error: null, loaded: true }
+      mockApi.device.del.mockResolvedValueOnce({ id: 1, stats: null, queued: true })
+
+      await store.deleteDevice(5, 1)
+
+      expect(store.list(5)).toEqual([])
+    })
+  })
+
+  describe('fetchForEvent with the layer on', () => {
+    it('keeps the rows as they come (sync, key, pending_images) and records when they were saved', async () => {
+      const rows = [{ id: -1, key: 'u1', sync: 'queued', pending_images: [{ photoId: 'p' }] }]
+      const saved = { savedAt: 1000, fromCache: true }
+      mockApi.event.devices.mockResolvedValueOnce({ data: rows, saved })
+
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+
+      expect(store.list(5)).toEqual(rows)
+      expect(store.savedInfo(5)).toEqual(saved)
+    })
+
+    it('loads the category list first, so waiting rows get their category name and tab', async () => {
+      const order = []
+      mockApi.device.categories.mockImplementationOnce(async () => {
+        order.push('categories')
+
+        return { data: [{ id: 11, name: 'Laptop', powered: true }] }
+      })
+      mockApi.event.devices.mockImplementationOnce(async () => {
+        order.push('devices')
+
+        return { data: [] }
+      })
+      setOffline({ deviceApi: {} })
+
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+
+      expect(order).toEqual(['categories', 'devices'])
+      expect(store.categories.data).toEqual([{ id: 11, name: 'Laptop', powered: true }])
+    })
+
+    it('still shows the list when the category list cannot be had', async () => {
+      mockApi.device.categories.mockRejectedValueOnce(new Error('no signal'))
+      mockApi.event.devices.mockResolvedValueOnce({ data: [{ id: 1 }] })
+      setOffline({ deviceApi: {} })
+
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+
+      expect(store.list(5)).toEqual([{ id: 1 }])
+    })
+
+    it('does not ask for categories on the website', async () => {
+      mockApi.event.devices.mockResolvedValueOnce({ data: [] })
+
+      await useDevicesStore().fetchForEvent(5)
+
+      expect(mockApi.device.categories).not.toHaveBeenCalled()
+    })
+
+    it('has no saved note on the website', async () => {
+      mockApi.event.devices.mockResolvedValueOnce({ data: [] })
+
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+
+      expect(store.savedInfo(5)).toBeNull()
+    })
+  })
+
+  describe('refreshEvent and the open forms', () => {
+    function loaded() {
+      const store = useDevicesStore()
+      store.byEvent[5] = { data: [{ id: 1 }], loading: false, error: null, loaded: true }
+
+      return store
+    }
+
+    it('replaces the list quietly', async () => {
+      const store = loaded()
+      mockApi.event.devices.mockResolvedValueOnce({ data: [{ id: 1 }, { id: 2 }] })
+
+      await store.refreshEvent(5)
+
+      expect(store.list(5)).toEqual([{ id: 1 }, { id: 2 }])
+      expect(store.listLoading(5)).toBe(false)
+    })
+
+    it('does nothing for an event whose list was never loaded', async () => {
+      const store = useDevicesStore()
+
+      await store.refreshEvent(5)
+
+      expect(mockApi.event.devices).not.toHaveBeenCalled()
+    })
+
+    it('waits while a form is open and runs when the last one closes', async () => {
+      const store = loaded()
+      mockApi.event.devices.mockResolvedValue({ data: [{ id: 1 }, { id: 2 }] })
+
+      store.formOpened(5)
+      store.formOpened(5)
+      await store.refreshEvent(5)
+      expect(mockApi.event.devices).not.toHaveBeenCalled()
+
+      await store.formClosed(5)
+      expect(mockApi.event.devices).not.toHaveBeenCalled()
+
+      await store.formClosed(5)
+      expect(mockApi.event.devices).toHaveBeenCalledTimes(1)
+      expect(store.list(5)).toHaveLength(2)
+
+      // Nothing more is owed once it has run.
+      store.formOpened(5)
+      await store.formClosed(5)
+      expect(mockApi.event.devices).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves the list as it was when the read fails', async () => {
+      const store = loaded()
+      mockApi.event.devices.mockRejectedValueOnce({ status: null, offline: true })
+
+      await store.refreshEvent(5)
+
+      expect(store.list(5)).toEqual([{ id: 1 }])
+      expect(store.listError(5)).toBeNull()
+    })
+  })
+
+  describe('photos kept on the phone', () => {
+    it('throws a clear error when the layer is off', async () => {
+      const store = useDevicesStore()
+
+      await expect(store.addDevicePhoto(5, 1, {})).rejects.toThrow(/only in the app/)
+      await expect(store.removeDevicePhoto(5, 1, { photoId: 'p' })).rejects.toThrow(/only in the app/)
+    })
+
+    it('goes through the wrapper when the layer is on, then reads the list again', async () => {
+      const { setOffline } = await import('../../app/offline/runtime.js')
+      const deviceApi = { addPhoto: vi.fn(async () => ({ queued: true })), removePhoto: vi.fn(async () => ({ queued: false })) }
+      setOffline({ deviceApi })
+      mockApi.event.devices.mockResolvedValue({ data: [{ id: 1, pending_images: [{ photoId: 'p' }] }] })
+
+      try {
+        const store = useDevicesStore()
+        const file = { name: 'a.jpg' }
+        await store.addDevicePhoto(5, 1, file)
+        await store.removeDevicePhoto(5, 1, { idxref: 9 })
+
+        expect(deviceApi.addPhoto).toHaveBeenCalledWith(5, 1, file)
+        expect(deviceApi.removePhoto).toHaveBeenCalledWith(5, 1, { idxref: 9 })
+        expect(mockApi.event.devices).toHaveBeenCalledTimes(2)
+        expect(store.list(5)[0].pending_images).toHaveLength(1)
+      } finally {
+        setOffline(null)
+      }
+    })
+
+    it('still reports the photo as kept when the list cannot be read afterwards', async () => {
+      const { setOffline } = await import('../../app/offline/runtime.js')
+      const deviceApi = { addPhoto: vi.fn(async () => ({ queued: true })), removePhoto: vi.fn(async () => ({ queued: true })) }
+      setOffline({ deviceApi })
+      mockApi.event.devices.mockRejectedValue(new Error('no signal'))
+
+      try {
+        const store = useDevicesStore()
+
+        await expect(store.addDevicePhoto(5, -1, {})).resolves.toEqual({ queued: true })
+        await expect(store.removeDevicePhoto(5, -1, { photoId: 'p' })).resolves.toEqual({ queued: true })
+      } finally {
+        setOffline(null)
+      }
+    })
+  })
+
+  describe('reset', () => {
+    it('forgets every event list, open form and waiting refresh', async () => {
+      mockApi.event.devices.mockResolvedValue({ data: [{ id: 1 }] })
+      const store = useDevicesStore()
+      await store.fetchForEvent(5)
+      store.openForms[5] = 1
+      store.refreshWaiting[5] = true
+
+      store.reset()
+
+      expect(store.byEvent).toEqual({})
+      expect(store.openForms).toEqual({})
+      expect(store.refreshWaiting).toEqual({})
     })
   })
 })

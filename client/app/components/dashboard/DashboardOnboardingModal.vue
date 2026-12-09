@@ -211,11 +211,11 @@ function dismiss() {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background-color: #81cad3;
+  background-color: var(--rs-accent-edge);
 }
 
 .onboarding__dot--active {
-  background-color: #000;
+  background-color: var(--rs-black);
 }
 
 .onboarding__nav {

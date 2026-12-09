@@ -156,13 +156,13 @@ function remove(value) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background-color: #ffbe5f;
-  color: #222;
+  background-color: var(--rs-highlight);
+  color: var(--rs-highlight-on);
   font-weight: normal;
   padding: 0.35rem 0.5rem;
-  border: 2px solid #000;
-  border-radius: 0;
-  box-shadow: 2px 2px 0 0 #222;
+  border: 2px solid var(--rs-edge-black);
+  border-radius: var(--rs-radius);
+  box-shadow: var(--rs-shadow-chip);
 }
 
 .group-multiselect__chip-remove {
@@ -179,6 +179,6 @@ function remove(value) {
   width: 100%;
   max-height: 250px;
   overflow-y: auto;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--rs-shadow-overlay);
 }
 </style>

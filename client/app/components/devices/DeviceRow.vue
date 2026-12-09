@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useDevicesStore } from '../../stores/devices.js'
 import { deviceStatusKey, deviceStatusVariant, deviceSparePartsNeeded } from '../../composables/useDeviceDisplay.js'
 import DeviceForm from './DeviceForm.vue'
+import DeviceSyncMark from '../offline/DeviceSyncMark.vue'
 
 // One device's summary row, with inline edit/delete for canedit viewers -
 // api-contracts-phase-c.md C5. Functional spec: EventDeviceSummary.vue.
@@ -93,6 +94,12 @@ const SHOW_DEVICE_REFERENCE = false
         {{ device.reference }}
       </span>
       {{ device.item_type || '-' }}
+      <DeviceSyncMark
+        v-if="device.sync"
+        :sync="device.sync"
+        :error="device.sync_error"
+        :data-testid="`event-device-sync-${device.id}`"
+      />
     </td>
     <td>{{ device.category ? t(device.category.name) : '-' }}</td>
     <!-- Gap fix (MEDIUM): legacy hides Brand/Age/Assessment/Status/Spare-parts

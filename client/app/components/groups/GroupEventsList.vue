@@ -82,7 +82,11 @@ function onAttendance({ id, attending }) {
 
 // develop's view.blade.php passes url("/calendar/group/{id}") - an absolute
 // URL, which is what a calendar app needs to subscribe to.
-const calendarUrl = computed(() => new URL(`/calendar/group/${props.groupId}`, window.location.origin).href)
+// The Android app is served from https://localhost, so there the feed's home
+// is the site the app talks to.
+const runtimeConfig = useRuntimeConfig()
+const siteOrigin = runtimeConfig.public.isApp ? runtimeConfig.public.apiBase : window.location.origin
+const calendarUrl = computed(() => new URL(`/calendar/group/${props.groupId}`, siteOrigin).href)
 
 function copyCalendarUrl() {
   copy(calendarUrl.value)

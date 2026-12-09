@@ -1,0 +1,1608 @@
+// The modern look
+// ===============
+// A second look beside the classic zine: the same brand (the mark, the teal,
+// the amber, the doodles) on calm surfaces with plain labels. It is a theme
+// over the existing markup, so it is built from two things only:
+//
+//   1. the first block: values for the same --rs-* tokens classic uses. Colours
+//      a group or network may override (accent, highlight, link and what is
+//      derived from them) are set ONLY here, never as literals in a rule, so
+//      the inline properties a group puts on <html> win;
+//   2. rules, every one starting with html[data-rs-theme='modern'], for what a
+//      token cannot say: the main button's states, button hierarchy, tabs, the
+//      phone bottom bar, focus, page furniture, alerts, tables and the title
+//      mark. Classic writes many of these with !important, so the rules that
+//      replace them say !important too and carry the higher specificity.
+//
+// Imported after every partial and before _theme-custom.scss. It is compiled
+// on its own by scripts/theme-proof/look.mjs, so it uses no Bootstrap mixins.
+//
+// Colour pairs (WCAG contrast; see docs/themes.md for the checked list):
+//   ink #122b31 on white 14.5, on page #f4f6f5 13.4
+//   white on deep teal #006f80 5.9; deep teal on page 5.4, on wash #e3f3f5 5.1
+//   ink on amber #ffbe5f 8.5; muted #51676c on white 6.0
+//   brand teal #0394a6 is for marks only (3.6 on white), never for text.
+//   status pairs: ink on waiting 13.1; #b42318 on not-sent 5.8; #14633f on all-sent 6.5;
+//   ink on quiet grey 12.1
+
+html[data-rs-theme='modern'] {
+  // Ink, lines and fills
+  // --------------------
+  --rs-ink: #122b31;
+  --rs-ink-rgb: 18, 43, 49;
+  // Hairlines: boxes, rows, dividers. Never the only edge of a control (the
+  // fields and outline buttons carry the stronger control line by rule).
+  --rs-edge: #d5e0e2;
+  // The solid fill behind light text: the same deep teal as links, so a group's
+  // own colour reaches it.
+  --rs-fill-dark: var(--rs-link);
+  --rs-black: #122b31;
+  --rs-black-rgb: 18, 43, 49;
+  --rs-edge-black: #d5e0e2;
+  --rs-text: #122b31;
+  --rs-text-rgb: 18, 43, 49;
+  --rs-text-soft: #51676c;
+
+  // Surfaces
+  // --------
+  --rs-paper: #fff;
+  --rs-paper-rgb: 255, 255, 255;
+  --rs-on-dark: #fff;
+  --rs-on-dark-rgb: 255, 255, 255;
+  --rs-page: #f4f6f5;
+  --rs-page-rgb: 244, 246, 245;
+  --rs-page-deep: #e3e9e8;
+  --rs-surface-soft: #f0f4f3;
+  --rs-nav-bg: #fff;
+  --rs-footer-bg: #eef2f1;
+  --rs-footer-text: #51676c;
+
+  // The brand teal: marks only (the tab underline, illustrations); the deep
+  // teal below carries text and main buttons.
+  --rs-accent: #0394a6;
+  --rs-accent-rgb: 3, 148, 166;
+  --rs-accent-on: #122b31;
+  --rs-accent-text: #006f80;
+  --rs-accent-soft: #c7e6ea;
+  --rs-accent-soft-text: #006f80;
+  --rs-accent-wash: #e3f3f5;
+  --rs-accent-edge: #7cc1cc;
+  --rs-accent-deep: #004653;
+  --rs-accent-bright: #0394a6;
+
+  --rs-link: #006f80;
+  --rs-link-rgb: 0, 111, 128;
+  --rs-link-hover: #00505c;
+  --rs-link-hover-rgb: 0, 80, 92;
+  --rs-link-blue: #006f80;
+  --rs-link-blue-hover: #00505c;
+
+  // The amber stays the brand's loud colour.
+  --rs-highlight: #ffbe5f;
+  --rs-highlight-rgb: 255, 190, 95;
+  --rs-highlight-on: #122b31;
+  --rs-highlight-wash: #fff6e6;
+  --rs-highlight-tint: #fff6e6;
+
+  // Status, with explicit values that read on white
+  --rs-muted: #51676c;
+  --rs-muted-rgb: 81, 103, 108;
+  --rs-danger: #b42318;
+  --rs-danger-rgb: 180, 35, 24;
+  --rs-success: #1b7f55;
+  --rs-info: #e3f3f5;
+  --rs-badge: #b42318;
+  --rs-panel-blue: #e3f3f5;
+  --rs-disabled: #7a9196;
+  --rs-placeholder: #d5e0e2;
+  --rs-line: #d5e0e2;
+  --rs-line-bs: #d5e0e2;
+
+  // Saved work on the phone: tints of the amber, the danger red, the success
+  // green and the quiet grey, each with a text colour that reads on it.
+  --rs-status-waiting: #fff0cc;
+  --rs-status-waiting-text: #122b31;
+  --rs-status-unsent: #fdeceb;
+  --rs-status-unsent-text: #b42318;
+  --rs-status-sent: #e6f5ee;
+  --rs-status-sent-text: #14633f;
+  --rs-status-quiet: #e3e9e8;
+  --rs-status-quiet-text: #122b31;
+
+  // Bootstrap's own status colours are not tokens: point the ones that carry
+  // white text (badges, bg-primary) at values that read.
+  --bs-primary: var(--rs-link);
+  --bs-primary-rgb: var(--rs-link-rgb);
+  --bs-danger: #b42318;
+  --bs-danger-rgb: 180, 35, 24;
+  --bs-success: #1b7f55;
+  --bs-success-rgb: 27, 127, 85;
+
+  // Type: Asap for everything but the large headings, which take the heading
+  // face by rule (the display token is also the body text's, so it stays Asap).
+  --rs-font-text: 'Asap', sans-serif;
+  --rs-font-form: 'Asap', sans-serif;
+  --rs-font-display: 'Asap', sans-serif;
+  --rs-heading-weight: 700;
+  --rs-size-text: 17px;
+  --rs-size-h1: clamp(1.75rem, 6vw + 0.5rem, 2.5rem);
+  --rs-line-h1: 1.15;
+  --rs-size-h2: clamp(1.375rem, 4vw + 0.5rem, 1.75rem);
+  --rs-line-h2: 1.2;
+  --rs-btn-size: 16px;
+  --rs-btn-weight: 600;
+  --rs-btn-transform: none;
+  --rs-btn-tracking: 0;
+  --rs-nav-transform: none;
+  --rs-nav-tracking: 0;
+
+  // Shape: controls 8px; cards and panels take 14px by rule.
+  --rs-radius: 8px;
+  --rs-radius-control: 8px;
+  --rs-border-width: 1px;
+  // Constant, so a focused field does not jump.
+  --rs-border-focus: 1px;
+  --rs-rule-style: solid;
+  --rs-nav-active-bar: 3px;
+
+  // Depth: nothing offset. Only things that float cast a shadow.
+  --rs-shadow-panel: 0 0 0 0 transparent;
+  --rs-shadow-box: 0 0 0 0 transparent;
+  --rs-shadow-btn: 0 0 0 0 transparent;
+  --rs-shadow-chip: 0 0 0 0 transparent;
+  --rs-shadow-panel-black: 0 0 0 0 transparent;
+  --rs-shadow-box-black: 0 0 0 0 transparent;
+  --rs-shadow-box-accent: 0 0 0 0 transparent;
+  --rs-shadow-box-accent-soft: 0 0 0 0 transparent;
+  --rs-shadow-btn-on-dark: 0 0 0 0 transparent;
+  --rs-shadow-btn-disabled: 0 0 0 0 transparent;
+  --rs-shadow-overlay: 0 8px 24px rgba(18, 43, 49, 0.14);
+  --rs-shadow-menu: 0 8px 24px rgba(18, 43, 49, 0.14);
+  --rs-shadow-bar: 0 8px 24px rgba(18, 43, 49, 0.14);
+  --rs-shadow-bar-left: 0 8px 24px rgba(18, 43, 49, 0.14);
+  --rs-shadow-sheet: 0 -8px 24px rgba(18, 43, 49, 0.14);
+  // Focus is drawn by rule (an outline), not by this ring.
+  --rs-shadow-focus: 0 0 0 0 transparent;
+}
+
+// Rules
+// =====
+
+@mixin modern-filled {
+  background: var(--rs-link) !important;
+  color: var(--rs-on-dark) !important;
+  border: 1.5px solid transparent !important;
+  box-shadow: none !important;
+  text-decoration: none;
+
+  svg path,
+  svg text {
+    fill: currentcolor !important;
+  }
+}
+
+@mixin modern-outline {
+  background: transparent !important;
+  color: var(--rs-link) !important;
+  border: 1.5px solid #7a9196 !important;
+  box-shadow: none !important;
+  text-decoration: none;
+
+  svg path,
+  svg text {
+    fill: currentcolor !important;
+  }
+}
+
+// The classes the partials @extend (.btn, .btn-sm, .text-center) are written
+// as [class~='...'] below: Sass applies an @extend to every selector in the
+// stylesheet whatever its order, and would weave a second, unprefixed copy of
+// each such rule into the accordion headers. An attribute selector has the same
+// specificity and is left alone.
+html[data-rs-theme='modern'] {
+  // Page and text
+  // -------------
+  body,
+  html {
+    line-height: 1.5;
+    color: var(--rs-ink);
+  }
+
+  small,
+  .small {
+    font-size: 14px;
+  }
+
+  // Dates, times, counts and weights are data: figures that line up.
+  td,
+  th,
+  time,
+  .datebox,
+  .badge,
+  .count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  // The heading face, only where the type is large (22px and above; the sizes
+  // come from the tokens above). The fallback is metric-matched so the swap
+  // does not move the page.
+  h1,
+  h2,
+  .h1,
+  .h2,
+  .datebox .day {
+    font-family: 'Bricolage Grotesque Variable', 'Bricolage Fallback', 'Asap', sans-serif;
+    letter-spacing: -0.01em;
+    font-optical-sizing: auto;
+  }
+
+  // The one brand move: a strip of amber tape above the page title. Placed
+  // absolutely so it is never a flex item of a title that is also a row.
+  h1 {
+    position: relative;
+    padding-top: 10px;
+  }
+
+  h1::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 6px;
+    background: var(--rs-highlight);
+    border-radius: 1px;
+  }
+
+  // Links
+  // -----
+  a:not([class~='btn'], .nav-link, .dropdown-item) {
+    text-underline-offset: 0.18em;
+  }
+
+  .link-text {
+    border-bottom-color: currentcolor;
+  }
+
+  hr,
+  .hr-sm,
+  .hr-lg {
+    border-top: 1px solid var(--rs-line);
+    border-bottom: 0;
+    opacity: 1;
+    height: 0;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  // No dashes anywhere: the dashed rule becomes a hairline.
+  .hr-dashed {
+    background-image: none;
+    border-top: 1px solid var(--rs-line);
+    height: 0;
+  }
+
+  // Focus
+  // -----
+  // Ink with a paper halo, so it reads on white, on the page, on amber and on
+  // a teal fill. Drawn as an outline, so nothing shifts.
+  :where(a, button, input, select, textarea, summary, [tabindex], [class~='btn'], .nav-link, .dropdown-item):focus-visible,
+  [class~='btn']:focus-visible,
+  .nav-link:focus-visible,
+  .form-control:focus-visible,
+  .form-select:focus-visible,
+  .form-check-input:focus-visible {
+    outline: 3px solid var(--rs-ink) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--rs-paper) !important;
+  }
+
+  // Buttons
+  // -------
+  [class~='btn'] {
+    min-height: 44px;
+    padding: 10px 18px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    text-wrap: balance;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+    transition: none;
+  }
+
+  [class~='btn-sm'],
+  [class~='btn-md'] {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+
+  // The main button, every state restated at equal weight so none of
+  // classic's white fill, black focus fill or 1px-to-2px border jump is left.
+  .btn-primary,
+  .btn-primary:focus,
+  .btn-primary:active,
+  .btn-primary:focus:active,
+  .btn-primary:hover:active {
+    @include modern-filled;
+
+    padding: 10px 18px;
+    text-align: center;
+  }
+
+  .btn-primary:hover,
+  .btn-primary:hover:focus {
+    @include modern-filled;
+
+    background: var(--rs-link-hover) !important;
+    padding: 10px 18px;
+  }
+
+  .btn-primary:active,
+  .btn-primary:hover:active,
+  .btn-primary:focus:active {
+    background: var(--rs-accent-deep) !important;
+  }
+
+  .btn-primary:disabled,
+  .btn-primary.disabled {
+    @include modern-filled;
+
+    background: var(--rs-surface-soft) !important;
+    color: var(--rs-muted) !important;
+    border-color: var(--rs-line) !important;
+    cursor: not-allowed;
+  }
+
+  // Several main buttons in a row: only the first is filled. A menu opener
+  // ("Event actions", "Group actions") is never the heaviest thing on the page.
+  .btn-primary + .btn-primary,
+  .btn-primary.dropdown-toggle,
+  .dropdown.show .btn-primary.dropdown-toggle,
+  .btn-primary.dropdown-toggle:focus,
+  .btn-primary.dropdown-toggle:hover,
+  .btn-primary.dropdown-toggle:active,
+  .btn-primary.dropdown-toggle.show {
+    @include modern-outline;
+
+    padding: 10px 18px;
+  }
+
+  .btn-primary + .btn-primary:hover,
+  .btn-primary.dropdown-toggle:hover,
+  .btn-primary.dropdown-toggle:active,
+  .dropdown.show .btn-primary.dropdown-toggle,
+  .btn-primary.dropdown-toggle.show {
+    background: var(--rs-accent-wash) !important;
+    border-color: var(--rs-link) !important;
+    color: var(--rs-link) !important;
+  }
+
+  .btn-primary.dropdown-toggle::after {
+    transition: none;
+  }
+
+  .dropdown.show .dropdown-toggle {
+    color: var(--rs-link) !important;
+  }
+
+  // Classic draws "selected" with this class as a black block.
+  .btn-outline-primary,
+  .btn-outline-primary:hover,
+  .btn-outline-primary:focus,
+  .btn-outline-primary:active {
+    @include modern-filled;
+
+    padding: 10px 18px;
+  }
+
+  // Amber: the loud alternative. A 1px edge keeps its shape on the page.
+  .btn-secondary,
+  .btn-secondary:focus,
+  .btn-secondary:hover,
+  .btn-secondary:active {
+    background: var(--rs-highlight);
+    color: var(--rs-highlight-on);
+    border: 1px solid rgba(var(--rs-ink-rgb), 0.18);
+    padding: 10px 18px;
+    text-decoration: none;
+    box-shadow: none;
+  }
+
+  .btn-secondary:hover {
+    box-shadow: inset 0 0 0 100px rgba(var(--rs-ink-rgb), 0.08);
+  }
+
+  .btn-secondary:active,
+  .btn-secondary:hover:active {
+    color: var(--rs-highlight-on);
+    box-shadow: inset 0 0 0 100px rgba(var(--rs-ink-rgb), 0.16);
+  }
+
+  .btn-outline-secondary,
+  .btn-outline-dark,
+  .btn-white,
+  .btn-light {
+    @include modern-outline;
+
+    padding: 10px 18px;
+
+    &:hover,
+    &:focus,
+    &:active {
+      @include modern-outline;
+
+      background: var(--rs-accent-wash) !important;
+      border-color: var(--rs-link) !important;
+    }
+  }
+
+  .btn-dark {
+    @include modern-filled;
+  }
+
+  // The tertiary button's only home is the item form, a pale wash: white text
+  // there vanishes, so it is an outline like the other quiet buttons.
+  .btn-tertiary,
+  .btn-tertiary:hover,
+  .btn-tertiary:focus {
+    @include modern-outline;
+
+    padding: 10px 18px;
+  }
+
+  .btn-tertiary:hover,
+  .btn-tertiary:focus {
+    background: var(--rs-paper) !important;
+    border-color: var(--rs-link) !important;
+  }
+
+  .btn-checkbox,
+  [type='checkbox']:checked + label.btn-checkbox {
+    border-radius: var(--rs-radius);
+  }
+
+  [type='checkbox']:checked + label.btn-checkbox {
+    background: var(--rs-link) !important;
+    border: 1.5px solid transparent !important;
+  }
+
+  // Top bar
+  // -------
+  // The top bar sits on the page, closed by a hairline the width of the
+  // content column.
+  .nav-wrapper {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rs-line);
+
+    .navbar-brand,
+    .icon-brand {
+      border-color: var(--rs-line);
+    }
+
+    .nav-left > li > a:not([class~='btn']) {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    // The bar: current page deep teal with a brand-teal underline; hover a
+    // lighter underline. The marker is classic's ::before, moved to the foot.
+    .nav-left > li > a.router-link-active {
+      color: var(--rs-link);
+    }
+
+    .nav-left > li > a::before {
+      border-bottom-width: 0;
+    }
+  }
+
+  .nav-wrapper .nav-left > li:hover > a::before,
+  .nav-wrapper .nav-left > li > a.router-link-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: -10px;
+    width: 100%;
+    border-bottom: 3px solid var(--rs-line);
+  }
+
+  .nav-wrapper .nav-left > li > a.router-link-active::before {
+    border-bottom-color: var(--rs-accent);
+  }
+
+  .nav-wrapper .navbar-brand:hover,
+  .nav-wrapper .navbar-brand:focus,
+  .nav-wrapper .navbar-brand:active {
+    background: transparent;
+  }
+
+  // The phone bottom bar
+  // --------------------
+  @media (max-width: 991.98px) {
+    .nav-wrapper {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .nav-wrapper .nav-left {
+      border-top: 0;
+      box-shadow: var(--rs-shadow-sheet);
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--rs-nav-bg);
+    }
+
+    .nav-wrapper .nav-left > li {
+      height: 64px;
+      isolation: isolate;
+    }
+
+    .nav-wrapper .nav-left > li > a:not([class~='btn']) {
+      height: 64px;
+      min-width: 44px;
+      line-height: 1.15;
+      font-size: 12px;
+    }
+
+    // The current page: a wash pill behind its icon and its label. The other
+    // items show only their icon, so the label is what says "you are here".
+    .nav-wrapper .nav-left > li > a.router-link-active span {
+      display: block;
+      font-size: 12px;
+      line-height: 1.15;
+      font-weight: 600;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-wrapper .nav-left > li > a::before,
+    .nav-wrapper .nav-left > li:hover > a::before,
+    .nav-wrapper .nav-left > li > a.router-link-active::before {
+      content: none;
+    }
+
+    .nav-wrapper .nav-left > li > a.router-link-active::before {
+      content: '';
+      position: absolute;
+      inset: 6px 10px;
+      top: 6px;
+      bottom: 6px;
+      width: auto;
+      border: 0;
+      border-radius: 999px;
+      background: var(--rs-accent-wash);
+      z-index: -1;
+    }
+  }
+
+  // Touch has no hover: no pill left behind after a tap.
+  @media (hover: none) {
+    .nav-wrapper .nav-left > li:hover > a:not(.router-link-active)::before {
+      content: none;
+    }
+  }
+
+  .nav-wrapper .dropdown-menu {
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .navbar-dropdown > ul > li {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rs-muted);
+    border-bottom-color: var(--rs-line);
+
+    > ul > li {
+      font-size: 16px;
+      font-weight: 400;
+
+      a {
+        padding: 12px 8px;
+        min-height: 44px;
+        border-radius: 8px;
+        color: var(--rs-ink);
+
+        &:hover {
+          background: var(--rs-accent-wash);
+          color: var(--rs-ink);
+        }
+      }
+    }
+  }
+
+  // Tabs
+  // ----
+  // Underline tabs: ink label, a 3px brand-teal underline on the current one,
+  // one row that scrolls sideways on a phone.
+  .nav-tabs {
+    border-bottom: 1px solid var(--rs-line);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-item {
+      flex: 0 0 auto;
+    }
+
+    .nav-link {
+      min-height: 44px;
+      white-space: nowrap;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--rs-text-soft);
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      margin-bottom: -1px;
+
+      &:hover {
+        color: var(--rs-ink);
+        border-bottom-color: var(--rs-line);
+      }
+
+      &.active,
+      &.active:hover {
+        color: var(--rs-ink);
+        background: transparent;
+        border-bottom-color: var(--rs-accent);
+      }
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    .nav-tabs {
+      padding-inline-end: 24px;
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+  }
+
+  // The boxed tab panels lose their frame, shadow and black marker.
+  .ourtabs,
+  .events-tabs {
+    background: var(--rs-paper);
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+    box-shadow: none;
+    overflow: hidden;
+
+    .nav-tabs {
+      border-bottom: 1px solid var(--rs-line);
+    }
+
+    .nav-item {
+      flex: 1 1 0;
+      width: auto;
+    }
+
+    .nav-link,
+    .nav-item:not(:last-child) .nav-link,
+    .nav-item:last-child .nav-link {
+      width: 100%;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      padding: 10px 16px;
+      text-align: center;
+      text-transform: none;
+      background: transparent;
+      color: var(--rs-text-soft);
+    }
+
+    .nav-link.active,
+    .nav-item:not(:last-child) .nav-link.active,
+    .nav-item:last-child .nav-link.active,
+    .nav-tabs .nav-link.active:hover,
+    .nav-tabs .nav-link.active:focus {
+      color: var(--rs-ink);
+      background: transparent;
+      border-top: 0;
+      border-bottom: 3px solid var(--rs-accent);
+      padding-top: 10px;
+    }
+
+    .nav-link.active::before {
+      content: none;
+    }
+  }
+
+  .groups-tabs-panel {
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .groups-tabs {
+    border-bottom: 1px solid var(--rs-line);
+  }
+
+  .groups-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    text-transform: none;
+    font-weight: 600;
+    color: var(--rs-text-soft);
+
+    &.active {
+      border-top: 0;
+      border-bottom: 3px solid var(--rs-accent);
+      padding-top: 0.75rem;
+      color: var(--rs-ink);
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  .ourtabs.ourtabs-brand {
+    border-color: var(--rs-line);
+  }
+
+  .nav-tabs-block {
+    .nav-item .nav-link,
+    .nav-item.dropdown .nav-link {
+      background: transparent !important;
+      border: 0 !important;
+      border-bottom: 3px solid transparent !important;
+      color: var(--rs-text-soft);
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      padding-top: 12px;
+      padding-bottom: 12px;
+      min-height: 44px;
+    }
+
+    .nav-item .nav-link.active,
+    .nav-item .nav-link.active:hover {
+      color: var(--rs-ink);
+      border-bottom: 3px solid var(--rs-accent) !important;
+    }
+
+    .nav-item .nav-link.active::before {
+      content: none;
+    }
+  }
+
+  // On a phone the tabs turn into accordion headers: a plain row, not a teal slab.
+  .nav-sm-tabs,
+  .nav-md-tabs,
+  .nav-lg-tabs,
+  .nav-xl-tabs,
+  .nav-xxl-tabs {
+    .accordion-tab-header button {
+      background: var(--rs-paper);
+      border: 0 !important;
+      border-bottom: 1px solid var(--rs-line) !important;
+      border-radius: 0;
+      min-height: 52px;
+      padding: 12px 8px;
+      color: var(--rs-ink);
+
+      h5 {
+        text-align: left;
+        text-transform: none;
+        letter-spacing: 0;
+        font-family: var(--rs-font-text);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: var(--rs-ink);
+        padding-right: 28px;
+
+        &::after {
+          content: '';
+          position: absolute;
+          right: 8px;
+          top: 50%;
+          width: 9px;
+          height: 9px;
+          margin-top: -7px;
+          border-right: 2px solid var(--rs-ink);
+          border-bottom: 2px solid var(--rs-ink);
+          transform: rotate(45deg);
+        }
+      }
+
+      &[aria-expanded='true'] h5::after {
+        margin-top: -2px;
+        transform: rotate(225deg);
+      }
+    }
+  }
+
+  .tab-content .collapse-wrapper .collapse-content,
+  .tab-content .collapse-wrapper .collapse-content.white,
+  .nav-tab-summary-section {
+    background: var(--rs-paper);
+    border: 0;
+    border-bottom: 1px solid var(--rs-line);
+    border-radius: 0;
+  }
+
+  .nav-tab-summary-section {
+    border-radius: 14px;
+    border: 0;
+  }
+
+  .no-space-mobile .tab-pane-content {
+    border-color: var(--rs-line);
+  }
+
+  .call_to_action {
+    border-radius: 14px;
+  }
+
+  // Forms
+  // -----
+  .form-control,
+  .form-select,
+  .card .form-control {
+    background-color: var(--rs-paper);
+    color: var(--rs-ink);
+    border: 1px solid #7a9196 !important;
+    border-radius: 8px;
+    min-height: 44px;
+    font-size: 16px;
+    margin: 0;
+
+    &::placeholder {
+      color: var(--rs-muted);
+      opacity: 1;
+    }
+
+    &:focus {
+      background-color: var(--rs-paper);
+      border: 1px solid var(--rs-link) !important;
+      box-shadow: none;
+      margin: 0;
+    }
+
+    &:disabled,
+    &:read-only {
+      background-color: var(--rs-surface-soft);
+    }
+
+    &.is-invalid {
+      border-color: var(--rs-danger) !important;
+    }
+  }
+
+  textarea.form-control {
+    min-height: 96px;
+  }
+
+  .form-check-input {
+    width: 1.25em;
+    height: 1.25em;
+    border: 1.5px solid #7a9196;
+    background-color: var(--rs-paper);
+
+    &:checked,
+    &[type='checkbox']:indeterminate {
+      background-color: var(--rs-link);
+      border-color: var(--rs-link);
+    }
+  }
+
+  label.form-check-label,
+  label {
+    font-family: var(--rs-font-form);
+  }
+
+  label.form-check-label {
+    font-size: 16px;
+    font-weight: 400;
+  }
+
+  .invalid-feedback {
+    color: var(--rs-danger);
+    font-weight: 600;
+  }
+
+  // Panels and cards
+  // ----------------
+  .panel:not(.note-editor),
+  .table-section,
+  .card,
+  .stat-card,
+  .modal-content {
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+    box-shadow: none;
+  }
+
+  .modal-content {
+    border-radius: 18px;
+    box-shadow: var(--rs-shadow-overlay);
+  }
+
+  .panel:not(.note-editor) {
+    padding: 24px;
+
+    &.panel__orange {
+      border-color: rgba(var(--rs-ink-rgb), 0.18);
+
+      // Deep teal fails on amber: links inside stay ink and underlined.
+      a,
+      a:hover {
+        color: var(--rs-highlight-on);
+        text-decoration: underline;
+      }
+
+      .content-divider,
+      hr,
+      [class*='divider'] {
+        border-top-style: solid;
+        border-top-color: rgba(var(--rs-ink-rgb), 0.25);
+      }
+    }
+  }
+
+  // The brand's dashed dividers: one hairline weight, solid (the style token
+  // is solid already; the width is written in each component).
+  .content-divider,
+  .getting-started__content,
+  .latest-repairs__description,
+  .stat-card__description,
+  .stat-card__aside {
+    border-top-width: 1px;
+  }
+
+  .stat-card__main {
+    border-right-width: 1px;
+  }
+
+  .panel__orange .getting-started__content,
+  .panel__orange .content-divider {
+    border-top-color: rgba(var(--rs-ink-rgb), 0.25);
+  }
+
+  .panel__orange .collapsible-section__header {
+    border-bottom: 0;
+  }
+
+  // Tables and lists
+  // ----------------
+  .table {
+    --bs-table-bg: transparent;
+
+    th {
+      color: var(--rs-muted);
+      font-weight: 600;
+      font-size: 14px;
+      border-bottom: 1px solid var(--rs-line) !important;
+    }
+
+    td {
+      border-bottom: 1px solid var(--rs-line);
+
+      img:not(.icon) {
+        border: 1px solid var(--rs-line);
+        border-radius: 8px;
+      }
+    }
+
+    &.table-striped tbody tr {
+      border-bottom: 1px solid var(--rs-line);
+    }
+  }
+
+  // Status cells keep their meaning but read on white.
+  .cell-warning {
+    background-color: var(--rs-highlight-wash);
+  }
+
+  .cell-info {
+    background-color: var(--rs-accent-wash);
+  }
+
+  .cell-danger {
+    background-color: #fdeceb;
+  }
+
+  .cell-primary-heading,
+  .cell-warning-heading,
+  .cell-danger-heading {
+    color: var(--rs-ink);
+  }
+
+  .list-group-item {
+    border-color: var(--rs-line);
+  }
+
+  // The current entry is amber, which deep teal fails on: ink, and heavier.
+  .list-group-item.active,
+  .list-group-item-action.active {
+    color: var(--rs-highlight-on);
+    font-weight: 600;
+  }
+
+  // A sorted column shows only its own arrow; with no sort both show. The
+  // current direction is the arrow that is there, not the one that is teal.
+  .sort-header__up,
+  .sort-header__down {
+    color: var(--rs-muted);
+  }
+
+  .sort-header__arrows:has(.sort-header__on) > span:not(.sort-header__on) {
+    visibility: hidden;
+  }
+
+  // Badges carry their word on a fill dark enough for white.
+  .badge.text-bg-success,
+  .badge.text-bg-danger,
+  .badge.text-bg-primary {
+    color: var(--rs-on-dark) !important;
+    font-weight: 600;
+  }
+
+  // Alerts
+  // ------
+  // Paper tinted by kind, a 4px bar on the leading edge and a mark that is
+  // not a colour: the kind is also said by a glyph.
+  .alert,
+  .information-alert {
+    border: 1px solid var(--rs-line);
+    border-inline-start: 4px solid var(--rs-link);
+    border-radius: 8px;
+    background: var(--rs-accent-wash);
+    color: var(--rs-ink);
+    overflow: hidden;
+    position: relative;
+    padding-inline-start: 44px;
+  }
+
+  .alert-success,
+  .alert-danger,
+  .alert-warning,
+  .alert-info,
+  .information-alert {
+    &::before {
+      content: 'i' / '';
+      position: absolute;
+      inset-inline-start: 14px;
+      top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--rs-link);
+      color: var(--rs-on-dark);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+    }
+  }
+
+  .alert-success {
+    background: #e6f5ee;
+    border-color: #b8e0cc;
+    border-inline-start-color: #1b7f55;
+    border-inline-start-width: 4px;
+
+    &::before {
+      content: '\2713' / '';
+      background: #1b7f55;
+    }
+
+    p {
+      color: var(--rs-ink);
+    }
+  }
+
+  .alert-danger {
+    background: #fdeceb !important;
+    border-color: #f3c5c1;
+    border-inline-start-color: #b42318;
+
+    &::before {
+      content: '!' / '';
+      background: #b42318;
+    }
+
+    p {
+      color: var(--rs-ink);
+    }
+  }
+
+  .alert-warning,
+  .information-alert {
+    background: var(--rs-highlight-wash);
+    border-color: rgba(var(--rs-ink-rgb), 0.18);
+    border-inline-start-color: #9a6200;
+
+    &::before {
+      content: '!' / '';
+      background: #9a6200;
+    }
+  }
+
+  .information-alert {
+    padding: 12px 16px 12px 44px;
+  }
+
+  // Page furniture on the event and group pages
+  // -------------------------------------------
+  .event-header {
+    border-top: 0;
+    border-bottom: 1px solid var(--rs-line);
+
+    .eh-left {
+      border-right-color: var(--rs-line);
+    }
+  }
+
+  // The date tile: paper with ink numerals. Amber stays for the title mark, so
+  // a list of events is not a column of orange squares.
+  .datebox {
+    background: var(--rs-paper) !important;
+    color: var(--rs-ink) !important;
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+  }
+
+  // The heavy rules above the page title (the mark replaces them).
+  .group-header,
+  .event-header {
+    border-top: 0;
+  }
+
+  .fixometer-hr {
+    border-top: 1px solid var(--rs-line);
+  }
+
+  .stat-box,
+  .stat-card {
+    border-radius: 14px;
+  }
+
+  // Section headings: a hairline below and a chevron instead of the dash.
+  .collapsible-section__header {
+    border-bottom: 1px solid var(--rs-line);
+  }
+
+  .collapsible-section__toggle,
+  .collapsible-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      display: none;
+    }
+
+    &::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      margin-top: -3px;
+      border-right: 2px solid var(--rs-ink);
+      border-bottom: 2px solid var(--rs-ink);
+      transform: rotate(45deg);
+    }
+
+    &[aria-expanded='true']::after {
+      margin-top: 3px;
+      transform: rotate(225deg);
+    }
+  }
+
+  // A row for an event you attend: a wash cell rather than a black block.
+  .event-card.attending .datecell {
+    background-color: var(--rs-accent-wash);
+    color: var(--rs-ink);
+  }
+
+  // The landing page's four colour panels: the amber welcome is the one loud
+  // panel; the others sit on wash or paper.
+  .has-background-teal {
+    background-color: var(--rs-accent-wash);
+  }
+
+  .has-background-pink,
+  .has-background-purple {
+    background-color: var(--rs-paper);
+  }
+
+  .landing-section {
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: none;
+  }
+
+  .has-background-gold {
+    border-color: rgba(var(--rs-ink-rgb), 0.18);
+  }
+
+  .landing-hr {
+    border-top: 1px solid var(--rs-line);
+  }
+
+  // Centred titles centre their tape too.
+  .landing-top-middle h1::before,
+  [class~='text-center'] h1::before,
+  h1[class~='text-center']::before {
+    left: calc(50% - 22px);
+  }
+
+  // Teal surfaces that carry text are the wash, never the soft teal: a group's
+  // own accent derives the soft one as a strong colour, which ink cannot read on.
+  .device-form.add-device,
+  .latest-repairs__card,
+  .stat-card.stat-card--primary,
+  .nav-tab-summary-section {
+    background: var(--rs-accent-wash);
+    color: var(--rs-ink);
+  }
+
+  .latest-repairs__card {
+    border-radius: 14px;
+
+    a {
+      color: var(--rs-ink);
+    }
+  }
+
+  // The figure cards' text reads in ink.
+  .stat-card.stat-card--primary,
+  .stat-card.stat-card--primary .stat-card__count,
+  .stat-card.stat-card--primary .stat-card__label {
+    color: var(--rs-ink);
+  }
+
+  .device-search-section {
+    border: 1px solid var(--rs-line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: none;
+  }
+
+  .device-search-section__header {
+    background: var(--rs-paper);
+    min-height: 44px;
+  }
+
+  .device-search-section__title {
+    text-transform: none;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .clear-filters {
+    border-radius: 8px;
+    min-height: 44px;
+  }
+
+  // The notification counters: white on grey or orange is 1.6 to 2.9:1, so
+  // they take ink on a paper chip, or on amber while there is something new.
+  .notification-badge {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    background: var(--rs-paper);
+    color: var(--rs-ink);
+    border: 1px solid #7a9196;
+    font-family: var(--rs-font-text);
+    font-weight: 600;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background: var(--rs-accent-wash);
+      color: var(--rs-ink);
+    }
+
+    &:not(.notification-badge--empty) {
+      background: var(--rs-highlight);
+      color: var(--rs-highlight-on);
+      border-color: rgba(var(--rs-ink-rgb), 0.18);
+    }
+
+    svg path {
+      fill: currentcolor;
+    }
+  }
+
+  // Labels the components set in capitals are sentence case here.
+  .notification-card time,
+  .col-text,
+  .talk-topic__badge-name,
+  .stat-label,
+  .host-label {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  // Review round: the footer language button, quiet buttons, the dashboard
+  // banner, capitals, the group page's pair of actions and a few small things.
+  // -------------------------------------------------------------------------
+  // The language button is an outline control like the others, held 12px off
+  // the edges; its menu is pinned to the right edge so it cannot be clipped.
+  .language-bar {
+    border-top: 1px solid var(--rs-line);
+
+    button.dropdown-toggle,
+    button.dropdown-toggle:hover,
+    button.dropdown-toggle:focus,
+    button.dropdown-toggle:active,
+    &.show > .btn-outline-secondary.dropdown-toggle {
+      @include modern-outline;
+
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      margin: 12px;
+      padding: 10px 18px;
+      border-radius: 8px;
+    }
+
+    button.dropdown-toggle:hover,
+    button.dropdown-toggle:focus,
+    button.dropdown-toggle:active,
+    &.show > .btn-outline-secondary.dropdown-toggle {
+      background: var(--rs-accent-wash) !important;
+      border-color: var(--rs-link) !important;
+    }
+
+    .dropdown-menu {
+      right: 0 !important;
+      left: auto !important;
+      margin: 0 12px 8px !important;
+      border: 1px solid var(--rs-line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--rs-paper);
+      box-shadow: var(--rs-shadow-menu);
+    }
+
+    @media (max-width: 991.98px) {
+      .dropdown-menu {
+        width: calc(100% - 24px);
+      }
+    }
+  }
+
+  // The fixed guest-page bar is taller now (button and margins).
+  body:has([data-testid='plain-language-bar']) {
+    padding-bottom: 76px;
+  }
+
+  // A disabled button keeps its label legible: muted ink at full opacity, and
+  // the lighter edge says "not now".
+  .btn-outline-secondary:disabled,
+  .btn-outline-secondary.disabled,
+  .btn-outline-dark:disabled,
+  .btn-tertiary:disabled,
+  .btn-tertiary.disabled {
+    opacity: 1;
+    background: transparent !important;
+    color: var(--rs-muted) !important;
+    border-color: var(--rs-line) !important;
+    cursor: not-allowed;
+  }
+
+  .btn-primary:disabled,
+  .btn-primary.disabled {
+    opacity: 1;
+  }
+
+  // The dashboard's "newly added" link reads as an info alert: wash, a 4px
+  // bar and the arrow as its leading mark (the arrow file is white, so it is
+  // darkened to ink).
+  .new-highlight.new-highlight {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background-color: var(--rs-accent-wash);
+    color: var(--rs-ink);
+    border: 1px solid var(--rs-line);
+    border-inline-start: 4px solid var(--rs-link);
+    border-radius: 8px;
+    padding: 10px 12px !important;
+    font-size: 15px;
+    line-height: 1.4;
+    text-wrap: balance;
+
+    &:hover {
+      color: var(--rs-ink);
+      text-decoration: underline;
+    }
+
+    img {
+      flex: none;
+      width: 18px;
+      margin: 2px 0 0 !important;
+      filter: brightness(0);
+    }
+  }
+
+  // Strings the translations write in capitals (the event actions button is
+  // upper-cased in code, the item form's section labels in the language
+  // files; classic keeps them) are sentence case here: lower-case, then the
+  // first letter back up. First-letter needs a block, so the inline ones are
+  // made inline-block.
+  [data-testid='event-actions-dropdown'] .dropdown-toggle,
+  .device-form h3,
+  [data-testid^='event-devices'] b {
+    text-transform: lowercase;
+  }
+
+  [data-testid='event-actions-dropdown'] .dropdown-toggle::first-letter,
+  .device-form h3::first-letter,
+  [data-testid^='event-devices'] b::first-letter {
+    text-transform: uppercase;
+  }
+
+  [data-testid^='event-devices'] b {
+    display: inline-block;
+  }
+
+  // The group page's pair of actions: adding an event is the main one, the
+  // download is the outline beside it.
+  [data-testid='group-events-export'],
+  [data-testid='group-events-export']:hover,
+  [data-testid='group-events-export']:focus {
+    @include modern-outline;
+
+    padding: 10px 18px;
+  }
+
+  [data-testid='group-events-export']:hover,
+  [data-testid='group-events-export']:focus {
+    background: var(--rs-accent-wash) !important;
+    border-color: var(--rs-link) !important;
+  }
+
+  [data-testid='group-events-export'] + [data-testid='group-events-add'],
+  [data-testid='group-events-export'] + [data-testid='group-events-add']:focus {
+    @include modern-filled;
+
+    padding: 10px 18px;
+  }
+
+  [data-testid='group-events-export'] + [data-testid='group-events-add']:hover {
+    @include modern-filled;
+
+    background: var(--rs-link-hover) !important;
+    padding: 10px 18px;
+  }
+
+  // The calendar buttons beside the headings carry only an icon: a wash tile,
+  // 44px wide, not a solid teal square.
+  [data-testid='group-events-calendar'],
+  [data-testid='group-events-calendar']:hover,
+  [data-testid='group-events-calendar']:focus,
+  [data-testid='party-calendar-button'],
+  [data-testid='party-calendar-button']:hover,
+  [data-testid='party-calendar-button']:focus {
+    background: var(--rs-accent-wash) !important;
+    color: var(--rs-link) !important;
+    border: 1.5px solid var(--rs-accent-edge) !important;
+    min-width: 44px;
+    padding: 10px;
+  }
+
+  [data-testid='group-events-calendar']:hover,
+  [data-testid='party-calendar-button']:hover {
+    border-color: var(--rs-link) !important;
+  }
+
+  // Section headers that fold on a phone are rows you press.
+  @media (max-width: 767.98px) {
+    .collapsible-section__header {
+      min-height: 48px;
+    }
+
+    .collapsible-section__header:active {
+      background: var(--rs-accent-wash);
+    }
+  }
+
+  // The sign-in panel's heading takes the title face and the amber tape.
+  .card__login legend {
+    position: relative;
+    padding-top: 16px;
+    font-family: 'Bricolage Grotesque Variable', 'Bricolage Fallback', 'Asap', sans-serif;
+    font-size: var(--rs-size-h2);
+    font-weight: var(--rs-heading-weight);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .card__login legend::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 6px;
+    background: var(--rs-highlight);
+    border-radius: 1px;
+  }
+
+  // The date tile starts level with the title's first line, not its tape.
+  .event-header .datebox {
+    margin-top: 10px;
+  }
+
+  // "Host" after a name is a word on a chip, so it is not colour alone.
+  .host-label {
+    display: inline-block;
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: var(--rs-accent-wash);
+    color: var(--rs-ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  // The remove icon is a 44px target.
+  .attendee-remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // Saved work on the phone
+  // -----------------------
+  // The status bar keeps its hairline (--rs-edge is the pale line here). The
+  // photo buttons are the outline control: rounded, with the control line. The
+  // row mark is a chip, so its meaning is the words, not only the tint.
+  .device-photo-picker__button {
+    border: 1.5px solid #7a9196;
+    border-radius: var(--rs-radius-control);
+  }
+
+  .device-photo-picker__button:focus-within {
+    outline: 3px solid var(--rs-ink);
+    outline-offset: 2px;
+  }
+
+  .device-photo-picker__remove,
+  .device-photo-picker__blank {
+    border-radius: var(--rs-radius-control);
+  }
+
+  .device-sync-mark__line {
+    padding: 0 10px;
+    border-radius: 999px;
+  }
+
+  // Footer
+  // ------
+  footer a {
+    text-decoration: underline;
+  }
+}
