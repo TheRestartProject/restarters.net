@@ -17,6 +17,9 @@
   },
   "dependencies": {
     "@bootstrap-vue-next/nuxt": "^0.45.8",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
     "@fontsource/asap": "^5.2.9",
     "@fontsource/open-sans": "^5.2.7",
     "@fontsource/patua-one": "^5.2.8",
@@ -48,6 +51,8 @@
     "vue-router": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
     "@nuxt/eslint": "^1.16.0",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vitest/coverage-v8": "^4.1.10",

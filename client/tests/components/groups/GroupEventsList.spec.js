@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GroupEventsList from '../../../app/components/groups/GroupEventsList.vue'
 import { useAuthStore } from '../../../app/stores/auth.js'
 import { useGroupsStore } from '../../../app/stores/groups.js'
@@ -34,6 +34,11 @@ function rowIds(wrapper) {
 describe('components/groups/GroupEventsList', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase: 'https://api.example.test', isApp: false } }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('shows a loading skeleton', () => {
@@ -184,5 +189,15 @@ describe('components/groups/GroupEventsList', () => {
 
     expect(wrapper.find('[data-testid="group-events-calendar-url"]').element.value).toBe(`${window.location.origin}/calendar/group/5`)
     expect(wrapper.find('[data-testid="group-events-calendar-see-all"]').attributes('href')).toBe('/profile/edit/42')
+  })
+
+  // The Android app is served from https://localhost, which no calendar can
+  // reach: the feed lives on the site the app talks to.
+  it('offers the site\'s calendar address in the app', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase: 'https://api.example.test', isApp: true } }))
+    const wrapper = mountComponent({ events: EVENTS, showCalendar: true })
+    await wrapper.find('[data-testid="group-events-calendar"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="group-events-calendar-url"]').element.value).toBe('https://api.example.test/calendar/group/5')
   })
 })

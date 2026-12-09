@@ -275,6 +275,16 @@ tasks:
       - docker exec restarters_client npx vitest run --reporter=default --reporter=junit --outputFile=test-results/vitest.xml
       - cp client/test-results/vitest.xml /tmp/test-results/vitest/results.xml
 
+  android:build:
+    desc: Build the Restarters Android app (debug APK in client/dist-android).
+    summary: |
+      One command, no prompts: npm ci, nuxt generate, cap sync, gradle.
+      Uses this machine's JDK 21 and Android SDK, or Docker when either is missing.
+      Pass options after --, e.g. `task android:build -- --api http://10.0.2.2:8001`
+      (a local stack as seen from the emulator) or `-- --release`.
+    cmds:
+      - client/scripts/build-android.sh {{.CLI_ARGS}}
+
   playwright:seed-data:
     desc: Seed the fixed users/network/group the Playwright suites depend on.
     internal: true

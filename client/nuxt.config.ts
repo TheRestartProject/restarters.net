@@ -19,6 +19,13 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
   ],
 
+  // On the web the login token lives in a cookie. An Android WebView drops
+  // session cookies when the app is closed, which would mean logging in every
+  // time the app is opened, so the app build keeps it in localStorage.
+  piniaPluginPersistedstate: {
+    storage: process.env.NUXT_PUBLIC_IS_APP === 'true' ? 'localStorage' : 'cookies',
+  },
+
   css: [
     // Global brand stylesheet: tokens, Bootstrap 5 overrides, nav, footer,
     // typography, buttons/forms/alerts/cards/tables/tabs base — seeded
