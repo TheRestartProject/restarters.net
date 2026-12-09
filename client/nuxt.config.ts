@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { themeBootScript } from './app/utils/themeBootScript.js'
+import { dropOfflinePrefetch } from './scripts/prefetch-hints.mjs'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -20,6 +21,14 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxt/eslint',
   ],
+
+  hooks: {
+    // The offline layer runs only in the app. Without this every visitor to
+    // the website would download its files in idle time and never use them.
+    'build:manifest'(manifest) {
+      dropOfflinePrefetch(manifest)
+    },
+  },
 
   // On the web the login token lives in a cookie. An Android WebView drops
   // session cookies when the app is closed, which would mean logging in every

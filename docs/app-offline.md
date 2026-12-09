@@ -200,6 +200,19 @@ reload. Then use the devtools Network tab's offline setting. Because the
 website's own `navigator.onLine` is not what is used, the first failed request
 starts a probe; expect a few seconds before the status banner changes.
 
+### What the website pays for it
+
+Nothing runs on the website unless the switch is on, but two things are
+downloaded. The first script every visitor loads holds the wiring that every
+page passes through (the stores, the request layer and the session start-up),
+and that grew by about 9 KB compressed for this work and the looks together.
+The layer's own files (the waiting list, the sender, storage, photos and its
+screens) are separate files. The page would normally ask the browser to fetch
+those in idle time; `scripts/prefetch-hints.mjs`, called from the
+`build:manifest` hook in `nuxt.config.ts`, takes that hint off them and off
+anything reached only through them, so a website visitor never downloads
+them. In the app they are already on the phone.
+
 ## Testing on an emulator
 
 1. `task android:build` from the repository root (needs JDK 21 and an Android
