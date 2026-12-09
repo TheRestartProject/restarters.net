@@ -180,6 +180,42 @@ describe('stores/auth', () => {
       expect(session.site).toBeNull()
     })
 
+    // A sign-in that has run out is found at start-up, before the session has
+    // loaded. The look kept for the first paint has to go then as well, or the
+    // sign-in page and the next start wear the last person's network colours.
+    it('in the app the saved copy of the look goes even before the session has loaded', async () => {
+      vi.stubGlobal('useRuntimeConfig', () => ({ public: { isApp: true } }))
+      const { useSessionStore } = await import('../../app/stores/session.js')
+      const { useThemeStore } = await import('../../app/stores/theme.js')
+      const theme = useThemeStore()
+      theme.setSite(site())
+      expect(localStorage.getItem('restarters_site_theme')).not.toBeNull()
+      const session = useSessionStore()
+      expect(session.loaded).toBe(false)
+      const store = useAuthStore()
+      store.$patch({ token: 'expired', user: null })
+
+      store.clear()
+
+      expect(localStorage.getItem('restarters_site_theme')).toBeNull()
+      expect(theme.siteTheme).toBeNull()
+      expect(theme.siteLogo).toBeNull()
+    })
+
+    it('on the web the saved copy of the look stays', async () => {
+      vi.stubGlobal('useRuntimeConfig', () => ({ public: { isApp: false } }))
+      const { useThemeStore } = await import('../../app/stores/theme.js')
+      const theme = useThemeStore()
+      theme.setSite(site())
+      const store = useAuthStore()
+      store.$patch({ token: 't', user: { id: 1 } })
+
+      store.clear()
+
+      expect(localStorage.getItem('restarters_site_theme')).not.toBeNull()
+      expect(theme.siteTheme).toEqual(site().theme)
+    })
+
     it('on the web the site is the address the browser is on, and stays', async () => {
       vi.stubGlobal('useRuntimeConfig', () => ({ public: { isApp: false } }))
       const { useSessionStore } = await import('../../app/stores/session.js')

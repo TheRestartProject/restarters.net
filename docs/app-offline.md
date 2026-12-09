@@ -204,16 +204,23 @@ starts a probe; expect a few seconds before the status banner changes.
 
 ### What the website pays for it
 
-Nothing runs on the website unless the switch is on, but two things are
-downloaded. The first script every visitor loads holds the wiring that every
-page passes through (the stores, the request layer and the session start-up),
-and that grew by about 9 KB compressed for this work and the looks together.
-The layer's own files (the waiting list, the sender, storage, photos and its
-screens) are separate files. The page would normally ask the browser to fetch
-those in idle time; `scripts/prefetch-hints.mjs`, called from the
-`build:manifest` hook in `nuxt.config.ts`, takes that hint off them and off
-anything reached only through them, so a website visitor never downloads
-them. In the app they are already on the phone.
+Nothing runs on the website unless the switch is on, but some of the code is
+downloaded. Measured on a production build, against the commit before this
+work and the looks:
+
+- The first script every visitor loads grew by about 9 KB compressed (204 KB
+  to 213 KB). It holds the wiring every page passes through: the stores, the
+  request layer, the session start-up and the look code.
+- The item pages carry the photo buttons and the "waiting to send" mark, and
+  the navbar carries the sign-out question, because website components
+  import those directly.
+- The rest of the layer is in files of its own: the waiting list, the sender,
+  storage, the status bar, the sheet and the phone plugins, about 70 KB. The
+  page would normally ask the browser to fetch those in idle time.
+  `scripts/prefetch-hints.mjs`, called from the `build:manifest` hook in
+  `nuxt.config.ts`, takes that hint off them and off anything reached only
+  through them, so a website visitor does not download them. In the app they
+  are already on the phone.
 
 ## Testing on an emulator
 

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { useSessionStore } from './session.js'
 import { useDevicesStore } from './devices.js'
 import { useEventsStore } from './events.js'
+import { useThemeStore } from './theme.js'
 import { getOffline } from '../offline/runtime.js'
 import { clearSession, saveSession, tokenIdOf } from '../offline/sessionCache.js'
 
@@ -160,6 +161,11 @@ export const useAuthStore = defineStore('auth', {
       // the site is the address the browser is on, and stays.
       if (useRuntimeConfig().public?.isApp) {
         session.site = null
+        // Said to the look store directly as well: it otherwise hears about
+        // the site only once the session has loaded, and a sign-in that has
+        // run out is found at start-up, before that. The copy kept for the
+        // first paint must not outlive the person either.
+        useThemeStore().setSite(null)
       }
 
       getOffline()?.sessionChanged?.()?.catch?.(() => {})
