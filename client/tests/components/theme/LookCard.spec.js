@@ -344,6 +344,17 @@ describe('components/theme/LookCard', () => {
     })
   })
 
+  it('a network\'s choices are rows in which a long label wraps beside its box, not under it', () => {
+    const wrapper = mountCard(network({ hasLogo: true }))
+    const rows = wrapper.findAll('.form-check')
+
+    expect(rows).toHaveLength(4)
+    for (const row of rows) {
+      expect(row.classes()).toEqual(expect.arrayContaining(['d-flex', 'align-items-start']))
+      expect(row.find('input').classes()).toEqual(expect.arrayContaining(['flex-shrink-0', 'mt-1']))
+    }
+  })
+
   describe('saving', () => {
     it('saves a group\'s colours, null for an empty one, and says so', async () => {
       groups.updateTheme.mockResolvedValue({ theme: { accent: '#c2410c' } })

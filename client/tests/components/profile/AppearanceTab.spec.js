@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
@@ -43,6 +45,26 @@ describe('components/profile/AppearanceTab', () => {
     for (const key of ['site', 'classic', 'modern']) {
       expect(wrapper.text()).toContain(clientEn.client.theme.appearance[`${key}_description`])
     }
+  })
+
+  // The profile's panels make every label bold and the site's check rows let a
+  // long label drop under its box; on a phone that put each radio on a line
+  // of its own above three lines of bold text.
+  it('lays each choice out as a radio beside its text: bold name, description in normal weight', () => {
+    const wrapper = mountComponent()
+    const options = wrapper.findAll('.appearance-option')
+
+    expect(options).toHaveLength(3)
+    for (const option of options) {
+      expect(option.find('label strong').exists()).toBe(true)
+      expect(option.find('label span').classes()).toContain('fw-normal')
+      // The radio, its label and the sample are the option's direct children,
+      // which is what the grid in the stylesheet places.
+      expect(Array.from(option.element.children).map((child) => child.tagName)).toEqual(['INPUT', 'LABEL', 'DIV'])
+    }
+
+    const source = readFileSync(join(process.cwd(), 'app/components/profile/AppearanceTab.vue'), 'utf8')
+    expect(source).toMatch(/\.appearance-option\s*\{[^}]*display:\s*grid/)
   })
 
   it('says the choice is for this device', () => {

@@ -233,12 +233,14 @@ const logoHintId = computed(() => `look-${props.kind}-logo-hint`)
       <template v-if="isNetwork">
         <fieldset class="mb-3" data-testid="look-preset">
           <legend class="form-label fs-6">{{ t('client.theme.look.start_title') }}</legend>
-          <div v-for="option in ['classic', 'modern']" :key="option" class="form-check">
+          <!-- Each choice is a flex row: the site's check rows float the box,
+               and a long label then drops under it on a phone. -->
+          <div v-for="option in ['classic', 'modern']" :key="option" class="form-check d-flex align-items-start">
             <input
               :id="`look-${kind}-preset-${option}`"
               v-model="preset"
               type="radio"
-              class="form-check-input"
+              class="form-check-input flex-shrink-0 mt-1"
               :name="`look-${kind}-preset`"
               :value="option"
               :data-testid="`look-preset-${option}`"
@@ -248,12 +250,12 @@ const logoHintId = computed(() => `look-${props.kind}-logo-hint`)
           <small class="form-text text-muted d-block">{{ t('client.theme.look.start_help') }}</small>
         </fieldset>
 
-        <div class="form-check mb-1">
+        <div class="form-check d-flex align-items-start mb-1">
           <input
             :id="`look-${kind}-logo`"
             v-model="useLogo"
             type="checkbox"
-            class="form-check-input"
+            class="form-check-input flex-shrink-0 mt-1"
             :disabled="!hasLogo"
             :aria-describedby="hasLogo ? undefined : logoHintId"
             data-testid="look-logo"
@@ -264,12 +266,12 @@ const logoHintId = computed(() => `look-${props.kind}-logo-hint`)
           {{ t('client.theme.look.logo_hint') }}
         </small>
 
-        <div class="form-check mb-3 mt-2">
+        <div class="form-check d-flex align-items-start mb-3 mt-2">
           <input
             :id="`look-${kind}-groups`"
             v-model="groupsOwn"
             type="checkbox"
-            class="form-check-input"
+            class="form-check-input flex-shrink-0 mt-1"
             data-testid="look-groups"
           >
           <label class="form-check-label" :for="`look-${kind}-groups`">{{ t('client.theme.look.groups_own') }}</label>

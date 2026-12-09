@@ -77,7 +77,7 @@ const options = computed(() => [
         >
         <label class="form-check-label" :for="`appearance-${option.id}`">
           <strong>{{ t(`client.theme.appearance.${option.id}`) }}</strong>
-          <span class="d-block text-muted">{{ t(`client.theme.appearance.${option.id}_description`) }}</span>
+          <span class="d-block text-muted fw-normal">{{ t(`client.theme.appearance.${option.id}_description`) }}</span>
         </label>
         <div
           class="appearance-sample"
@@ -95,15 +95,33 @@ const options = computed(() => [
 </template>
 
 <style scoped>
+/* A radio, with its name and description beside it and the sample under
+   them. A grid, because the site's check rows float the box and let a long
+   label drop underneath it, which on a phone left each radio on a line of
+   its own. */
 .appearance-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   margin-bottom: 20px;
 }
 
+.appearance-option .form-check-input {
+  float: none;
+  margin: 3px 10px 0 0;
+}
+
+/* The box of a choice that is not picked has to be seen as well. */
+.appearance-option .form-check-input:not(:checked) {
+  border-color: var(--rs-muted);
+}
+
 .appearance-sample {
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 8px 0 0 27px;
+  margin: 8px 0 0;
   padding: 14px 16px;
   max-width: 340px;
 }
