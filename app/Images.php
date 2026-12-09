@@ -12,7 +12,7 @@ class Images extends Model
      *
      * @var array
      */
-    protected $fillable = ['path', 'alt_text', 'width', 'height', 'created_at', 'updated_at'];
+    protected $fillable = ['path', 'alt_text', 'width', 'height', 'client_uuid', 'created_at', 'updated_at'];
 
     /**
      * The attributes that should be hidden for arrays.

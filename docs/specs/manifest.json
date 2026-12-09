@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-11-24T15:06:02Z",
+    "generatedAt": "2026-12-09T10:59:00Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -335,6 +335,10 @@
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDeviceResourceCarriesClientUuid"
+                        },
+                        {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
                             "test": "testGetDevice"
                         },
@@ -395,22 +399,79 @@
                     "tests": []
                 },
                 {
-                    "story": "As a Host, I can add a photo to a device",
+                    "story": "As a Host, I can add a photo to a device, and sending the same photo twice (for example after a lost reply) adds it once",
                     "persona": "Host",
                     "theme": "Log & edit devices",
                     "method": "DeviceController::uploadImagev2",
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testAttachingTwiceWithOneClientUuidLeavesOnePhotoAndCleansTheSecondUpload"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatAnswersWithoutAUsableUploadKey"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatAfterThePhotoWasRemovedFromTheDeviceDoesNotAttachItAgain"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testClientUuidAttachedToAnotherDeviceIsRefused"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testPermissionIsCheckedBeforeTheClientUuidLookup"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testAttachClientUuidMustBeAUuidAndIsOptional"
+                        }
+                    ]
                 },
                 {
-                    "story": "As a Restarter, I can log a device repair at an event I attended",
+                    "story": "As a Restarter, I can log a device repair at an event I attended, and sending the same repair twice (for example after a lost reply) logs it once",
                     "persona": "Restarter",
                     "theme": "Log & edit repairs",
                     "method": "DeviceController::createDevicev2",
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreatingTwiceWithOneClientUuidLeavesOneDeviceAndNoRepeatedSideEffects"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testSameClientUuidForAnotherEventIsRefusedOnClientUuid"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatWhoseOtherFieldsNoLongerValidateStillGetsTheExistingDevice"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatIsStillRefusedForSomeoneWithNoPermissionOnTheEvent"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreatingWithoutClientUuidIsUnchanged"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testClientUuidMustBeAUuid"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDeviceResourceCarriesClientUuid"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testLosingTheUniqueKeyRaceAnswersAsARepeat"
+                        },
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
                             "test": "testCreateWithUnknownCategory"
@@ -552,6 +613,10 @@
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDeviceResourceCarriesClientUuid"
+                        },
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
                             "test": "testGetDevice"
@@ -3900,6 +3965,6 @@
     },
     "coverage": {
         "annotatedStories": 256,
-        "storiesWithTests": 113
+        "storiesWithTests": 114
     }
 }
