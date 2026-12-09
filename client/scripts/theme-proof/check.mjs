@@ -10,6 +10,7 @@
 import { existsSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildUsage, checkTemplate, styleBlocksOf } from './template-check.mjs'
 import {
   BASE_COMMIT,
   CLIENT,
@@ -28,13 +29,16 @@ import {
   vueStyleAttrs,
   vueStyleBlocks,
   walkFiles,
+  resolveTokens,
+  canonDecl,
 } from './lib.mjs'
 
 const GLOBAL_LABEL = 'app/assets/css/restarters.scss'
 
 // The files that would be checked for the given app directory.
 export function listTargets(appDir) {
-  const vues = walkFiles(appDir, (p) => p.endsWith('.vue') && hasStyle(p)).map((p) => 'app/' + relative(appDir, p))
+  // A file without a <style> block still has a template whose colours the template check reads.
+  const vues = walkFiles(appDir, (p) => p.endsWith('.vue')).map((p) => 'app/' + relative(appDir, p))
   return [GLOBAL_LABEL, ...vues]
 }
 
@@ -57,6 +61,8 @@ export function check({ appDir = join(CLIENT, 'app'), files = [], baseDir = base
   const tokens = loadTokens(appDir)
   const lines = []
   const notes = []
+  let othersCache = null
+  let usage = null
   for (const target of targets) {
     if (target === GLOBAL_LABEL) {
       const base = cachedBase('global', () => flatten(compileScssFile(join(baseDir, GLOBAL_ENTRY))))
@@ -72,8 +78,44 @@ export function check({ appDir = join(CLIENT, 'app'), files = [], baseDir = base
       notes.push(`${target}: not in ${BASE_COMMIT}, nothing to compare with`)
       continue
     }
-    const baseAttrs = cachedBase(`vue-attrs:${rel}`, () => vueStyleAttrs(baseFile))
-    const workAttrs = vueStyleAttrs(join(appDir, rel))
+    const workFile = join(appDir, rel)
+    const hasBaseStyle = hasStyle(baseFile)
+    const hasWorkStyle = hasStyle(workFile)
+    // A block the proof cannot compile (src, an unknown lang) is reported below as a changed attribute.
+    let workCompiled = []
+    let compileError = null
+    try {
+      workCompiled = hasWorkStyle ? vueStyleBlocks(workFile) : []
+    } catch (e) {
+      compileError = e
+    }
+    // Colours moved out of template attributes into verified class rules.
+    const tpl = checkTemplate({
+      file: workFile,
+      baseFile,
+      tokens,
+      get usage() {
+        return (usage ||= buildUsage(appDir))
+      },
+      styleBlocks: styleBlocksOf(workFile, workCompiled, tokens),
+      others: () => (othersCache ||= collectOthers(appDir, tokens, workFile)),
+    })
+    for (const text of tpl.problems) lines.push(`${target} | ${text}`)
+    if (!hasBaseStyle && !hasWorkStyle) continue
+    const verified = new Set(tpl.verified.map((v) => `${v.block}|${v.sel}|${v.prop}`))
+    const baseAttrs = hasBaseStyle ? cachedBase(`vue-attrs:${rel}`, () => vueStyleAttrs(baseFile)) : []
+    let workAttrs = hasWorkStyle ? vueStyleAttrs(workFile) : []
+    const baseBlocks = hasBaseStyle ? cachedBase(`vue:${rel}`, () => vueStyleBlocks(baseFile).map(flatten)) : []
+    let workBlocks = workCompiled.map(flatten)
+    // A verified rule is no difference; a block holding nothing else is dropped with it.
+    const keep = workBlocks.map((entries, i) => {
+      const left = entries.filter((e) => !(e.ctx.length === 0 && verified.has(`${i}|${e.sel}|${e.prop}`)))
+      return { left, dropped: left.length !== entries.length && left.length === 0 }
+    })
+    if (!compileError) {
+      workBlocks = keep.filter((k) => !k.dropped).map((k) => k.left)
+      workAttrs = workAttrs.filter((_, i) => !keep[i].dropped)
+    }
     if (baseAttrs.length !== workAttrs.length) {
       lines.push(`${target} | - | - | <style> blocks | ${baseAttrs.length} -> ${workAttrs.length}`)
       continue
@@ -87,12 +129,7 @@ export function check({ appDir = join(CLIENT, 'app'), files = [], baseDir = base
       lines.push(...attrDiffs)
       continue
     }
-    const baseBlocks = cachedBase(`vue:${rel}`, () => vueStyleBlocks(baseFile).map(flatten))
-    const workBlocks = vueStyleBlocks(join(appDir, rel)).map(flatten)
-    if (baseBlocks.length !== workBlocks.length) {
-      lines.push(`${target} | - | - | <style> blocks | ${baseBlocks.length} -> ${workBlocks.length}`)
-      continue
-    }
+    if (compileError) throw compileError
     workBlocks.forEach((entries, i) => {
       const label = workBlocks.length > 1 ? `${target}#style${i + 1}` : target
       const work = prepareWorking(entries, tokens, baseBlocks[i])
@@ -101,6 +138,26 @@ export function check({ appDir = join(CLIENT, 'app'), files = [], baseDir = base
     })
   }
   return { lines, checked: targets, notes }
+}
+
+// Rules that could reach an element of another file and set a colour property:
+// the working global stylesheet and every other component's unscoped blocks.
+export function collectOthers(appDir, tokens, exceptFile) {
+  const out = []
+  const push = (entries, where) => {
+    for (const e of entries) {
+      const r = resolveTokens(e.val, tokens)
+      out.push({ ...e, val: canonDecl(e.prop, r.value), where })
+    }
+  }
+  push(flatten(compileScssFile(join(appDir, GLOBAL_ENTRY))), 'global stylesheet')
+  for (const f of walkFiles(appDir, (p) => p.endsWith('.vue') && p !== exceptFile && hasStyle(p))) {
+    const attrs = vueStyleAttrs(f)
+    vueStyleBlocks(f).forEach((css, i) => {
+      if (!attrs[i].scoped) push(flatten(css), `${relative(appDir, f)} (unscoped)`)
+    })
+  }
+  return out
 }
 
 const where = (e) => `${e.ctx.length ? e.ctx.join(' > ') : '-'} | ${e.sel || '-'}`

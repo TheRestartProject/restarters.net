@@ -7,14 +7,21 @@
 //
 // Without --no-build it runs `nuxi generate` for the working tree (API base
 // http://localhost:8012) into <proof dir>/work-build; the BASE build is read
-// from <proof dir>/base-build. Compared: every CSS file in _nuxt/, tokens
-// resolved to their classic values, [data-v-hash] reduced to [data-v] in selectors (scoped stays distinct from unscoped), as a
-// multiset of (at-rule, selector, property, value); plus the entry stylesheet
-// in order. Exit 1 on any difference.
-import { spawnSync } from 'node:child_process'
+// from <proof dir>/base-build. The comparison is by meaning, not spelling (see
+// sheet-compare.mjs): selector lists are split, shorthands expanded to
+// longhands, colours/weights/family quoting canonicalised, keyframe scope hashes
+// removed; every rule is compared with the rule of the same component (by scope
+// hash, mapped to the component file) or the same stylesheet, and in order. Additions that are
+// not differences (look-scoped rules, the verified SVG-fill classes, rules of
+// brand-new components) are listed apart. Exit 1 on any difference.
+import { spawnSync, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { CLIENT, PROOF_DIR, describeDiff, diffEntries, flatten, keyOf, loadTokens, prepareWorking } from './lib.mjs'
+import { join, relative } from 'node:path'
+import { BASE_COMMIT, CLIENT, PROOF_DIR, REPO, appDirAt, baseAppDir, flatten, scopeHashes, hasStyle, loadTokens, vueStyleBlocks, walkFiles } from './lib.mjs'
+import { compareSheets } from './sheet-compare.mjs'
+import { buildUsage, checkTemplate, styleBlocksOf } from './template-check.mjs'
+import { collectOthers } from './check.mjs'
 
 const args = process.argv.slice(2)
 const noBuild = args.includes('--no-build')
@@ -49,64 +56,78 @@ for (const d of [baseBuild, workBuild]) {
   }
 }
 
-// The scope hash differs per build, but whether a rule is scoped must not:
-// an unscoped rule reaches elements a scoped one does not.
-const stripScope = (e) => ({ ...e, sel: e.sel.replace(/\[data-v-[0-9a-f]+\]/g, '[data-v]') })
-
-function load(dir) {
-  const files = readdirSync(join(dir, '_nuxt')).filter((f) => f.endsWith('.css'))
-  const all = []
-  let entry = []
-  for (const f of files) {
-    const entries = flatten(readFileSync(join(dir, '_nuxt', f), 'utf8')).map(stripScope)
-    all.push(...entries)
-    if (/^entry\./.test(f)) entry = entries
-  }
-  return { all, entry }
-}
+const load = (dir) =>
+  readdirSync(join(dir, '_nuxt'))
+    .filter((f) => f.endsWith('.css'))
+    .sort()
+    .map((f) => ({ name: f, css: readFileSync(join(dir, '_nuxt', f), 'utf8'), entry: /^entry\./.test(f) }))
 
 const base = load(baseBuild)
 const work = load(workBuild)
-const tokens = loadTokens(join(CLIENT, 'app'))
+const appDir = join(CLIENT, 'app')
+const tokens = loadTokens(appDir)
+const baseEntry = flatten((base.find((f) => f.entry) || { css: '' }).css)
 
-// The :root custom properties Bootstrap compiles live in the entry stylesheet.
-const baseRootEntries = base.entry
-const prepared = prepareWorking(work.all, tokens, baseRootEntries, { tokensRoot: true })
-const preparedEntry = prepareWorking(work.entry, tokens, baseRootEntries, { tokensRoot: true })
-
-const lines = []
-for (const p of prepared.problems) lines.push(`build | ${p.e.ctx.join(' > ') || '-'} | ${p.e.sel || '-'} | ${p.e.prop} | ${p.text}`)
-
-// Multiset comparison across every CSS file.
-const counts = new Map()
-const sample = new Map()
-for (const e of base.all) {
-  const k = keyOf(e)
-  counts.set(k, (counts.get(k) || 0) + 1)
-  sample.set(k, e)
+// The scope hash of a component is sha256(path relative to app/ + source), eight
+// hex digits. The build is of a committed tree that may have moved on, so the
+// hash of every version of a new file since BASE counts.
+function newComponentHashes() {
+  const baseDir = baseAppDir()
+  const revs = execFileSync('git', ['-C', REPO, 'rev-list', `${BASE_COMMIT}..HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const hashes = new Set()
+  for (const f of walkFiles(appDir, (p) => p.endsWith('.vue'))) {
+    const rel = relative(appDir, f)
+    if (existsSync(join(baseDir, rel))) continue
+    const sources = [readFileSync(f, 'utf8')]
+    for (const rev of revs) {
+      try {
+        sources.push(execFileSync('git', ['-C', REPO, 'show', `${rev}:client/app/${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }))
+      } catch {
+        // not in that commit
+      }
+    }
+    for (const src of sources) hashes.add(createHash('sha256').update(rel + src).digest('hex').slice(0, 8))
+  }
+  return hashes
 }
-for (const e of prepared.entries) {
-  const k = keyOf(e)
-  counts.set(k, (counts.get(k) || 0) - 1)
-  if (!sample.has(k)) sample.set(k, e)
-}
-const missing = [] // in BASE, not enough in working
-const extra = [] // in working, not in BASE
-for (const [k, n] of counts) {
-  for (let i = 0; i < Math.abs(n); i++) (n > 0 ? missing : extra).push(sample.get(k))
-}
-const ops = [...missing.map((e) => ({ type: 'del', e })), ...extra.map((e) => ({ type: 'ins', e }))]
-lines.push(...describeDiff(ops, 'all CSS files (multiset)'))
 
-// Ordered comparison of the entry stylesheet.
-lines.push(...describeDiff(diffEntries(base.entry, preparedEntry.entries), 'entry stylesheet (ordered)'))
+// The verified SVG-fill class rules, from the template check of every component.
+function verifiedRules() {
+  const baseDir = baseAppDir()
+  const usage = buildUsage(appDir)
+  let others = null
+  const out = []
+  for (const f of walkFiles(appDir, (p) => p.endsWith('.vue'))) {
+    const rel = relative(appDir, f)
+    const baseFile = join(baseDir, rel)
+    if (!existsSync(baseFile)) continue
+    const compiled = hasStyle(f) ? vueStyleBlocks(f) : []
+    const r = checkTemplate({ file: f, baseFile, tokens, usage, styleBlocks: styleBlocksOf(f, compiled, tokens), others: () => (others ||= collectOthers(appDir, tokens, f)) })
+    out.push(...r.verified)
+  }
+  return out
+}
 
-console.log(`BASE: ${base.all.length} declarations in ${readdirSync(join(baseBuild, '_nuxt')).filter((f) => f.endsWith('.css')).length} css files`)
-console.log(`work: ${work.all.length} declarations in ${readdirSync(join(workBuild, '_nuxt')).filter((f) => f.endsWith('.css')).length} css files`)
-lines.slice(0, max).forEach((l) => console.log(l))
-if (lines.length > max) console.log(`... and ${lines.length - max} more`)
-if (lines.length) {
-  console.log(`\n${lines.length} difference(s)`)
+// Which component file each scope hash in the stylesheets belongs to, so that a
+// rule is compared with the same component's rule and never another's. The
+// working build is of a committed tree that may have moved on: every version
+// since BASE counts.
+function hashFiles() {
+  const revs = execFileSync('git', ['-C', REPO, 'rev-list', `${BASE_COMMIT}..HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  return { base: scopeHashes([baseAppDir()]), work: scopeHashes([appDir, ...revs.map(appDirAt)]) }
+}
+
+const r = compareSheets({ base, work, tokens, baseEntry, verified: verifiedRules(), newHashes: newComponentHashes(), hashFiles: hashFiles() })
+
+const count = (list) => list.reduce((n, f) => n + flatten(f.css).length, 0)
+console.log(`BASE: ${count(base)} declarations in ${base.length} css files`)
+console.log(`work: ${count(work)} declarations in ${work.length} css files`)
+for (const a of r.additions) console.log('addition (not a difference): ' + a)
+for (const n of r.notes) console.log('note: ' + n)
+r.differences.slice(0, max).forEach((l) => console.log(l))
+if (r.differences.length > max) console.log(`... and ${r.differences.length - max} more`)
+if (r.differences.length) {
+  console.log(`\n${r.differences.length} difference(s)`)
   process.exit(1)
 }
-console.log('build CSS identical to BASE: 0 differences')
+console.log('build CSS means the same as BASE: 0 differences')

@@ -69,6 +69,29 @@ export const PAGES = [
     },
   },
   {
+    // The Account tab holds password, language, appearance and delete-account panels; the default tab shows none of them.
+    name: 'state-profile-account-tab',
+    path: '/profile/edit',
+    user: 'host',
+    expect: 'h1',
+    act: async (page) => {
+      await (await need(page, '[data-testid="profile-tab-nav-account"]', 'Account tab')).click()
+      await need(page, '[data-testid="profile-tab-panel-account"]', 'Account panel')
+    },
+  },
+  {
+    // The same tab with the Appearance panel (new, no BASE counterpart) taken out of the page: whatever else differs from BASE shows here.
+    name: 'state-profile-account-tab-without-appearance',
+    path: '/profile/edit',
+    user: 'host',
+    expect: 'h1',
+    act: async (page) => {
+      await (await need(page, '[data-testid="profile-tab-nav-account"]', 'Account tab')).click()
+      await need(page, '[data-testid="profile-tab-panel-account"]', 'Account panel')
+      await page.evaluate(() => document.querySelectorAll('[data-testid="appearance-tab"]').forEach((el) => el.remove()))
+    },
+  },
+  {
     name: 'state-confirm-modal',
     path: '/party/view/41',
     user: 'host',

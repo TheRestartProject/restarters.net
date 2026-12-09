@@ -50,17 +50,37 @@ export function baseCommitReachable() {
 // A copy of client/app at BASE, laid out like the real tree so relative
 // @use / @import resolve exactly as they do in the build.
 export function baseAppDir() {
-  const root = join(PROOF_DIR, 'cache', 'base-src')
+  return appDirAt(BASE_COMMIT)
+}
+
+// The same for any commit.
+export function appDirAt(commit) {
+  const root = join(PROOF_DIR, 'cache', commit === BASE_COMMIT ? 'base-src' : `src-${commit}`)
   const app = join(root, 'client', 'app')
-  const marker = join(root, `.extracted-${BASE_COMMIT}`)
+  const marker = join(root, `.extracted-${commit}`)
   if (!existsSync(marker)) {
     mkdirSync(root, { recursive: true })
-    const tar = execFileSync('git', ['-C', REPO, 'archive', BASE_COMMIT, 'client/app'], { maxBuffer: 1 << 28 })
+    const tar = execFileSync('git', ['-C', REPO, 'archive', commit, 'client/app'], { maxBuffer: 1 << 28 })
     const r = spawnSync('tar', ['-x', '-C', root], { input: tar })
-    if (r.status !== 0) throw new Error('could not extract BASE source: ' + r.stderr)
+    if (r.status !== 0) throw new Error('could not extract source of ' + commit + ': ' + r.stderr)
     writeFileSync(marker, '')
   }
   return app
+}
+
+// Vue's scope id of a component is sha256(path relative to app/ + source),
+// eight hex digits. Returns Map hash -> path relative to app/ for every .vue
+// file under each of the given app directories (several, when a build may have
+// been made from any of a few versions of the tree).
+export function scopeHashes(appDirs) {
+  const out = new Map()
+  for (const appDir of appDirs) {
+    for (const f of walkFiles(appDir, (p) => p.endsWith('.vue'))) {
+      const rel = relative(appDir, f)
+      out.set(createHash('sha256').update(rel + readFileSync(f, 'utf8')).digest('hex').slice(0, 8), rel)
+    }
+  }
+  return out
 }
 
 // ------------------------------------------------------------------- compiling
@@ -410,16 +430,20 @@ export function loadTokens(appDir) {
 // css text -> ordered entries { ctx, sel, prop, val, imp }
 export function flatten(css) {
   const entries = []
+  // rid numbers the rules in document order, so that the declarations of one
+  // rule can be told from those of the next rule with the same selector.
+  let rid = 0
   const walk = (container, ctx, sel) => {
     container.each((n) => {
       if (n.type === 'decl') {
-        entries.push({ ctx, sel, prop: n.prop, val: canonDecl(n.prop, n.value), imp: !!n.important })
+        entries.push({ ctx, sel, prop: n.prop, val: canonDecl(n.prop, n.value), imp: !!n.important, rid })
       } else if (n.type === 'rule') {
+        rid++
         walk(n, ctx, canonSelector(n.selector))
       } else if (n.type === 'atrule') {
         const text = `@${n.name} ${canonParams(n.params)}`.trim()
         if (n.nodes) walk(n, [...ctx, text], sel)
-        else entries.push({ ctx, sel, prop: `@${n.name}`, val: canonParams(n.params), imp: false })
+        else entries.push({ ctx, sel, prop: `@${n.name}`, val: canonParams(n.params), imp: false, rid: ++rid })
       }
     })
   }
@@ -461,8 +485,9 @@ export function isLookScoped(sel) {
 // selector, which the resolved comparison cannot see. So the only one that may
 // appear is the token file's own: once, in a bare :root block, with the value
 // _tokens.scss gives it (`tokensRoot`). Anywhere else it is reported.
-export function prepareWorking(entries, tokens, baseEntries, { tokensRoot = false } = {}) {
+export function prepareWorking(entries, tokens, baseEntries, { tokensRoot = false, fontUse = null, baseFonts = null } = {}) {
   entries = entries.filter((e) => !isLookScoped(e.sel))
+  entries = dropNewFontFaces(entries, tokens, fontUse || fontFamilyUse(entries, tokens), baseFonts || fontFacesOf(baseEntries))
   const problems = []
   const baseRoot = computedRoot(baseEntries)
   const seen = new Set()
@@ -491,6 +516,42 @@ export function prepareWorking(entries, tokens, baseEntries, { tokensRoot = fals
     out.push(entry)
   }
   return { entries: out, problems }
+}
+
+// A font a stylesheet newly defines (@font-face) is an addition, not a change,
+// as long as nothing the classic page can match names it: the family is not in
+// any font-family/font value outside the look scopes (nor in a token's classic
+// value) and BASE did not define it.
+const familyNames = (val) => val.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '').toLowerCase()).filter(Boolean)
+const isFontFace = (e) => e.ctx.length === 1 && /^@font-face\b/.test(e.ctx[0])
+
+// Every family named by a declaration outside @font-face (look-scoped rules already removed).
+export function fontFamilyUse(entries, tokens = {}) {
+  const used = new Set()
+  for (const e of entries) {
+    if (isFontFace(e) || !/^(font-family|font)$/.test(e.prop)) continue
+    for (const f of familyNames(e.val)) used.add(f)
+  }
+  for (const v of Object.values(tokens)) for (const f of familyNames(v)) used.add(f)
+  // `font` shorthand carries a size before the family; every word counts as a possible name.
+  for (const e of entries) if (e.prop === 'font' && !isFontFace(e)) for (const w of e.val.toLowerCase().split(/[\s,"']+/)) used.add(w)
+  return used
+}
+
+export function fontFacesOf(entries) {
+  const out = new Set()
+  for (const e of entries || []) if (isFontFace(e) && e.prop === 'font-family') for (const f of familyNames(e.val)) out.add(f)
+  return out
+}
+
+function dropNewFontFaces(entries, tokens, used, baseFonts) {
+  const drop = new Set()
+  for (const e of entries) {
+    if (!isFontFace(e) || e.prop !== 'font-family') continue
+    const names = familyNames(e.val)
+    if (names.every((f) => !used.has(f) && !baseFonts.has(f))) drop.add(e.rid)
+  }
+  return drop.size ? entries.filter((e) => !(isFontFace(e) && drop.has(e.rid))) : entries
 }
 
 // Bootstrap's :root custom properties, with a resolver for var(--bs-*) chains.
