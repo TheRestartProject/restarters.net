@@ -226,7 +226,7 @@ function stateText(photo) {
 }
 
 .device-photo-picker__note {
-  color: var(--rs-ink, #222);
+  color: var(--rs-ink);
 }
 
 .device-photo-picker__buttons {
@@ -243,16 +243,16 @@ function stateText(photo) {
   min-height: 44px;
   min-width: 44px;
   padding: 0 1rem;
-  border: 2px solid var(--rs-ink, #222);
-  background: var(--rs-paper, #fff);
-  color: var(--rs-ink, #222);
+  border: 2px solid var(--rs-edge);
+  background: var(--rs-paper);
+  color: var(--rs-ink);
   font-weight: 600;
   cursor: pointer;
 }
 
 /* The hidden input is the focus target: show it on the label. */
 .device-photo-picker__button:focus-within {
-  outline: 3px solid var(--rs-accent, #0394a6);
+  outline: 3px solid var(--rs-accent);
   outline-offset: 2px;
 }
 
@@ -282,7 +282,7 @@ function stateText(photo) {
   display: block;
   width: 100px;
   height: 100px;
-  background: var(--rs-line, #ced4da);
+  background: var(--rs-line);
 }
 
 .device-photo-picker__state {
@@ -298,8 +298,8 @@ function stateText(photo) {
   min-height: 44px;
   padding: 0;
   border: 0;
-  background: var(--rs-paper, #fff);
-  color: var(--rs-ink, #222);
+  background: var(--rs-paper);
+  color: var(--rs-ink);
   font-size: 1.4rem;
   line-height: 1;
 }

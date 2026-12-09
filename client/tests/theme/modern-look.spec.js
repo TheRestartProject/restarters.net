@@ -76,6 +76,19 @@ describe('the modern look stylesheet', () => {
 })
 
 // The text pairs the look relies on, read from the tokens it sets.
+describe('the status tokens in both looks', () => {
+  const classic = loadTokens(APP)
+  const pairs = ['waiting', 'unsent', 'sent', 'quiet']
+
+  it.each(pairs)('classic %s text reads on its background at 4.5:1 or better', (name) => {
+    expect(contrast(classic[`--rs-status-${name}-text`], classic[`--rs-status-${name}`])).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('classic keeps the pale backgrounds the saved-work screens were designed with', () => {
+    expect([classic['--rs-status-waiting'], classic['--rs-status-unsent'], classic['--rs-status-sent'], classic['--rs-status-quiet']]).toEqual(['#ffefb8', '#fbd9d5', '#d6efd8', '#e4e7ea'])
+  })
+})
+
 describe('the modern look colours', () => {
   const tokens = {}
   const [first] = rules()
@@ -108,6 +121,10 @@ describe('the modern look colours', () => {
     ['white on danger (badge)', '--rs-on-dark', '--rs-danger'],
     ['white on success (badge)', '--rs-on-dark', '--rs-success'],
     ['footer text on footer', '--rs-footer-text', '--rs-footer-bg'],
+    ['waiting text on its background', '--rs-status-waiting-text', '--rs-status-waiting'],
+    ['not-sent text on its background', '--rs-status-unsent-text', '--rs-status-unsent'],
+    ['all-sent text on its background', '--rs-status-sent-text', '--rs-status-sent'],
+    ['neutral text on its background', '--rs-status-quiet-text', '--rs-status-quiet'],
   ]
 
   it.each(textPairs)('%s reads at 4.5:1 or better', (_name, fg, bg) => {
@@ -139,6 +156,15 @@ describe('the modern look, after review', () => {
   const last = (parts, prop, inMedia) => declsFor(parts, inMedia).filter(([p]) => p === prop).pop()?.[1]
   const first = (parts, prop, inMedia) => declsFor(parts, inMedia).find(([p]) => p === prop)?.[1]
   const px = (v) => parseFloat(v)
+
+  it('gives the saved-work screens the modern shape: rounded photo buttons, a chip for the row mark', () => {
+    const button = ['.device-photo-picker__button']
+    expect(last(button, 'border-radius')).toBe('var(--rs-radius-control)')
+    expect(last(button, 'border')).toMatch(/^1\.5px solid/)
+    expect(last(['.device-photo-picker__button', ':focus-within'], 'outline')).toMatch(/var\(--rs-ink\)/)
+    expect(last(['.device-photo-picker__remove'], 'border-radius')).toBe('var(--rs-radius-control)')
+    expect(last(['.device-sync-mark__line'], 'border-radius')).toBe('999px')
+  })
 
   it('draws the footer language button as a rounded outline control, and pins its menu to the right', () => {
     const toggle = ['.language-bar', 'dropdown-toggle']

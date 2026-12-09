@@ -276,9 +276,9 @@ function onAdded() {
 .event-devices-notice {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid var(--rs-highlight, #f5a623);
-  background: var(--rs-highlight-wash, #fff1c2);
-  color: var(--rs-ink, #222);
+  border-left: 4px solid var(--rs-highlight);
+  background: var(--rs-highlight-wash);
+  color: var(--rs-ink);
 }
 
 .devices-title-icon {

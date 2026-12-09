@@ -411,7 +411,7 @@ function close() {
   flex-direction: column;
   gap: 8px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--rs-line, #ced4da);
+  border-bottom: 1px solid var(--rs-line);
 }
 
 .offline-sheet__line,
@@ -442,7 +442,7 @@ function close() {
   font: inherit;
   text-align: left;
   text-decoration: underline;
-  color: var(--rs-ink, #212529);
+  color: var(--rs-ink);
 }
 
 .offline-sheet__link--small {

@@ -120,6 +120,25 @@
   --rs-line: #d9d9d9;
   --rs-line-bs: #dee2e6;
 
+  // Saved work on the phone
+  // -----------------------
+  // The pale surface and the text that reads on it, for the four states the
+  // "Saved on this phone" screens show. Each background carries its own text
+  // colour: the danger colour above is for text on white, and is too light on
+  // the pale red here.
+  // Something is waiting to be sent.
+  --rs-status-waiting: #ffefb8;
+  --rs-status-waiting-text: #222;
+  // Something was not sent and needs a person.
+  --rs-status-unsent: #fbd9d5;
+  --rs-status-unsent-text: #9b1c1c;
+  // Everything was sent.
+  --rs-status-sent: #d6efd8;
+  --rs-status-sent-text: #222;
+  // No signal, or nothing to say.
+  --rs-status-quiet: #e4e7ea;
+  --rs-status-quiet-text: #222;
+
   // Groups map
   // ----------
   --rs-map-cluster-small: #fff396;

@@ -189,15 +189,9 @@ function onSheetHidden() {
 </template>
 
 <style scoped>
-/* Colours come from theme tokens with a literal fallback; the pale
-   backgrounds are this component's own so dark text always reads on them. */
+/* Each state has its own pale background and the text that reads on it, so
+   the words stay legible whichever look is on. */
 .offline-status {
-  --offline-ink: var(--rs-ink, #212529);
-  --offline-waiting: var(--rs-highlight-wash, #ffefb8);
-  --offline-not-sent: #fbd9d5;
-  --offline-all-sent: #d6efd8;
-  --offline-quiet: #e4e7ea;
-
   position: sticky;
   top: 0;
   /* No higher than the navbar (1000): its dropdown menus open from the edge
@@ -205,22 +199,25 @@ function onSheetHidden() {
      the navbar in the page, so at the same level it still covers content. */
   z-index: 1000;
   min-height: 44px;
-  color: var(--offline-ink);
-  background-color: var(--offline-quiet);
-  border-bottom: 1px solid var(--offline-ink);
+  color: var(--rs-status-quiet-text);
+  background-color: var(--rs-status-quiet);
+  border-bottom: 1px solid var(--rs-edge);
   border-radius: 0;
 }
 
 .offline-status--waiting {
-  background-color: var(--offline-waiting);
+  color: var(--rs-status-waiting-text);
+  background-color: var(--rs-status-waiting);
 }
 
 .offline-status--not-sent {
-  background-color: var(--offline-not-sent);
+  color: var(--rs-status-unsent-text);
+  background-color: var(--rs-status-unsent);
 }
 
 .offline-status--all-sent {
-  background-color: var(--offline-all-sent);
+  color: var(--rs-status-sent-text);
+  background-color: var(--rs-status-sent);
 }
 
 .offline-status__button {
@@ -242,7 +239,7 @@ function onSheetHidden() {
 }
 
 .offline-status__button:focus-visible {
-  outline: 3px solid var(--offline-ink);
+  outline: 3px solid var(--rs-ink);
   outline-offset: -3px;
 }
 

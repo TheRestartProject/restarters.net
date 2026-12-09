@@ -82,7 +82,7 @@ const reason = computed(() => (state.value === 'failed' ? t(REASONS[props.error]
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.25;
-  color: var(--rs-ink, #222);
+  color: var(--rs-ink);
 }
 
 .device-sync-mark__line {
@@ -95,12 +95,13 @@ const reason = computed(() => (state.value === 'failed' ? t(REASONS[props.error]
 
 .device-sync-mark--queued .device-sync-mark__line,
 .device-sync-mark--sending .device-sync-mark__line {
-  background: var(--rs-highlight-wash, #fff1c2);
+  color: var(--rs-status-waiting-text);
+  background: var(--rs-status-waiting);
 }
 
 .device-sync-mark--failed .device-sync-mark__line {
-  background: #fde0e0;
-  color: var(--rs-danger, #9b1c1c);
+  background: var(--rs-status-unsent);
+  color: var(--rs-status-unsent-text);
 }
 
 .device-sync-mark__icon {
@@ -111,6 +112,6 @@ const reason = computed(() => (state.value === 'failed' ? t(REASONS[props.error]
   display: block;
   margin-top: 0.1rem;
   font-weight: 400;
-  color: var(--rs-ink, #222);
+  color: var(--rs-ink);
 }
 </style>

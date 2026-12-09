@@ -22,6 +22,8 @@
 //   white on deep teal #006f80 5.9; deep teal on page 5.4, on wash #e3f3f5 5.1
 //   ink on amber #ffbe5f 8.5; muted #51676c on white 6.0
 //   brand teal #0394a6 is for marks only (3.6 on white), never for text.
+//   status pairs: ink on waiting 13.1; #b42318 on not-sent 5.8; #14633f on all-sent 6.5;
+//   ink on quiet grey 12.1
 
 html[data-rs-theme='modern'] {
   // Ink, lines and fills
@@ -95,6 +97,17 @@ html[data-rs-theme='modern'] {
   --rs-placeholder: #d5e0e2;
   --rs-line: #d5e0e2;
   --rs-line-bs: #d5e0e2;
+
+  // Saved work on the phone: tints of the amber, the danger red, the success
+  // green and the quiet grey, each with a text colour that reads on it.
+  --rs-status-waiting: #fff0cc;
+  --rs-status-waiting-text: #122b31;
+  --rs-status-unsent: #fdeceb;
+  --rs-status-unsent-text: #b42318;
+  --rs-status-sent: #e6f5ee;
+  --rs-status-sent-text: #14633f;
+  --rs-status-quiet: #e3e9e8;
+  --rs-status-quiet-text: #122b31;
 
   // Bootstrap's own status colours are not tokens: point the ones that carry
   // white text (badges, bg-primary) at values that read.
@@ -1560,6 +1573,31 @@ html[data-rs-theme='modern'] {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
+  }
+
+  // Saved work on the phone
+  // -----------------------
+  // The status bar keeps its hairline (--rs-edge is the pale line here). The
+  // photo buttons are the outline control: rounded, with the control line. The
+  // row mark is a chip, so its meaning is the words, not only the tint.
+  .device-photo-picker__button {
+    border: 1.5px solid #7a9196;
+    border-radius: var(--rs-radius-control);
+  }
+
+  .device-photo-picker__button:focus-within {
+    outline: 3px solid var(--rs-ink);
+    outline-offset: 2px;
+  }
+
+  .device-photo-picker__remove,
+  .device-photo-picker__blank {
+    border-radius: var(--rs-radius-control);
+  }
+
+  .device-sync-mark__line {
+    padding: 0 10px;
+    border-radius: 999px;
   }
 
   // Footer

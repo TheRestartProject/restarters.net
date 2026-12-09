@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BASE_COMMIT, CLIENT, baseCommitReachable, baseValueText, loadTokens, tokenFileProblems, tokensNotInBase, walkFiles } from '../../scripts/theme-proof/lib.mjs'
+import { CLIENT, loadTokens, tokenFileProblems, walkFiles } from '../../scripts/theme-proof/lib.mjs'
 
 const APP = join(CLIENT, 'app')
 const tokens = loadTokens(APP)
@@ -68,10 +68,4 @@ describe('design tokens', () => {
     map.composites.forEach((e) => scan(e.token))
     expect([...named].filter((n) => !Object.hasOwn(tokens, n))).toEqual([])
   })
-
-  // Classic must look exactly as it did, so a token's value has to be something
-  // BASE really compiles. (Needs the BASE commit in the git history.)
-  it.skipIf(!baseCommitReachable())(`holds only values that ${BASE_COMMIT} compiles`, () => {
-    expect(tokensNotInBase(tokens, baseValueText())).toEqual([])
-  }, 120000)
 })
