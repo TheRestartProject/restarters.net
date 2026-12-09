@@ -15,6 +15,8 @@ const BACKOFF_FIRST_MS = 5000
 const BACKOFF_MAX_MS = 300000
 const REFUSALS_BEFORE_FAILED = 5
 const RECENT_RESULTS = 200
+const PROBES_BEFORE_DOUBT = 3
+const SUSPECT_EVERY_MS = 300000
 
 const isObject = (v) => v !== null && typeof v === 'object'
 
@@ -498,7 +500,7 @@ export function createSyncEngine({
       return result
     }
 
-    while (!stopped && !paused) {
+    while (!stopped && !paused && !offline()) {
       const next = await nextOp()
       if (!next) {
         break
@@ -520,12 +522,17 @@ export function createSyncEngine({
   // server holds (photo ids, totals). Failing here loses nothing.
   async function refresh(eventId) {
     let saved = false
+    // Whose list this is is settled when the request goes out.
+    const requestOwner = outbox.ownerId()
     try {
       for (let tryNo = 0; tryNo < 2 && !saved; tryNo += 1) {
-        const gen = await outbox.gen(eventId)
+        const gen = await outbox.gen(eventId, requestOwner)
         const list = await viaApi(() => api.listDevices(eventId), listReply)
         noteSuccess()
-        saved = await outbox.saveServerList(eventId, list.data, gen)
+        saved = await outbox.saveServerList(eventId, list.data, gen, requestOwner)
+        if (!saved && requestOwner !== outbox.ownerId()) {
+          break
+        }
       }
     } catch (error) {
       if (!(error instanceof ApiFail)) {
@@ -560,12 +567,27 @@ export function createSyncEngine({
     }
   }
 
+  // Offline, the connectivity probe finds the signal again and kicks the
+  // sender; a pass before that only fails, and each failure would mark the
+  // item as possibly on the server.
+  // A probe that has failed several times in a row is not trusted for ever
+  // (the endpoint may be answering wrongly, or the link too slow for it): one
+  // real attempt is allowed now and then, and any answer it gets puts the app
+  // back online.
+  let lastSuspectAt = -Infinity
+  const suspectOffline = () =>
+    (connectivity?.failedProbes ?? 0) >= PROBES_BEFORE_DOUBT && monotonicNow() - lastSuspectAt >= SUSPECT_EVERY_MS
+
+  const certainlyOffline = () =>
+    connectivity?.online === false && (connectivity.failedProbes ?? 0) < PROBES_BEFORE_DOUBT
+  const offline = () => connectivity?.online === false && !suspectOffline()
+
   async function rearm() {
     if (timer !== null) {
       clearTimer(timer)
       timer = null
     }
-    if (stopped || !isVisible() || !(await anythingSendable()) || stopped || timer !== null) {
+    if (stopped || certainlyOffline() || !isVisible() || !(await anythingSendable()) || stopped || timer !== null) {
       return
     }
     timer = setTimer(() => {
@@ -576,9 +598,19 @@ export function createSyncEngine({
 
   async function oneRun() {
     let result
+    if (offline()) {
+      // Nobody should wait for an answer that cannot come.
+      settlePending({ all: true })
+
+      return
+    }
+    const doubted = connectivity?.online === false
     try {
       await confirmSession().catch(() => {})
       result = await pass()
+      if (doubted) {
+        lastSuspectAt = monotonicNow()
+      }
       setProblem('storage', false)
       // Someone else signing in leaves nothing to ask them for.
       if (!result.hardStop && !(await anythingSendable())) {
@@ -644,7 +676,18 @@ export function createSyncEngine({
     return running
   }
 
+  // Asking to send looks for the signal first, so a wrong "offline" reading
+  // does not stand in the way of a person who has said "send now".
   function flush() {
+    if (connectivity?.online === false && connectivity.check) {
+      return connectivity
+        .check()
+        .catch(() => {
+          // Whatever it found, the run below decides from the state it left.
+        })
+        .then(() => kick('flush'))
+    }
+
     return kick('flush')
   }
 

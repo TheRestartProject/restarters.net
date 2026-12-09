@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-12-09T13:46:17Z",
+    "generatedAt": "2026-12-09T13:53:58Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -433,6 +433,10 @@
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
                             "test": "testAttachClientUuidMustBeAUuidAndIsOptional"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDevicePhotosCarryTheirClientUuidOrNull"
                         }
                     ]
                 },
@@ -475,6 +479,10 @@
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
                             "test": "testLosingTheUniqueKeyRaceAnswersAsARepeat"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreateAndUpdateBothAnswerWithANumericId"
                         },
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
@@ -587,6 +595,10 @@
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreateAndUpdateBothAnswerWithANumericId"
+                        },
                         {
                             "file": "tests/Feature/Devices/CategoryTest.php",
                             "test": "testCategoryChange"
@@ -734,7 +746,12 @@
                     "method": "EventController::devicesv2",
                     "class": "App\\Http\\Controllers\\API\\EventController",
                     "file": "app/Http/Controllers/API/EventController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDevicePhotosCarryTheirClientUuidOrNull"
+                        }
+                    ]
                 },
                 {
                     "story": "As a Guest, I can view event details via the API",
@@ -744,6 +761,10 @@
                     "class": "App\\Http\\Controllers\\API\\EventController",
                     "file": "app/Http/Controllers/API/EventController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
                         {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetEventsForGroup"
@@ -1472,6 +1493,10 @@
                     "file": "app/Http/Controllers/API/EventController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
+                        {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetEventsForGroup"
                         },
@@ -1674,6 +1699,10 @@
                     "class": "App\\Http\\Controllers\\API\\GroupController",
                     "file": "app/Http/Controllers/API/GroupController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
                         {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetWithTheTokenInThePath"
@@ -2325,6 +2354,10 @@
                     "class": "App\\Http\\Controllers\\API\\GroupController",
                     "file": "app/Http/Controllers/API/GroupController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
                         {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetWithTheTokenInThePath"
@@ -3969,6 +4002,6 @@
     },
     "coverage": {
         "annotatedStories": 256,
-        "storiesWithTests": 114
+        "storiesWithTests": 115
     }
 }

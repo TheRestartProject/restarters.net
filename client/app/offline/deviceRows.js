@@ -45,6 +45,12 @@ function charWidth(code) {
 }
 
 /** Mirrors Str::limit($problem, 60) as Device::getShortProblem() applies it. */
+// A removal names the image by its place on the item, or, when the upload's
+// reply was lost, by the id this phone gave it.
+const removedBy = (op, image) =>
+  (op.idxref !== null && op.idxref !== undefined && image.idxref === op.idxref) ||
+  (!!op.clientUuid && image.client_uuid === op.clientUuid)
+
 export function shortProblem(problem, limit = 60) {
   const text = problem === null || problem === undefined ? '' : String(problem)
   const chars = Array.from(text)
@@ -191,7 +197,7 @@ export function applyOutbox(serverDevices, ops, { idMap = {}, categories = [], u
         pending = pending || []
         pending.push({ photoId: op.photoId, state: op.state, code: op.lastError?.code })
       } else if (op.kind === 'photo.remove') {
-        slot.row = { ...slot.row, images: (slot.row.images || []).filter((i) => i.idxref !== op.idxref) }
+        slot.row = { ...slot.row, images: (slot.row.images || []).filter((i) => !removedBy(op, i)) }
       }
       states.push(op.state)
       if (!firstError && op.lastError?.code) {

@@ -213,7 +213,7 @@ describe('sending', () => {
   })
 
   it('never sends another person\'s items, even when someone is confirmed', async () => {
-    const s = await started()
+    const s = await started({ signal: true })
     await s.services.outbox.addCreate(5, PAYLOAD)
     s.session.user = { id: 8 }
     s.services.confirmSession(8)
@@ -222,6 +222,21 @@ describe('sending', () => {
 
     expect(s.rawApi.device.create).not.toHaveBeenCalled()
     expect(s.offlineStore.otherUsers).toBe(true)
+  })
+
+  it('send now with no signal sends nothing and leaves the item never-sent; the signal coming back sends it', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    s.services.confirmSession(7)
+    await s.services.outbox.addCreate(5, PAYLOAD)
+
+    await s.offlineStore.sendNow()
+
+    expect(s.rawApi.device.create).not.toHaveBeenCalled()
+    expect(await s.services.outbox.ops({ mine: true })).toMatchObject([{ mayBeOnServer: false, attempts: 0 }])
+
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.rawApi.device.create).toHaveBeenCalledTimes(1))
   })
 
   it('end to end: no signal, add, edit, signal returns, one create goes out with the edit', async () => {
@@ -271,6 +286,7 @@ describe('sending', () => {
     await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
     await s.services.outbox.saveServerList(5, [serverRow(100)])
     s.services.confirmSession(7)
+    await comesBack(s)
 
     await s.services.deviceApi.addPhoto(5, 100, { name: 'a.jpg' })
 
@@ -305,7 +321,7 @@ describe('sending', () => {
   })
 
   it('a problem from the sender shows on the store', async () => {
-    const s = await started()
+    const s = await started({ signal: true })
     await s.services.outbox.addCreate(5, PAYLOAD)
     s.rawApi.device.create.mockRejectedValue(Object.assign(new Error('x'), { name: 'APIError', status: 401, data: {} }))
     s.services.confirmSession(7)
@@ -318,7 +334,7 @@ describe('sending', () => {
 
 describe('an item refused after the wait', () => {
   it('reads the event again so the row says not sent', async () => {
-    const s = await started()
+    const s = await started({ signal: true })
     s.services.confirmSession(7)
     s.rawApi.device.create.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'APIError', status: 422, data: {} }))
     await s.services.outbox.addCreate(5, PAYLOAD)
@@ -345,17 +361,18 @@ describe('what the screens read', () => {
 
   it('a save that went straight through shows no toast', async () => {
     const s = await started()
-    s.link.up = true
+    await comesBack(s)
     s.services.confirmSession(7)
 
     await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
 
-    expect(s.toast.toasts).toEqual([])
+    // The first background save of pages may announce itself; the item itself does not.
+    expect(s.toast.toasts.filter((x) => !x.message.includes('first_save'))).toEqual([])
   })
 
   it('a save that went straight through shows no toast even while another item waits', async () => {
     const s = await started()
-    s.link.up = true
+    await comesBack(s)
     s.services.confirmSession(7)
     const failing = Object.assign(new Error('Server error'), { status: 503, data: null })
     s.rawApi.device.create.mockRejectedValueOnce(failing)
@@ -385,7 +402,7 @@ describe('what the screens read', () => {
 
   it('remembers when something was last sent, even when other items are still waiting', async () => {
     const s = await started()
-    s.link.up = true
+    await comesBack(s)
     s.services.confirmSession(7)
     s.rawApi.device.create
       .mockImplementationOnce(async () => ({ id: 101, device: serverRow(101), stats: {} }))
@@ -462,7 +479,7 @@ describe('who is signed in becomes known after the layer started', () => {
 
   it('a send that completes is remembered across a restart', async () => {
     const s = await started()
-    s.link.up = true
+    await comesBack(s)
     s.services.confirmSession(7)
     await s.services.outbox.addCreate(5, PAYLOAD)
     await s.offlineStore.sendNow()
@@ -476,7 +493,7 @@ describe('the buttons on the sheet', () => {
   it('send now flushes and resolves when the flush has finished', async () => {
     const s = await started()
     await s.services.outbox.addCreate(5, PAYLOAD)
-    s.link.up = true
+    await comesBack(s)
     s.services.confirmSession(7)
 
     await s.offlineStore.sendNow()
@@ -486,7 +503,7 @@ describe('the buttons on the sheet', () => {
   })
 
   it('try again makes a not-sent item waiting and sends it', async () => {
-    const s = await started()
+    const s = await started({ signal: true })
     s.services.confirmSession(7)
     s.rawApi.device.create.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'APIError', status: 422, data: {} }))
     const op = await s.services.outbox.addCreate(5, PAYLOAD)
@@ -500,7 +517,7 @@ describe('the buttons on the sheet', () => {
   })
 
   it('remove from this phone discards the item and reads the event again', async () => {
-    const s = await started()
+    const s = await started({ signal: true })
     s.services.confirmSession(7)
     s.rawApi.device.create.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'APIError', status: 422, data: {} }))
     const op = await s.services.outbox.addCreate(5, PAYLOAD)

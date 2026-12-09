@@ -1023,3 +1023,194 @@ describe('a list reply with an element that is not an item', () => {
     expect((await s.ops()).every((o) => o.state !== 'sending')).toBe(true)
   })
 })
+
+describe('no signal', () => {
+  const HOURS = 3600 * 1000
+
+  it('six hours offline with items waiting make no send attempts', async () => {
+    const s = setup()
+    s.connectivity.online = false
+    await s.outbox.addCreate(5, PAYLOAD)
+    await s.outbox.addUpdate(5, 100, B)
+    await s.outbox.removePhoto(5, 100, { idxref: 3 })
+    await s.engine.start()
+    await vi.advanceTimersByTimeAsync(6 * HOURS)
+
+    expect(s.api.calls).toEqual([])
+    expect(s.photos.uploads).toEqual([])
+    for (const op of await s.ops()) {
+      expect(op).toMatchObject({ state: 'queued', mayBeOnServer: false, attempts: 0 })
+    }
+  })
+
+  it('a flush while offline sends nothing and returns at once', async () => {
+    const s = setup()
+    s.connectivity.online = false
+    await s.outbox.addCreate(5, PAYLOAD)
+    await s.engine.flush()
+    const waited = s.engine.waitFor((await s.ops())[0].id, 4000)
+    s.engine.kick('saved')
+    await expect(waited).resolves.toEqual({ status: 'pending' })
+
+    expect(s.api.calls).toEqual([])
+  })
+
+  it('the first pass after the signal returns sends everything, and the timer runs again', async () => {
+    const s = setup()
+    s.connectivity.online = false
+    await s.outbox.addCreate(5, PAYLOAD)
+    await s.engine.start()
+    await vi.advanceTimersByTimeAsync(2 * HOURS)
+    expect(s.api.calls).toEqual([])
+
+    s.connectivity.online = true
+    await s.engine.kick('online')
+
+    expect(s.api.count('createDevice')).toBe(1)
+    expect(await s.ops()).toEqual([])
+  })
+
+  it('does not keep a timer for a queue that cannot be sent', async () => {
+    const s = setup()
+    await s.outbox.addCreate(5, PAYLOAD)
+    s.connectivity.online = false
+    s.api.script('createDevice', noResponse())
+    s.connectivity.online = true
+    await s.engine.flush()
+    s.connectivity.online = false
+    await s.engine.flush()
+    const before = s.api.calls.length
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+
+    expect(s.api.calls.length).toBe(before)
+  })
+
+  it('an item added offline and then edited goes as one create with the merged values', async () => {
+    const s = setup()
+    s.connectivity.online = false
+    const op = await s.outbox.addCreate(5, PAYLOAD)
+    await s.engine.kick('saved')
+    await s.outbox.addUpdate(5, op.localId, { ...PAYLOAD, brand: 'Edited' })
+    await s.engine.kick('saved')
+    expect(s.api.calls).toEqual([])
+
+    s.connectivity.online = true
+    await s.engine.kick('online')
+
+    expect(s.api.names().filter((n) => n === 'createDevice' || n === 'updateDevice')).toEqual(['createDevice'])
+    expect(s.api.callsOf('createDevice')[0].args[0].brand).toBe('Edited')
+  })
+
+  it('an item added offline and then deleted leaves nothing to send', async () => {
+    const s = setup()
+    s.connectivity.online = false
+    const op = await s.outbox.addCreate(5, PAYLOAD)
+    await s.engine.kick('saved')
+    await s.outbox.addDelete(5, op.localId)
+    await s.engine.kick('saved')
+
+    expect(await s.ops()).toEqual([])
+    s.connectivity.online = true
+    await s.engine.kick('online')
+    expect(s.api.calls.filter((c) => c.name !== 'getEvent' && c.name !== 'listDevices')).toEqual([])
+  })
+
+  it('sending in the middle of a pass stops when the signal goes', async () => {
+    const s = setup()
+    await s.outbox.addCreate(5, PAYLOAD)
+    await s.outbox.addCreate(5, B)
+    s.api.script('createDevice', () => {
+      s.connectivity.online = false
+
+      return { id: 101, device: serverRow(101), stats: {} }
+    })
+    await s.engine.flush()
+
+    expect(s.api.count('createDevice')).toBe(1)
+    expect(await s.ops()).toHaveLength(1)
+  })
+})
+
+describe('the saved list belongs to the person who asked', () => {
+  it('the sender does not save a refreshed list under someone who signed in meanwhile', async () => {
+    const s = setup()
+    await s.outbox.addUpdate(5, 100, B)
+    const gate = deferred()
+    s.api.script('listDevices', () => gate.promise)
+    const done = s.engine.flush()
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.waitFor(() => expect(s.api.count('listDevices')).toBe(1))
+
+    s.state.owner = 'tok2'
+    gate.resolve({ data: [serverRow(100, { brand: 'Mine' })] })
+    await done
+
+    expect((await s.storage.all('eventDevices')).map((r) => r.key)).not.toContain('tok2|5')
+    expect((await s.storage.all('eventDevices')).every((r) => r.devices === null)).toBe(true)
+  })
+})
+
+describe('removing a photo whose upload reply was lost', () => {
+  async function lost(images) {
+    const s = setup()
+    s.photos.put('p1')
+    const add = await s.outbox.addPhoto(5, 100, 'p1')
+    await s.outbox.markSending(add)
+    await s.outbox.markQueued(add)
+    await s.outbox.removePhoto(5, 100, { photoId: 'p1' })
+    s.api.script('listDevices', () => ({ data: [serverRow(100, { images: images(add.clientUuid) })] }))
+    await s.engine.flush()
+
+    return s
+  }
+
+  it('deletes the image found by client uuid, by its idxref', async () => {
+    const s = await lost((uuid) => [
+      { id: 1, idxref: 4, path: 'x.jpg', client_uuid: null },
+      { id: 2, idxref: 9, path: 'y.jpg', client_uuid: uuid },
+    ])
+
+    expect(s.api.callsOf('deleteImage')[0].args).toEqual([100, 9])
+    expect(await s.ops()).toEqual([])
+  })
+
+  it('completes quietly when no image carries it', async () => {
+    const s = await lost(() => [{ id: 1, idxref: 4, path: 'x.jpg', client_uuid: null }])
+
+    expect(s.api.count('deleteImage')).toBe(0)
+    expect(await s.ops()).toEqual([])
+  })
+})
+
+describe('a wrong offline reading', () => {
+  it('Send now probes first and sends when the probe finds the signal', async () => {
+    const s = setup()
+    await s.outbox.addCreate(5, PAYLOAD)
+    s.connectivity.online = false
+    s.connectivity.check = vi.fn(async () => {
+      s.connectivity.online = true
+
+      return true
+    })
+    await s.engine.flush()
+
+    expect(s.connectivity.check).toHaveBeenCalledTimes(1)
+    expect(s.api.count('createDevice')).toBe(1)
+  })
+
+  it('a probe that keeps failing does not stop sending for ever', async () => {
+    const s = setup()
+    await s.outbox.addCreate(5, PAYLOAD)
+    s.connectivity.online = false
+    s.connectivity.failedProbes = 3
+    s.connectivity.check = vi.fn(async () => false)
+    s.connectivity.reportResponse = vi.fn(() => {
+      s.connectivity.online = true
+    })
+    await s.engine.start()
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
+
+    expect(s.api.count('createDevice')).toBe(1)
+    expect(await s.ops()).toEqual([])
+  })
+})

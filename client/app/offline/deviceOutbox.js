@@ -54,7 +54,7 @@ export function createDeviceOutbox({
   const ownerId = () => (typeof owner === 'function' ? owner() : owner)
   // The route gives a string and the event object a number; both must reach
   // the same list, so ids are numbers wherever they are stored or compared.
-  const listKey = (eventId) => `${ownerId()}|${Number(eventId)}`
+  const listKey = (eventId, forOwner = ownerId()) => `${forOwner}|${Number(eventId)}`
   const run = (mode, fn) => storage.transact(TOUCHED, mode, fn)
 
   // ---- reading inside a transaction -------------------------------------
@@ -501,13 +501,18 @@ export function createDeviceOutbox({
 
   // ---- the saved server list ---------------------------------------------
 
-  async function gen(eventId) {
-    return (await storage.get('eventDevices', listKey(eventId)))?.gen || 0
+  async function gen(eventId, forOwner = ownerId()) {
+    return (await storage.get('eventDevices', listKey(eventId, forOwner)))?.gen || 0
   }
 
-  async function saveServerList(eventId, devices, expectedGen) {
+  // requestOwner is who was signed in when the request went out: an answer
+  // that comes back after someone else signed in is not theirs to keep.
+  async function saveServerList(eventId, devices, expectedGen, requestOwner = ownerId()) {
     return run('readwrite', async (tx) => {
-      const key = listKey(eventId)
+      if (requestOwner !== ownerId()) {
+        return false
+      }
+      const key = listKey(eventId, requestOwner)
       const rec = await tx.get('eventDevices', key)
       const current = rec?.gen || 0
       if (expectedGen !== undefined && expectedGen !== current) {
@@ -766,6 +771,7 @@ export function createDeviceOutbox({
     restore,
     saveServerList,
     gen,
+    ownerId,
     readList,
     summary,
     ops,

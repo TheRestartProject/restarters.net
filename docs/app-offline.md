@@ -10,6 +10,10 @@ what they were last looking at, lets them record, edit and delete repair items
 and add photos, and sends all of it once the signal returns. The website does
 not do any of this: with the layer off, every caller sees `null` from
 `getOffline()` (`runtime.js`) and behaves exactly as the website always has.
+It does not pay for it either: the plugin imports the layer only when the
+switch is on, and the status bar, sheet and sign-out dialog are loaded lazily
+(`defineAsyncComponent`) and rendered only when the store says the layer is on
+or unavailable, so they are not in the first download.
 
 ## What is kept on the phone, and where
 
@@ -57,8 +61,33 @@ and device transfers. Release builds are not debuggable.
 item's own changes wait behind each other; other items carry on. Nothing leaves
 the waiting list until the server has answered for it, so a lost reply only
 ever means "send the same thing again". A lock (`restarters-sync`) stops two
-tabs sending together. A timer retries every 30 seconds, and the end of a
-connectivity outage starts a send at once.
+tabs sending together. A timer retries every 30
+seconds, but only while the app is online and something can be sent (or the
+session is still waiting for confirmation). While `connectivity.online` is
+false no pass starts, from the timer or a save ("Send now" probes first, see below): a send that
+cannot get an answer would only mark the item as possibly on the server, which
+stops a later edit being folded into the waiting create and a delete simply
+dropping it, and on a weak signal costs up to the 20 second timeout each. An
+item added with no signal therefore stays never-sent until the signal returns.
+Offline, the probe schedule in `connectivity.js` finds the signal again, and
+when it flips to online the sender is started at once. A pass in progress stops
+when the signal goes. "Send now" probes at once and waits for the result before
+deciding there is nothing to send. A probe that has failed three times in a row
+is not trusted for ever (the endpoint may be answering wrongly, or the link too
+slow for it): the sender then makes one real attempt every five minutes, and
+any answer it gets puts the app back online.
+
+A list the server sent (the item list of an event, saved so it can be shown
+with no signal) is saved under the person who was signed in when the request
+went out. If someone else has signed in by the time the answer arrives, it is
+dropped (`deviceApi.js`, and the sender's refresh after a pass). The read cache
+(`apiCache.js`) does the same.
+
+A photo removal whose upload reply was lost finds the photo in the item's
+fresh list by its `client_uuid` (each image in a device's `images` carries
+`client_uuid`, null when it has none) and deletes it by its `idxref`; when it
+is not there the removal completes quietly. Until then the item shows without
+the photo, whether the removal names it by `idxref` or by `client_uuid`.
 
 What each outcome means (`errors.js`, `classify`):
 

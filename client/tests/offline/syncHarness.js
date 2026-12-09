@@ -116,7 +116,7 @@ export function setup({ user = 7, withLocks = false } = {}) {
   const h = harness({ user })
   const api = fakeApi({ devices: [serverRow(100)], next: 101 })
   const photos = fakePhotos()
-  const connectivity = { reportNoResponse: vi.fn(), reportResponse: vi.fn() }
+  const connectivity = { online: true, reportNoResponse: vi.fn(), reportResponse: vi.fn() }
   const clock = { t: 1000 }
   const flags = { can: true, visible: true }
   const problems = []

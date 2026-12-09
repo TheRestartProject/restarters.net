@@ -1,12 +1,13 @@
 <script setup>
-import { onMounted } from 'vue'
-import SignOutDialog from '~/components/offline/SignOutDialog.vue'
+import { defineAsyncComponent, onMounted } from 'vue'
 import { useSignOutFlow } from '~/components/offline/signOutFlow.js'
 import { useOfflineStore } from '~/stores/offline.js'
 
 // /logout was a Laravel route on live. The wiki's user menu links to it (UserController::getUserMenus), and so
 // does the navbar's Logout, which handles a plain click itself but not one opened in a new tab. Logs out and goes
 // to the login page, as the navbar does. With items still waiting on the phone it asks first, like the navbar.
+// The dialog is only ever asked for when items wait on the phone.
+const SignOutDialog = defineAsyncComponent(() => import('~/components/offline/SignOutDialog.vue'))
 const offlineStore = useOfflineStore()
 const signOutFlow = useSignOutFlow(() => navigateTo('/login', { replace: true }))
 

@@ -41,7 +41,7 @@ function build({ online = true, waitMs = 40 } = {}) {
     photos,
     storage: s.storage,
     connectivity,
-    owner: () => 'tok1',
+    owner: () => s.state.owner,
     noteServedFromCache: (...a) => noted.served.push(a),
     noteNotSaved: (...a) => noted.notSaved.push(a),
     changed: (info) => noted.changed.push(info),
@@ -427,5 +427,21 @@ describe('pass-throughs', () => {
     for (const name of ['categories', 'categoryClusters', 'brands', 'search', 'latestRepairedEvent', 'uploadImage', 'deleteImage']) {
       expect(typeof s.wrapper[name]).toBe('function')
     }
+  })
+})
+
+describe('a list is saved only for the person who asked for it', () => {
+  it('a list answered after someone else signed in is not saved under them', async () => {
+    const s = build()
+    const gate = deferred()
+    s.rawEvent.devices.mockImplementationOnce(() => gate.promise)
+    const read = s.wrapper.devices(5)
+    await vi.waitFor(() => expect(s.rawEvent.devices).toHaveBeenCalled())
+
+    s.state.owner = 'tok2'
+    gate.resolve({ data: [serverRow(100)] })
+    await read.catch(() => {})
+
+    expect(await s.storage.all('eventDevices')).toEqual([])
   })
 })

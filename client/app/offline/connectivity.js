@@ -27,6 +27,8 @@ export function createConnectivity({
   let retryTimer = null
   let hintTimer = null
   let hintPending = false
+  let failedProbes = 0
+  let current = null
 
   function cancelRetry() {
     if (retryTimer !== null) {
@@ -63,10 +65,18 @@ export function createConnectivity({
     }, delay)
   }
 
-  async function runProbe() {
+  function runProbe() {
     if (running || stopped) {
-      return
+      return current ?? Promise.resolve()
     }
+    current = probeOnce().finally(() => {
+      current = null
+    })
+
+    return current
+  }
+
+  async function probeOnce() {
     running = true
     cancelRetry()
     const before = evidence
@@ -85,10 +95,12 @@ export function createConnectivity({
 
     if (ok) {
       step = 0
+      failedProbes = 0
       setOnline(true)
 
       return
     }
+    failedProbes += 1
 
     // An answer that arrived while the probe was in flight is newer proof
     // that the network works than the probe's failure.
@@ -114,12 +126,29 @@ export function createConnectivity({
       return online
     },
 
+    // How many probes in a row have failed: a probe that keeps failing while
+    // the site is reachable must not hold the sender back for ever.
+    get failedProbes() {
+      return failedProbes
+    },
+
+    // Probes now (joining one already running) and says what it found.
+    async check() {
+      if (stopped) {
+        return online
+      }
+      await runProbe()
+
+      return online
+    },
+
     reportResponse() {
       if (stopped) {
         return
       }
       evidence += 1
       step = 0
+      failedProbes = 0
       cancelRetry()
       setOnline(true)
     },

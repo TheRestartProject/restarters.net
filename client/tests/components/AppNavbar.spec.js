@@ -36,6 +36,14 @@ function setLoggedInUser(user) {
   useAuthStore().token = 'tok-1'
 }
 
+// The module body runs only when something asks for the dialog.
+const dialogLoaded = vi.hoisted(() => ({ count: 0 }))
+vi.mock('../../app/components/offline/SignOutDialog.vue', async (importOriginal) => {
+  dialogLoaded.count += 1
+
+  return importOriginal()
+})
+
 describe('AppNavbar', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -148,6 +156,7 @@ describe('AppNavbar', () => {
 
     expect(authStore.logout).toHaveBeenCalledTimes(1)
     expect(navigateToMock).toHaveBeenCalledWith('/login')
+    expect(dialogLoaded.count).toBe(0)
   })
 
   // Mirrors legacy's resources/js/app.js scroll listener (hide-on-scroll

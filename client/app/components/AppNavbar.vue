@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '~/stores/session.js'
 import { useOfflineStore } from '~/stores/offline.js'
@@ -14,7 +14,6 @@ import IconGroups from './icons/IconGroups.vue'
 import IconWiki from './icons/IconWiki.vue'
 import IconAdmin from './icons/IconAdmin.vue'
 import AppNotifications from './AppNotifications.vue'
-import SignOutDialog from './offline/SignOutDialog.vue'
 import { useSignOutFlow } from './offline/signOutFlow.js'
 
 // Driven entirely by the session store (design.md §6.2 task brief): a null
@@ -24,6 +23,9 @@ import { useSignOutFlow } from './offline/signOutFlow.js'
 // bridge (design.md §4.3, useSsoBridge) on click - the plain href stays as
 // a fallback for open-in-new-tab/right-click, but lands unauthenticated
 // there since a fresh ticket can only be minted on click.
+// The dialog is only ever asked for when items wait on the phone.
+const SignOutDialog = defineAsyncComponent(() => import('./offline/SignOutDialog.vue'))
+
 const { t } = useI18n()
 const sessionStore = useSessionStore()
 const offlineStore = useOfflineStore()

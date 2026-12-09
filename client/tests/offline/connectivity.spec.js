@@ -273,3 +273,20 @@ describe('createConnectivity', () => {
     expect(probe).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('check', () => {
+  it('probes now and says whether the app is online', async () => {
+    const c = createConnectivity({ probe: async () => true })
+    c.reportNoResponse()
+    expect(await c.check()).toBe(true)
+  })
+
+  it('counts failed probes in a row and clears the count on an answer', async () => {
+    const c = createConnectivity({ probe: async () => false })
+    await c.check()
+    await c.check()
+    expect(c.failedProbes).toBe(2)
+    c.reportResponse()
+    expect(c.failedProbes).toBe(0)
+  })
+})

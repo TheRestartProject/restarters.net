@@ -7,6 +7,7 @@ use App\DeviceBarrier;
 use App\Events\DeviceCreatedOrUpdated;
 use App\Helpers\Tus;
 use App\Images;
+use App\Party;
 use App\Notifications\AdminAbnormalDevices;
 use App\Role;
 use App\User;
@@ -470,5 +471,70 @@ class APIv2DeviceRepeatSafeTest extends TestCase
         $this->assertEquals(1, $this->xrefs($iddevices));
         $idimage = Xref::where('reference', $iddevices)->where('reference_type', env('TBL_DEVICES'))->value('object');
         $this->assertNull(Images::where('idimages', $idimage)->first()->client_uuid);
+    }
+
+    // --- what the app can read back ---
+
+    /**
+     * @story:DeviceController::uploadImagev2
+     * @story:EventController::devicesv2
+     */
+    public function testDevicePhotosCarryTheirClientUuidOrNull(): void
+    {
+        [$idevents, $iddevices] = $this->hostWithDevice('rs-photo-7');
+        $uuid = (string) Str::uuid();
+        $url = "/api/v2/devices/$iddevices/images?api_token=rs-photo-7";
+
+        $this->postJson($url, ['upload_key' => $this->seedCompletedTusUpload(), 'client_uuid' => $uuid])->assertStatus(200);
+        $this->postJson($url, ['upload_key' => $this->seedCompletedTusUpload()])->assertStatus(200);
+
+        $response = $this->get("/api/v2/events/$idevents/devices?api_token=rs-photo-7");
+        $response->assertSuccessful();
+
+        $images = collect($response->json('data.0.images') ?? $response->json('0.images'));
+        $this->assertCount(2, $images);
+        $this->assertEqualsCanonicalizing([$uuid, null], $images->pluck('client_uuid')->all());
+
+        $single = $this->get("/api/v2/devices/$iddevices?api_token=rs-photo-7");
+        $single->assertSuccessful();
+        $this->assertEqualsCanonicalizing([$uuid, null], collect($single->json('data.images'))->pluck('client_uuid')->all());
+    }
+
+    /**
+     * @story:EventController::getEventv2
+     * @story:GroupController::getGroupv2
+     */
+    public function testEventAndGroupImagePayloadsStillValidate(): void
+    {
+        [$idevents] = $this->hostWithDevice('rs-photo-8');
+
+        $key = $this->seedCompletedTusUpload();
+        $this->postJson("/api/v2/events/$idevents/images?api_token=rs-photo-8", ['upload_key' => $key])->assertSuccessful();
+
+        $event = $this->get("/api/v2/events/$idevents?api_token=rs-photo-8");
+        $event->assertSuccessful();
+        $this->assertNotEmpty($event->json('data.images'));
+        $this->assertNull($event->json('data.images.0.client_uuid'));
+
+        $idgroups = Party::find($idevents)->group;
+        $this->get("/api/v2/groups/$idgroups?api_token=rs-photo-8")->assertSuccessful();
+    }
+
+    /**
+     * @story:DeviceController::createDevicev2
+     * @story:DeviceController::updateDevicev2
+     */
+    public function testCreateAndUpdateBothAnswerWithANumericId(): void
+    {
+        $idevents = $this->eventAsAdmin();
+
+        $created = $this->post('/api/v2/devices', $this->deviceBody($idevents));
+        $created->assertStatus(200);
+        $iddevices = $created->json('id');
+        $this->assertIsInt($iddevices);
+
+        $updated = $this->patch("/api/v2/devices/$iddevices", $this->deviceBody($idevents, ['problem' => 'Smells of smoke']));
+        $updated->assertStatus(200);
+        $this->assertSame($iddevices, $updated->json('id'));
     }
 }

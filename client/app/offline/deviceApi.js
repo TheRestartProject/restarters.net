@@ -326,10 +326,11 @@ export function createOfflineDeviceApi({
 
     let failure = null
     let saved = false
+    const requestOwner = outbox.ownerId()
     for (let attempt = 0; attempt < 2 && !saved; attempt += 1) {
       // A send that finishes while the request is out moves the generation on;
       // the answer would then be older than what the phone holds.
-      const gen = await outbox.gen(eventId)
+      const gen = await outbox.gen(eventId, requestOwner)
 
       let body
       try {
@@ -347,7 +348,10 @@ export function createOfflineDeviceApi({
         break
       }
 
-      saved = await outbox.saveServerList(eventId, body.data, gen)
+      saved = await outbox.saveServerList(eventId, body.data, gen, requestOwner)
+      if (!saved && requestOwner !== outbox.ownerId()) {
+        break
+      }
     }
 
     const read = await outbox.readList(eventId)

@@ -35,11 +35,11 @@ export function serverRow(id, extra = {}) {
 export function harness({ storage = createMemoryStorage(), user = 7, categories = CATEGORIES } = {}) {
   let n = 0
   let t = 1000
-  const state = { user, categories }
+  const state = { user, categories, owner: 'tok1' }
   const outbox = createDeviceOutbox({
     storage,
     userId: () => state.user,
-    owner: () => 'tok1',
+    owner: () => state.owner,
     newUuid: () => `uuid-${++n}`,
     now: () => (t += 10),
     categories: () => state.categories,

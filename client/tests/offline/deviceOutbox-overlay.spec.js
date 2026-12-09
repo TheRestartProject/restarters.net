@@ -116,6 +116,21 @@ describe('what the event page shows while changes wait', () => {
     expect(server.images).toHaveLength(2)
   })
 
+  it('hides an image with a waiting removal whether it is addressed by idxref or by client uuid', () => {
+    const server = serverRow(40, {
+      images: [
+        { id: 1, idxref: 7, path: 'a.jpg', client_uuid: null },
+        { id: 2, idxref: 8, path: 'b.jpg', client_uuid: 'pu-8' },
+        { id: 3, idxref: 9, path: 'c.jpg', client_uuid: 'pu-9' },
+      ],
+    })
+    const [byUuid] = show([server], [op('photo.remove', { deviceId: 40, localId: null, clientUuid: 'pu-8' })])
+    expect(byUuid.images.map((i) => i.idxref)).toEqual([7, 9])
+
+    const [byRef] = show([server], [op('photo.remove', { deviceId: 40, idxref: 9 })])
+    expect(byRef.images.map((i) => i.idxref)).toEqual([7, 8])
+  })
+
   it('a waiting photo on a waiting create shows on the made-up row, and a photo uuid is not mistaken for the item\'s', () => {
     const rows = show(
       [serverRow(90, { client_uuid: 'pu' })],
