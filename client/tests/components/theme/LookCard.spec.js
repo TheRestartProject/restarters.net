@@ -416,6 +416,20 @@ describe('components/theme/LookCard', () => {
       expect(save(wrapper).element.disabled).toBe(false)
     })
 
+    it('with no signal says it needs the internet, not "try again"', async () => {
+      groups.updateTheme.mockRejectedValueOnce({ status: null, offline: true, message: 'Failed to fetch' })
+      const wrapper = mountCard(group())
+
+      await text(wrapper, 'accent').setValue('#c2410c')
+      await wrapper.get('form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.get('[data-testid="look-group-failed"]').text()).toBe('No connection. This needs the internet.')
+      expect(wrapper.find('[data-testid="look-group-saved"]').exists()).toBe(false)
+      // Nothing was saved, so it can be saved again once there is signal.
+      expect(save(wrapper).element.disabled).toBe(false)
+    })
+
     it('shows the message of a 422 that carries no field errors, and a general one for other failures', async () => {
       groups.updateTheme.mockRejectedValueOnce({ status: 422, message: 'Upload a logo first.' })
       const wrapper = mountCard(group())

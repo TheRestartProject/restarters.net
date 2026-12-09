@@ -138,6 +138,25 @@ describe('plugins/theme.client', () => {
     expect(root.hasAttribute('data-rs-custom')).toBe(false)
   })
 
+  it('drops the site look, and its saved copy, when the site goes (signing out in the app)', async () => {
+    const session = useSessionStore()
+    await runPlugin()
+    session.site = { shortname: 'rt', theme: { preset: 'modern', accent: '#c2410c' }, logo: 'https://example.test/logo.png' }
+    session.loaded = true
+    await nextTick()
+    expect(root.getAttribute('data-rs-theme')).toBe('modern')
+    expect(localStorage.getItem('restarters_site_theme')).not.toBeNull()
+
+    session.site = null
+    await nextTick()
+
+    expect(root.hasAttribute('data-rs-theme')).toBe(false)
+    expect(root.hasAttribute('data-rs-custom')).toBe(false)
+    expect(rsProperties()).toEqual([])
+    expect(localStorage.getItem('restarters_site_theme')).toBeNull()
+    expect(useThemeStore().siteLogo).toBeNull()
+  })
+
   it('keeps the saved site theme when the session has not loaded', async () => {
     localStorage.setItem('restarters_site_theme', JSON.stringify({ theme: { preset: 'modern' }, properties: {} }))
     setActivePinia(createPinia())

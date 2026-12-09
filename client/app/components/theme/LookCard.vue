@@ -161,8 +161,13 @@ const saving = ref(false)
 const savedMessage = ref(false)
 const failures = ref([])
 
-// The messages the server gave for a refused save, else a general one.
+// The messages the server gave for a refused save, else a general one. With
+// no signal nothing reached the server: say so, as the rest of the app does.
 function messagesFrom(error) {
+  if (error?.offline === true) {
+    return [t('client.offline.needs_connection')]
+  }
+
   const fields = Object.values(error?.data?.errors ?? {}).flat().filter((m) => typeof m === 'string')
 
   if (fields.length > 0) {

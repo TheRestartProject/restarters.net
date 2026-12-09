@@ -160,6 +160,40 @@ describe('stores/auth', () => {
     expect(mockApi.auth.logout).not.toHaveBeenCalled()
   })
 
+  describe('the site look after signing out', () => {
+    const site = () => ({ theme: { accent: '#7b1fa2' }, logo: 'https://example.test/logo.png' })
+
+    afterEach(() => {
+      vi.stubGlobal('useRuntimeConfig', () => ({ public: {} }))
+    })
+
+    it('in the app the site was the person\'s own network, so it goes with them', async () => {
+      vi.stubGlobal('useRuntimeConfig', () => ({ public: { isApp: true } }))
+      const { useSessionStore } = await import('../../app/stores/session.js')
+      const session = useSessionStore()
+      session.$patch({ loaded: true, site: site() })
+      const store = useAuthStore()
+      store.$patch({ token: 't', user: { id: 1 } })
+
+      store.clear()
+
+      expect(session.site).toBeNull()
+    })
+
+    it('on the web the site is the address the browser is on, and stays', async () => {
+      vi.stubGlobal('useRuntimeConfig', () => ({ public: { isApp: false } }))
+      const { useSessionStore } = await import('../../app/stores/session.js')
+      const session = useSessionStore()
+      session.$patch({ loaded: true, site: site() })
+      const store = useAuthStore()
+      store.$patch({ token: 't', user: { id: 1 } })
+
+      store.clear()
+
+      expect(session.site).toEqual(site())
+    })
+  })
+
   describe('with the offline layer on', () => {
     let services
 

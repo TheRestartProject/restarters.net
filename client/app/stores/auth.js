@@ -152,7 +152,16 @@ export const useAuthStore = defineStore('auth', {
 
       // Downgrade the session context to a guest view. Config/flags keep
       // their last values (they are not user-specific).
-      useSessionStore().user = null
+      const session = useSessionStore()
+      session.user = null
+
+      // In the app the site (its colours and logo) was this person's own
+      // network; with nobody signed in the app is plain Restarters. On the web
+      // the site is the address the browser is on, and stays.
+      if (useRuntimeConfig().public?.isApp) {
+        session.site = null
+      }
+
       getOffline()?.sessionChanged?.()?.catch?.(() => {})
     },
   },
