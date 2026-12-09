@@ -202,6 +202,17 @@ describe('OfflineStatus', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
   })
 
+  it('closes the sheet when the page changes to one without the bar, so it does not reopen by itself later', async () => {
+    const { wrapper, store } = mountBar({ waiting: 1, waitingItems: 1, unsentItems: 1 })
+    await wrapper.find('button').trigger('click')
+    expect(store.sheetOpen).toBe(true)
+
+    // The sign-in page uses another layout: the bar and its sheet are unmounted.
+    wrapper.unmount()
+
+    expect(store.sheetOpen).toBe(false)
+  })
+
   it('pressing the bar opens the same sheet the store knows about', async () => {
     const { wrapper, store } = mountBar({ waiting: 1, waitingItems: 1, unsentItems: 1 })
 

@@ -297,7 +297,43 @@ describe('createPrefetch', () => {
     const done = await s.prefetch.run()
 
     expect(done).toMatchObject({ state: 'done', groups: 2, groupsWanted: 2, events: 3, eventsWanted: 3, complete: true })
-    expect(await s.storage.kvGet('prefetch')).toMatchObject({ eventsWanted: 3 })
+  })
+
+  it('a run that stops when the signal goes says what is still missing, from the lists it did read', async () => {
+    await s.prefetch.run()
+    s.clock.t += 11 * MIN
+
+    // Two more of my events since, and the signal goes just after the lists are read.
+    s.api.event.myEvents.mockImplementation(() =>
+      Promise.resolve({
+        data: [
+          { id: 11, start: iso(-2 * DAY) },
+          { id: 12, start: iso(3 * DAY) },
+          { id: 15, start: iso(10 * DAY) },
+          { id: 16, start: iso(4 * DAY) },
+          { id: 17, start: iso(5 * DAY) },
+        ],
+      }),
+    )
+    s.api.dashboard.fetch.mockImplementation(() => {
+      s.connectivity.online = false
+
+      return Promise.resolve({ data: {} })
+    })
+
+    const stopped = await s.prefetch.run()
+
+    expect(stopped).toMatchObject({ state: 'idle', events: 3, eventsWanted: 5, complete: false })
+  })
+
+  it('an event that has since dropped out of the 30 days is no longer wanted', async () => {
+    await s.prefetch.run()
+    expect(s.prefetch.state).toMatchObject({ events: 3, eventsWanted: 3, complete: true })
+
+    // Event 11 started two days ago; 29 days on it is more than 30 days back.
+    s.clock.t += 29 * DAY
+
+    expect(s.prefetch.state).toMatchObject({ eventsWanted: 2, complete: true })
   })
 
   it('a run in which one call got no answer is done but not complete, and is not the "first save"', async () => {

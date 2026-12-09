@@ -32,7 +32,6 @@ function emptyRecord(owner = null) {
     calls: {},
     groupIds: [],
     mine: [],
-    eventsWanted: 0,
     firstRunDone: false,
   }
 }
@@ -98,12 +97,13 @@ export function createPrefetch({
     notify()
   }
 
-  // How many groups and events the last run set out to save.
+  // How many groups and events there are to save, worked out from the two
+  // lists as last read. Not a stored figure: a run that stops when the signal
+  // goes, after reading the lists, must still say what is missing.
   function wanted() {
     return {
       groups: Math.min(record.groupIds.length, MAX_GROUPS),
-      // A record from before the total was kept has none: what it saved stands.
-      events: record.eventsWanted ?? record.events,
+      events: chooseEvents(record.mine, now()).length,
     }
   }
 
@@ -271,7 +271,6 @@ export function createPrefetch({
 
       // Step 3: my events, nearest to now first.
       const chosen = chooseEvents(record.mine, now())
-      record.eventsWanted = chosen.length
       record.events = chosen.filter((e) => has(eventNames(e))).length
       await save(gen)
       for (const id of chosen) {

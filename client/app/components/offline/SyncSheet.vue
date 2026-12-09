@@ -263,7 +263,7 @@ function close() {
     <div v-else class="offline-sheet__stack">
       <section v-if="needsLink && hasWaiting" id="offline-needs-note" :data-testid="needsLink.testid">
         <p class="offline-sheet__line">{{ needsLink.note }}</p>
-        <NuxtLink :to="needsLink.to" class="offline-sheet__link" data-testid="offline-needs-link">
+        <NuxtLink :to="needsLink.to" class="offline-sheet__link" data-testid="offline-needs-link" @click="close">
           {{ needsLink.text }}
         </NuxtLink>
       </section>
@@ -288,7 +288,8 @@ function close() {
             >
               {{ t('client.offline.sheet.try_again') }}
             </BButton>
-            <NuxtLink :to="eventLink(item)" class="offline-sheet__link" data-testid="offline-item-open">
+            <!-- A link out of the sheet takes the sheet away with it. -->
+            <NuxtLink :to="eventLink(item)" class="offline-sheet__link" data-testid="offline-item-open" @click="close">
               {{ t('client.offline.sheet.open_event') }}
             </NuxtLink>
             <button

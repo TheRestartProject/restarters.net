@@ -56,7 +56,12 @@ watch(
   { immediate: true },
 )
 
-onBeforeUnmount(stopTimer)
+onBeforeUnmount(() => {
+  stopTimer()
+  // The sheet goes with the bar (a page in another layout, such as the
+  // sign-in page). Left open in the store it would come back by itself later.
+  store.closeSheet()
+})
 
 const count = computed(() => state.value?.count ?? 0)
 

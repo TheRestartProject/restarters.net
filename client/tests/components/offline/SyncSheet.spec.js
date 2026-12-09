@@ -419,6 +419,28 @@ describe('SyncSheet', () => {
     }
   })
 
+  // The sheet sits over the page. A link in it that goes to another page has
+  // to take the sheet away, or the person arrives with it still in front.
+  describe('following a link out of the sheet', () => {
+    it('"Open the event" closes the sheet', async () => {
+      const { wrapper } = mountSheet({ items: [item({ opId: 'f1', state: 'failed', code: 'invalid' })], failed: 1 })
+
+      await tid(wrapper, 'offline-item-open').trigger('click')
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+    })
+
+    it('the sign-in link and the consent link close it too', async () => {
+      const signIn = mountSheet({ needsSignIn: true, waiting: 1, waitingItems: 1, items: [item({})] })
+      await tid(signIn.wrapper, 'offline-needs-link').trigger('click')
+      expect(signIn.wrapper.emitted('update:modelValue')).toEqual([[false]])
+
+      const consent = mountSheet({ needsConsent: true, waiting: 1, waitingItems: 1, items: [item({})] })
+      await tid(consent.wrapper, 'offline-needs-link').trigger('click')
+      expect(consent.wrapper.emitted('update:modelValue')).toEqual([[false]])
+    })
+  })
+
   describe('sign-in and consent', () => {
     it('says the sign-in has run out, links to the sign-in page and turns Send now off', async () => {
       const { wrapper } = mountSheet({ needsSignIn: true, waiting: 1, waitingItems: 1, items: [item({})] })
