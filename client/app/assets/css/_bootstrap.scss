@@ -41,6 +41,30 @@ $spacers: map-merge(
 
 // Layout & components
 @import 'bootstrap/scss/root';
+
+// Bootstrap reads these run-time properties for its links, body, borders and
+// utilities. Pointing them at our tokens lets a theme reach them; the values
+// below are exactly what Bootstrap compiled above, so classic is unchanged
+// (the theme guards compare each against the compiled original).
+:root {
+  --bs-primary: var(--rs-accent);
+  --bs-primary-rgb: var(--rs-accent-rgb);
+  --bs-link-color: var(--rs-link);
+  --bs-link-color-rgb: var(--rs-link-rgb);
+  --bs-link-hover-color: var(--rs-link-hover);
+  --bs-link-hover-color-rgb: var(--rs-link-hover-rgb);
+  --bs-body-bg: var(--rs-page);
+  --bs-body-bg-rgb: var(--rs-page-rgb);
+  --bs-body-color: var(--rs-text);
+  --bs-body-color-rgb: var(--rs-text-rgb);
+  --bs-emphasis-color: var(--rs-ink);
+  --bs-emphasis-color-rgb: var(--rs-ink-rgb);
+  --bs-border-color: var(--rs-line-bs);
+  --bs-warning: var(--rs-highlight);
+  --bs-warning-rgb: var(--rs-highlight-rgb);
+  --bs-focus-ring-color: rgba(var(--rs-accent-rgb), 0.25);
+  --bs-body-font-family: var(--rs-font-text);
+}
 @import 'bootstrap/scss/reboot';
 @import 'bootstrap/scss/type';
 @import 'bootstrap/scss/images';

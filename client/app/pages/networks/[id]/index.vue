@@ -289,15 +289,15 @@ function retry() {
 // classes with no hover affordance.
 .coordinator-card {
   gap: 0.75rem;
-  border: 2px solid #222;
+  border: 2px solid var(--rs-edge);
   border-radius: 50px;
-  background: #fff;
+  background: var(--rs-paper);
   color: inherit;
   transition: box-shadow 0.2s, border-color 0.2s;
 
   &:hover {
-    border-color: #4aaebc;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    border-color: var(--rs-accent-soft);
+    box-shadow: 0 2px 8px rgba(var(--rs-black-rgb), 0.15);
     text-decoration: none;
   }
 }

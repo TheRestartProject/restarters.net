@@ -276,6 +276,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *          format="date-time",
  *     ),
  *     @OA\Property(
+ *          property="theme",
+ *          title="theme",
+ *          description="The group's own colours, or null when it has set none.",
+ *          type="object",
+ *          nullable=true,
+ *          @OA\Property(property="accent", type="string", nullable=true, example="#c2410c"),
+ *          @OA\Property(property="highlight", type="string", nullable=true, example="#ffbe5f")
+ *     ),
+ *     @OA\Property(
  *          property="discourse_group",
  *          title="discourse_group",
  *          description="The slug of this group's linked Discourse group, if any. Combine with the session config's discourse_url as {discourse_url}/g/{discourse_group} to link to the group's conversation. Null if the group has no linked Discourse group.",
@@ -395,6 +404,7 @@ class Group extends JsonResource
             'email' => $this->email,
             'archived_at' => $this->archived_at ? Carbon::parse($this->archived_at)->toIso8601String() : null,
             'discourse_group' => $this->discourse_group,
+            'theme' => $this->theme ?: null,
         ];
 
         $ret['hosts'] = $this->resource->all_confirmed_hosts_count;

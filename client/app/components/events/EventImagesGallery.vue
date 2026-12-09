@@ -92,7 +92,7 @@ function closeZoom() {
   width: 100px;
   height: 100px;
   object-fit: cover;
-  border: 1px solid #222;
+  border: 1px solid var(--rs-edge);
   cursor: pointer;
 }
 </style>

@@ -74,6 +74,9 @@ export const useSessionStore = defineStore('session', {
       this.user = data.user
       this.config = data.config
       this.flags = data.flags
+      // The site block (theme, logo) comes with every session payload; keep
+      // what we have only if a reply ever leaves it out.
+      this.site = data.site ?? this.site
 
       const authStore = useAuthStore()
       authStore.user = data.user

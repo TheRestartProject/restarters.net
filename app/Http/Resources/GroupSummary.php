@@ -94,6 +94,15 @@ use Cache;
  *          example="true"
  *     ),
  *     @OA\Property(
+ *          property="theme",
+ *          title="theme",
+ *          description="The group's own colours.  Only present when the group has set some.",
+ *          type="object",
+ *          nullable=true,
+ *          @OA\Property(property="accent", type="string", nullable=true, example="#c2410c"),
+ *          @OA\Property(property="highlight", type="string", nullable=true, example="#ffbe5f")
+ *     ),
+ *     @OA\Property(
  *          property="archived_at",
  *          title="archived_at",
  *          description="If present, this group has been archived and is no longer active.",
@@ -131,6 +140,11 @@ class GroupSummary extends JsonResource
             'archived_at' => $this->archived_at ? Carbon::parse($this->archived_at)->toIso8601String() : null,
             'summary' => true
         ];
+
+        // Events embed this, and most groups set nothing.
+        if ($this->theme) {
+            $ret['theme'] = $this->theme;
+        }
 
         if ($request->get('includeCounts', false)) {
             $ret['hosts'] = $this->resource->all_confirmed_hosts_count;

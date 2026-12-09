@@ -136,7 +136,7 @@ const discourseThread = computed(() => {
 
 <style scoped>
 .detail-row {
-  border-top: 1px solid #222;
+  border-top: 1px solid var(--rs-edge);
 }
 
 .detail-row--thick {

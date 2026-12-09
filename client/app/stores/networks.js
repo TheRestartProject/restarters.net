@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useSessionStore } from './session.js'
 
 /**
  * Backs /networks and /networks/{id} (design.md §6.2 Phase E task E1;
@@ -95,6 +96,27 @@ export const useNetworksStore = defineStore('networks', {
       if (this.current.data && this.current.data.id === id) {
         this.current.data = { ...this.current.data, reporting_url: data.reporting_url ?? null }
       }
+      return data
+    },
+
+    // Save the network site's look and colours, reflect them on the loaded
+    // network, and refresh the session so the editor's own site block (colours,
+    // starting look, logo) follows at once. The save has worked by then, so a
+    // failed refresh is not reported as a failed save.
+    async updateTheme(id, theme) {
+      const { $api } = useNuxtApp()
+      const { data } = await $api.network.updateTheme(id, theme)
+
+      if (this.current.data && this.current.data.id === id) {
+        this.current.data = { ...this.current.data, theme: data.theme ?? null }
+      }
+
+      try {
+        await useSessionStore().fetch()
+      } catch {
+        // Other devices pick the change up at their next start in any case.
+      }
+
       return data
     },
 

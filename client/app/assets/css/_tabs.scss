@@ -70,7 +70,7 @@
     }
 
     .accordion-tab-header.white {
-      background-color: $white;
+      background-color: var(--rs-paper);
     }
 
     .accordion-tab-header {
@@ -84,8 +84,8 @@
 
         padding-top: 15px;
         padding-bottom: 15px;
-        background-color: $primary;
-        border: 1px solid #000 !important;
+        background-color: var(--rs-accent);
+        border: 1px solid var(--rs-edge-black) !important;
 
         h5 {
           @extend .mb-0;
@@ -100,7 +100,7 @@
           line-height: 1.13;
           letter-spacing: 1.2px;
           text-align: center;
-          color: $black;
+          color: var(--rs-accent-on);
           text-transform: uppercase;
         }
       }
@@ -144,8 +144,8 @@
     .nav-link {
       @extend .rounded-0;
 
-      border: 1px solid $black;
-      background-color: $primary;
+      border: 1px solid var(--rs-edge);
+      background-color: var(--rs-accent);
       font-family: $font-family-third;
       font-size: 16px;
       font-weight: bold;
@@ -154,7 +154,7 @@
       line-height: 1.13;
       letter-spacing: 1.2px;
       text-align: center;
-      color: $black;
+      color: var(--rs-accent-on);
       text-transform: uppercase;
       padding-top: 18px;
       padding-bottom: 18px;
@@ -162,7 +162,7 @@
       padding-right: 0;
 
       &.active {
-        border-bottom: 1px solid $primary;
+        border-bottom: 1px solid var(--rs-accent);
 
         &::before {
           content: '';
@@ -171,13 +171,13 @@
           left: 0;
           width: 100%;
           height: 5px;
-          background: black;
+          background: var(--rs-black);
         }
       }
     }
 
     .nav-link.active {
-      border-bottom: 1px solid $black;
+      border-bottom: 1px solid var(--rs-edge);
     }
 
     flex: 1;
@@ -191,8 +191,8 @@
 
     &.dropdown {
       .nav-link {
-        background-color: $white !important;
-        border: 1px solid $black !important;
+        background-color: var(--rs-paper) !important;
+        border: 1px solid var(--rs-edge) !important;
 
         &::after {
           content: '';
@@ -230,20 +230,20 @@
   .collapse-wrapper {
     .collapse-content {
       padding: 30px;
-      border: 1px solid $black;
-      background-color: $primary;
-      border-top: 1px solid $primary;
+      border: 1px solid var(--rs-edge);
+      background-color: var(--rs-accent);
+      border-top: 1px solid var(--rs-accent);
     }
 
     .collapse-content.white {
-      background-color: $white;
-      border-top: 1px solid $black;
+      background-color: var(--rs-paper);
+      border-top: 1px solid var(--rs-edge);
     }
   }
 
   .tab-pane {
     .tab-pane-content {
-      background-color: $white;
+      background-color: var(--rs-paper);
 
       &:not(:last-child) {
         .accordion-tab-header {
@@ -262,9 +262,9 @@
   @extend .align-items-center;
   @extend .p-30;
 
-  border: 1px solid $black;
-  border-top: 1px solid $primary;
-  background-color: $primary;
+  border: 1px solid var(--rs-edge);
+  border-top: 1px solid var(--rs-accent);
+  background-color: var(--rs-accent);
 }
 
 .call_to_action {
@@ -273,7 +273,7 @@
   @extend .flex-row;
   @extend .align-items-center;
 
-  background-color: $black;
+  background-color: var(--rs-fill-dark);
   padding-left: 0.5rem;
   padding-right: 1.5rem;
   font-family: $font-family-third;
@@ -284,22 +284,22 @@
   line-height: 1.17;
   letter-spacing: normal;
   text-align: left;
-  color: $white;
+  color: var(--rs-on-dark);
 }
 
 // components/_tabs-no-space-mobile.scss
 .no-space-mobile {
   .tab-pane-content {
-    border-left: 1px solid $black;
-    border-right: 1px solid $black;
-    border-bottom: 1px solid $black;
+    border-left: 1px solid var(--rs-edge);
+    border-right: 1px solid var(--rs-edge);
+    border-bottom: 1px solid var(--rs-edge);
   }
 
   .nav-tabs-block {
     .nav-item {
       .nav-link {
         &.active {
-          border-bottom: 1px solid $white !important;
+          border-bottom: 1px solid var(--rs-paper) !important;
         }
       }
     }
@@ -339,9 +339,9 @@
 // different components; scoping it to one of them meant the other silently
 // rendered its tabs and content flat on the page background.
 .ourtabs {
-  background-color: #fff;
-  border: 1px solid #000;
-  box-shadow: 5px 5px #000;
+  background-color: var(--rs-paper);
+  border: 1px solid var(--rs-edge-black);
+  box-shadow: var(--rs-shadow-box-black);
 
   .nav-tabs {
     border-bottom: none;
@@ -354,16 +354,16 @@
   .nav-link {
     width: 100%;
     border: none;
-    border-right: 1px solid #000;
-    border-bottom: 1px solid #000;
+    border-right: 1px solid var(--rs-edge-black);
+    border-bottom: 1px solid var(--rs-edge-black);
     border-radius: 0;
     padding-top: 10px;
     padding-left: calc(10% + 1px);
     text-align: left;
     text-transform: uppercase;
     // Inactive tabs are grey (.nav-tabs .nav-link in develop's _events.scss), the active one white.
-    color: #555;
-    background-color: #f9f9f9;
+    color: var(--rs-text-soft);
+    background-color: var(--rs-surface-soft);
   }
 
   .nav-item:last-child .nav-link {
@@ -372,9 +372,9 @@
 
   // A thick top border marks the tab you are on (develop's .ourtabs .nav-link.active).
   .nav-link.active {
-    color: #000;
-    background-color: #fff;
-    border-top: 5px solid #000;
+    color: var(--rs-black);
+    background-color: var(--rs-paper);
+    border-top: 5px solid var(--rs-edge-black);
     padding-top: 5px;
     border-bottom-color: transparent;
   }
@@ -387,16 +387,16 @@
 
 // _events.scss:387 - the items-at-this-event variant, teal rather than black.
 .ourtabs.ourtabs-brand {
-  border: 1px solid #0394a6;
-  box-shadow: 5px 5px #0394a6;
+  border: 1px solid var(--rs-accent);
+  box-shadow: var(--rs-shadow-box-accent);
 
   .nav-link {
-    border-right-color: #0394a6;
-    border-bottom-color: #0394a6;
+    border-right-color: var(--rs-accent);
+    border-bottom-color: var(--rs-accent);
   }
 
   .nav-link.active {
-    border-top-color: #0394a6;
+    border-top-color: var(--rs-accent);
     border-bottom-color: transparent;
   }
 }
@@ -409,9 +409,9 @@
    bar (::before) so it "pops" above the inactive one - ported from
    .nav-tabs-block's active-tab treatment in _tabs.scss. */
 .events-tabs {
-  background: #fff;
-  border: 1px solid #222;
-  box-shadow: 6px 6px 0 0 #222;
+  background: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-panel);
 }
 
 .events-tabs .nav-tabs {
@@ -424,17 +424,17 @@
 }
 
 .events-tabs .nav-item:not(:last-child) .nav-link {
-  border-right: 1px solid #222;
+  border-right: 1px solid var(--rs-edge);
 }
 
 .events-tabs .nav-link {
   position: relative;
   width: 100%;
   border: 0;
-  border-bottom: 1px solid #222;
+  border-bottom: 1px solid var(--rs-edge);
   border-radius: 0;
-  background: #f9f9f9;
-  color: #555;
+  background: var(--rs-surface-soft);
+  color: var(--rs-text-soft);
   font-weight: 700;
   text-align: center;
   text-transform: uppercase;
@@ -442,19 +442,19 @@
 }
 
 .events-tabs .nav-link.active {
-  background: #fff;
-  color: #222;
-  border-bottom-color: #fff;
+  background: var(--rs-paper);
+  color: var(--rs-ink);
+  border-bottom-color: var(--rs-paper);
 }
 
 // Bootstrap's `.nav-tabs .nav-link:hover/:focus` recolours the borders and outranks the rules above.
 .events-tabs .nav-tabs .nav-link:hover,
 .events-tabs .nav-tabs .nav-link:focus {
-  border-bottom-color: #222;
+  border-bottom-color: var(--rs-edge);
 }
 .events-tabs .nav-tabs .nav-link.active:hover,
 .events-tabs .nav-tabs .nav-link.active:focus {
-  border-bottom-color: #fff;
+  border-bottom-color: var(--rs-paper);
 }
 .events-tabs .nav-link.active::before {
   content: '';
@@ -463,7 +463,7 @@
   left: 0;
   right: 0;
   height: 5px;
-  background: #222;
+  background: var(--rs-fill-dark);
 }
 
 .events-tabs__content {

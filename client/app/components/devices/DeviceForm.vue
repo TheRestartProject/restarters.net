@@ -1022,12 +1022,12 @@ const SHOW_DEVICE_REFERENCE = false
 /* EventDevice.vue: the panel is teal ($brand-light) while adding and grey ($brand-grey) while editing; the
    three columns sit on it without borders of their own, split by white lines. */
 .device-form.add-device {
-  background-color: #4aaebc;
+  background-color: var(--rs-accent-soft);
 }
 
 .device-form.edit-device {
-  background-color: #f5f7fa;
-  color: #000;
+  background-color: var(--rs-page);
+  color: var(--rs-black);
 }
 
 .device-info {
@@ -1045,27 +1045,27 @@ const SHOW_DEVICE_REFERENCE = false
   padding: 1rem;
   border: 0;
   border-radius: 0;
-  border-bottom: 1px solid #fff;
+  border-bottom: 1px solid var(--rs-on-dark);
   background-color: transparent;
 }
 
 .device-form-card.br {
-  border-right: 1px solid #fff;
+  border-right: 1px solid var(--rs-on-dark);
 }
 
 .device-form-card.bl {
-  border-left: 1px solid #fff;
+  border-left: 1px solid var(--rs-on-dark);
 }
 
 .device-form-card h3 {
   font-size: 1rem;
   font-weight: bold;
   margin: 0.5rem 0 1.5rem;
-  color: #222;
+  color: var(--rs-ink);
 }
 
 .edit-device .device-form-card h3 {
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
 }
 
 .device-form-card > .b-form-group {
@@ -1116,7 +1116,7 @@ const SHOW_DEVICE_REFERENCE = false
 .device-field-row label {
   font-weight: bold;
   font-size: 16px;
-  color: #000;
+  color: var(--rs-black);
   margin: 0;
 }
 
@@ -1134,7 +1134,7 @@ const SHOW_DEVICE_REFERENCE = false
 
 /* EventDevice.vue: what a viewer who can't edit sees. */
 .device-form-card .form-control:disabled {
-  background-color: #fff;
+  background-color: var(--rs-paper);
 }
 
 .device-form-card .form-text {
@@ -1153,7 +1153,7 @@ const SHOW_DEVICE_REFERENCE = false
    `::v-deep .suggested .multiselect` rule verbatim - a thick near-black
    border on the auto-suggested category, not Bootstrap's $warning orange. */
 .suggested .multiselect {
-  border: 3px solid #222 !important;
+  border: 3px solid var(--rs-edge) !important;
   width: calc(100% - 6px) !important;
 }
 
@@ -1182,11 +1182,11 @@ const SHOW_DEVICE_REFERENCE = false
   position: relative;
   min-height: 43px;
   padding: 3px 40px 3px 17px;
-  border: 1px solid #222;
-  background-color: #fff;
+  border: 1px solid var(--rs-edge);
+  background-color: var(--rs-paper);
   line-height: 35px;
   font-size: 16px;
-  color: #000;
+  color: var(--rs-black);
 }
 
 .device-form-card .multiselect__tags::after {
@@ -1197,18 +1197,18 @@ const SHOW_DEVICE_REFERENCE = false
   margin-top: -4px;
   border-style: solid;
   border-width: 8px 8px 0;
-  border-color: #000 transparent transparent;
+  border-color: var(--rs-black) transparent transparent;
 }
 
 /* vue-multiselect's placeholder, in the grey of the other fields' placeholders. */
 .device-form-card .multiselect__tags--empty,
 [data-testid="device-form-card-repair"] .multiselect__tags--empty {
-  color: #6c757d;
+  color: var(--rs-muted);
   font-size: 15px;
 }
 
 .device-form-card .multiselect--active .multiselect__tags {
-  background-color: #fff2df;
+  background-color: var(--rs-highlight-wash);
 }
 
 .device-form-card .multiselect--active .multiselect__tags::after {
@@ -1253,9 +1253,9 @@ const SHOW_DEVICE_REFERENCE = false
 }
 
 .edit-device .btn-tertiary {
-  color: #4aaebc;
-  background-color: #fff;
-  border: 1px solid #4aaebc;
-  box-shadow: 5px 5px 0 0 #4aaebc;
+  color: var(--rs-accent-soft-text);
+  background-color: var(--rs-paper);
+  border: 1px solid var(--rs-accent-soft);
+  box-shadow: var(--rs-shadow-box-accent-soft);
 }
 </style>

@@ -92,11 +92,11 @@ const icon = computed(() => CATEGORY_ICONS[category.value] || null)
             <title>{{ t('notifications.marked_as_read') }}</title>
             <path
               d="M4.615 14.064a.969.969 0 0 0-1.334 0l-3 2.979a.868.868 0 0 0 0 1.279l18.334 18c.333.35.916.35 1.291 0l3.042-2.983a.869.869 0 0 0 0-1.28L4.615 14.064z"
-              fill="#0394a6"
+              class="rs-fill-accent"
             />
             <path
               d="M53.365 4.584a.913.913 0 0 0 .041-1.287L50.365.272c-.334-.358-.959-.363-1.292-.013L15.99 32.109a.873.873 0 0 0 0 1.284l3 3.029a.97.97 0 0 0 1.333.012l33.042-31.85z"
-              fill="#0394a6"
+              class="rs-fill-accent"
             />
           </svg>
           {{ t('notifications.marked_as_read') }}
@@ -118,7 +118,7 @@ const icon = computed(() => CATEGORY_ICONS[category.value] || null)
   background-position: 20px 20px;
   background-size: 24px;
   border-radius: 0;
-  border-color: #0394a6;
+  border-color: var(--rs-accent);
 }
 
 .notification-card--unread {
@@ -151,9 +151,13 @@ const icon = computed(() => CATEGORY_ICONS[category.value] || null)
   letter-spacing: 1px;
 }
 
+.marked-as-read .rs-fill-accent {
+  fill: var(--rs-accent);
+}
+
 .marked-as-read {
   font-size: 0.875rem;
-  color: #0394a6;
+  color: var(--rs-accent-text);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;

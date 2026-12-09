@@ -197,9 +197,9 @@ useHead({ title: t('client.app_name') })
 
 .landing-section {
   display: flex;
-  background-color: #fff;
-  border: 1px solid black;
-  box-shadow: 6px 6px 0 0 black;
+  background-color: var(--rs-paper);
+  border: 1px solid var(--rs-edge-black);
+  box-shadow: var(--rs-shadow-panel-black);
 
   img {
     max-height: 250px;
@@ -222,13 +222,13 @@ useHead({ title: t('client.app_name') })
   }
 }
 
-.has-background-gold { background-color: #ffbe5f; }
-.has-background-teal { background-color: #4aaebc; }
+.has-background-gold { background-color: var(--rs-highlight); }
+.has-background-teal { background-color: var(--rs-accent-soft); }
 .has-background-pink { background-color: #f49292; }
 .has-background-purple { background-color: #80a4e0; }
 
 .landing-hr {
-  border-top: 3px dashed black;
+  border-top: 3px var(--rs-rule-style) var(--rs-edge-black);
 }
 
 .network-left {

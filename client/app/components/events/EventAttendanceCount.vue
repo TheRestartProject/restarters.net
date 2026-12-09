@@ -123,7 +123,7 @@ function onInput(event) {
    read-only div uses the same teal/bold/23px treatment as the editable
    input, not a plain Bootstrap heading class. */
 .attendance-count-readonly {
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
   font-weight: bold;
   font-size: 23px;
 }

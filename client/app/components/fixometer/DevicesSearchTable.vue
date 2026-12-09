@@ -660,10 +660,10 @@ function isPowered(device) {
 <style scoped lang="scss">
 // The per-section "Clear filters" buttons, as on develop's FixometerFilters.vue: a small brand outline button.
 .clear-filters {
-  border: 1px solid #0394a6;
+  border: 1px solid var(--rs-accent);
   border-radius: 0;
-  background-color: #fff;
-  color: #0394a6;
+  background-color: var(--rs-paper);
+  color: var(--rs-link);
   font-size: 13px;
   font-weight: bold;
   line-height: 1.2;
@@ -672,9 +672,9 @@ function isPowered(device) {
 
   &:hover,
   &:focus {
-    background-color: #0394a6;
-    border-color: #0394a6;
-    color: #fff;
+    background-color: var(--rs-accent);
+    border-color: var(--rs-accent);
+    color: var(--rs-on-dark);
   }
 }
 
@@ -702,8 +702,8 @@ function isPowered(device) {
 // reasoning as ImpactStats.vue's stat-card grid. $shadow (assets/css/
 // _variables.scss) is 5px.
 .device-search-section {
-  border: 1px solid #4aaebc;
-  box-shadow: 5px 5px 0 0 #4aaebc;
+  border: 1px solid var(--rs-accent-soft);
+  box-shadow: var(--rs-shadow-box-accent-soft);
 }
 
 .device-search-section__header {
@@ -712,7 +712,7 @@ function isPowered(device) {
   justify-content: space-between;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  background-color: #dce3ec;
+  background-color: var(--rs-page-deep);
   border: 0;
   text-align: left;
 }
@@ -747,16 +747,16 @@ function isPowered(device) {
 
   :deep(.mx-input:hover),
   :deep(.mx-input:focus) {
-    border-color: #ffbe5f;
+    border-color: var(--rs-highlight);
   }
 
   :deep(.mx-icon-calendar) {
-    color: #ffbe5f;
+    color: var(--rs-highlight);
   }
 
   :deep(.mx-calendar-content .cell.active) {
-    background-color: #ffbe5f;
-    color: #222;
+    background-color: var(--rs-highlight);
+    color: var(--rs-highlight-on);
   }
 }
 
@@ -770,13 +770,13 @@ function isPowered(device) {
   width: 1.75rem;
   height: 1.75rem;
   padding: 0;
-  border: 1px solid #0394a6;
+  border: 1px solid var(--rs-accent);
   border-radius: 50%;
-  background: #fff;
+  background: var(--rs-paper);
   cursor: pointer;
 
   &--on {
-    background: #cdeaee;
+    background: var(--rs-accent-wash);
   }
 }
 
@@ -787,7 +787,7 @@ function isPowered(device) {
 
 .device-search-details > td {
   padding: 0;
-  background: #f5f7fa;
+  background: var(--rs-page);
 }
 
 // FixometerRecordsTable.vue's .badge - a fixed-width block, not Bootstrap
@@ -818,7 +818,7 @@ function isPowered(device) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding-bottom: 0.3rem;
-    border-bottom: 1px solid #222;
+    border-bottom: 1px solid var(--rs-edge);
   }
 
   .device-search-table :deep(tr:not(.device-search-details) > th),

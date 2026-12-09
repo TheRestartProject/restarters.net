@@ -14,7 +14,7 @@
   @include button-size(13px, 25px, 16px, 10px);
 
   line-height: 1;
-  font-family: $font-family-third;
+  font-family: var(--rs-font-text);
   white-space: normal;
   text-decoration: none !important;
 }
@@ -33,55 +33,57 @@
 
 .btn-secondary {
   width: auto;
-  border: solid 1px $black;
+  border: solid 1px var(--rs-edge);
   padding: 10px;
-  background-color: $brand-orange;
-  border-radius: 0;
-  font-size: 16px;
-  font-weight: bold;
+  background-color: var(--rs-highlight);
+  border-radius: var(--rs-radius);
+  font-size: var(--rs-btn-size);
+  font-weight: var(--rs-btn-weight);
   font-stretch: normal;
   font-style: normal;
-  text-transform: uppercase;
+  text-transform: var(--rs-btn-transform);
   line-height: 1.13;
-  letter-spacing: 1.2px;
-  color: $black;
+  letter-spacing: var(--rs-btn-tracking);
+  color: var(--rs-highlight-on);
   transition: none;
 
   &:hover {
-    border: 2px solid $black;
+    border: 2px solid var(--rs-edge);
     padding: 9px;
-    background-color: $brand-orange;
-    color: $black;
-    border-color: $black;
+    background-color: var(--rs-highlight);
+    color: var(--rs-highlight-on);
+    border-color: var(--rs-edge);
     text-decoration: underline;
 
+    // Pressed state flashes white on the amber fill, as the original did;
+    // it is a press cue, not body text, so it is not --rs-highlight-on.
     &:active {
-      color: $white;
+      color: var(--rs-on-dark);
     }
   }
 }
 
 .btn-primary {
   width: auto;
-  box-shadow: 5px 5px 0 0 $black;
-  border: solid 1px $black;
+  box-shadow: var(--rs-shadow-btn);
+  border: solid 1px var(--rs-edge);
   padding: 10px;
-  background-color: $white !important;
-  border-radius: 0;
-  font-size: 16px;
-  font-weight: bold;
+  background-color: var(--rs-paper) !important;
+  border-radius: var(--rs-radius);
+  font-size: var(--rs-btn-size);
+  font-weight: var(--rs-btn-weight);
   font-stretch: normal;
   font-style: normal;
-  text-transform: uppercase;
+  text-transform: var(--rs-btn-transform);
   line-height: 1.13;
-  letter-spacing: 1.2px;
-  color: $black;
+  letter-spacing: var(--rs-btn-tracking);
+  color: var(--rs-ink);
   transition: none;
 
   svg {
     path,
     text {
-      fill: $black !important;
+      fill: var(--rs-ink) !important;
     }
   }
 
@@ -89,61 +91,61 @@
     svg {
       path,
       text {
-        fill: $black !important;
+        fill: var(--rs-ink) !important;
       }
     }
 
     &:hover {
-      box-shadow: 5px 5px 0 0 $black;
-      border: 2px solid $black;
+      box-shadow: var(--rs-shadow-btn);
+      border: 2px solid var(--rs-edge);
       padding: 9px;
-      background-color: $white;
-      color: $black;
-      border-color: $black;
+      background-color: var(--rs-paper);
+      color: var(--rs-ink);
+      border-color: var(--rs-edge);
 
       &:active {
-        color: $white;
+        color: var(--rs-on-dark);
       }
     }
   }
 
   &.dropdown-toggle:focus,
   &.dropdown-toggle:active {
-    border: solid 2px $black;
+    border: solid 2px var(--rs-edge);
     padding: 9px;
-    background-color: $black !important;
-    font-size: 16px;
-    font-weight: bold;
+    background-color: var(--rs-fill-dark) !important;
+    font-size: var(--rs-btn-size);
+    font-weight: var(--rs-btn-weight);
     font-stretch: normal;
     font-style: normal;
     line-height: 1.13;
-    letter-spacing: 1.2px;
+    letter-spacing: var(--rs-btn-tracking);
     text-align: left;
-    color: $white;
+    color: var(--rs-on-dark);
 
     svg {
       path,
       text {
-        fill: $white !important;
+        fill: var(--rs-on-dark) !important;
       }
     }
 
     &:hover {
       padding: 9px;
-      color: $white !important;
+      color: var(--rs-on-dark) !important;
     }
   }
 
   &:focus {
-    background-color: $black;
-    color: $white;
-    box-shadow: 0 0 0 0.2rem rgba($black, 0.5) !important;
-    border-color: $black !important;
+    background-color: var(--rs-fill-dark);
+    color: var(--rs-on-dark);
+    box-shadow: 0 0 0 0.2rem rgba(var(--rs-ink-rgb), 0.5) !important;
+    border-color: var(--rs-edge) !important;
 
     svg {
       path,
       text {
-        fill: $white !important;
+        fill: var(--rs-on-dark) !important;
       }
     }
   }
@@ -152,35 +154,35 @@
     svg {
       path,
       text {
-        fill: $black !important;
+        fill: var(--rs-ink) !important;
       }
     }
 
-    box-shadow: 5px 5px 0 0 $black;
-    border: 2px solid $black;
+    box-shadow: var(--rs-shadow-btn);
+    border: 2px solid var(--rs-edge);
     padding: 9px;
-    background-color: $white;
-    color: $black;
-    border-color: $black;
+    background-color: var(--rs-paper);
+    color: var(--rs-ink);
+    border-color: var(--rs-edge);
   }
 
   &:active {
-    background-color: $black !important;
-    color: $white !important;
+    background-color: var(--rs-fill-dark) !important;
+    color: var(--rs-on-dark) !important;
 
     svg {
       path,
       text {
-        fill: $white !important;
+        fill: var(--rs-on-dark) !important;
       }
     }
   }
 
   &:disabled,
   &.disabled {
-    color: grey !important;
-    box-shadow: 5px 5px 0 0 grey !important;
-    border-color: grey;
+    color: var(--rs-disabled) !important;
+    box-shadow: var(--rs-shadow-btn-disabled) !important;
+    border-color: var(--rs-disabled);
   }
 }
 
@@ -188,50 +190,52 @@
   @extend .btn-primary;
 
   box-shadow: unset !important;
-  color: $white !important;
-  background-color: $black !important;
-  border-color: $black !important;
+  color: var(--rs-on-dark) !important;
+  background-color: var(--rs-fill-dark) !important;
+  border-color: var(--rs-edge) !important;
 }
 
 .btn-tertiary {
-  color: $white;
+  color: var(--rs-on-dark);
   background-color: transparent;
-  box-shadow: 5px 5px 0 0 $white;
+  box-shadow: var(--rs-shadow-btn-on-dark);
   width: auto;
-  border: solid 1px $white;
+  border: solid 1px var(--rs-on-dark);
   padding: 10px;
-  border-radius: 0;
-  font-size: 16px;
-  font-weight: bold;
+  border-radius: var(--rs-radius);
+  font-size: var(--rs-btn-size);
+  font-weight: var(--rs-btn-weight);
   font-stretch: normal;
   font-style: normal;
-  text-transform: uppercase;
+  text-transform: var(--rs-btn-transform);
   line-height: 1.13;
-  letter-spacing: 1.2px;
+  letter-spacing: var(--rs-btn-tracking);
   transition: none;
 
   &:hover {
-    box-shadow: 5px 5px 0 0 $black !important;
-    border: 1px solid $black !important;
-    background-color: $brand-orange;
-    color: $black;
-    border-color: $black;
+    box-shadow: var(--rs-shadow-btn) !important;
+    border: 1px solid var(--rs-edge) !important;
+    background-color: var(--rs-highlight);
+    color: var(--rs-highlight-on);
+    border-color: var(--rs-edge);
     text-decoration: underline;
 
+    // Pressed state flashes white on the amber fill, as the original did;
+    // it is a press cue, not body text, so it is not --rs-highlight-on.
     &:active {
-      color: $white;
+      color: var(--rs-on-dark);
     }
   }
 }
 
 .dropdown.show {
   .dropdown-toggle {
-    background-color: $black !important;
-    color: $white;
+    background-color: var(--rs-fill-dark) !important;
+    color: var(--rs-on-dark);
 
     svg {
       path {
-        fill: $white !important;
+        fill: var(--rs-on-dark) !important;
       }
     }
   }
@@ -263,23 +267,23 @@
     }
 
     .dropdown:first-child .btn {
-      border-radius: 0;
+      border-radius: var(--rs-radius);
     }
 
     .dropdown:last-child .btn {
-      border-radius: 0;
+      border-radius: var(--rs-radius);
 
       @include media-breakpoint-down(md) {
-        border-radius: 0;
+        border-radius: var(--rs-radius);
       }
     }
 
     .dropdown-item {
       padding: 0 10px;
-      background-color: $white;
-      color: $brand;
-      text-transform: uppercase;
-      font-family: $font-family-third;
+      background-color: var(--rs-paper);
+      color: var(--rs-link);
+      text-transform: var(--rs-btn-transform);
+      font-family: var(--rs-font-text);
       font-size: 14px;
       font-weight: bold;
 
@@ -289,9 +293,9 @@
         width: 12px;
         cursor: pointer;
         position: relative;
-        border-radius: 0;
-        background-color: $white;
-        border: 1px solid $black;
+        border-radius: var(--rs-radius);
+        background-color: var(--rs-paper);
+        border: 1px solid var(--rs-edge);
         margin-right: 5px;
 
         &:checked {
@@ -312,7 +316,7 @@
 
       &:hover,
       &:focus {
-        background-color: #f9f9f9;
+        background-color: var(--rs-surface-soft);
       }
     }
   }
@@ -325,8 +329,8 @@
 }
 
 [type='checkbox']:checked + label.btn-checkbox {
-  background-color: $black !important;
-  border-radius: 0;
+  background-color: var(--rs-fill-dark) !important;
+  border-radius: var(--rs-radius);
   border: 0 !important;
-  color: $white !important;
+  color: var(--rs-on-dark) !important;
 }

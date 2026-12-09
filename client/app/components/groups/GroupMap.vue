@@ -464,8 +464,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
-@use '../../assets/css/variables' as *;
-
 .group-map {
   width: 100%;
 }
@@ -484,7 +482,7 @@ onBeforeUnmount(() => {
   display: block;
   padding: 0.375rem 1rem 0.5rem;
   font-size: 0.875rem;
-  color: #6c757d;
+  color: var(--rs-muted);
 }
 
 // Restart-style pin (black border, white inner), matching the cluster
@@ -495,23 +493,23 @@ onBeforeUnmount(() => {
 }
 
 :deep(.group-pin svg path) {
-  fill: #fff;
-  stroke: #000;
+  fill: var(--rs-paper);
+  stroke: var(--rs-black);
   stroke-width: 2;
 }
 
 :deep(.group-pin svg circle) {
-  fill: #000;
+  fill: var(--rs-black);
 }
 
 // Green for groups you follow, brand red on hover - the same signals the
 // old hue-rotated stock pin gave. Palette tokens from _variables.scss.
 :deep(.group-pin--yours svg path) {
-  fill: $map-pin-yours;
+  fill: var(--rs-map-pin-yours);
 }
 
 :deep(.group-pin--hover svg path) {
-  fill: $map-pin-hover;
+  fill: var(--rs-map-pin-hover);
 }
 
 // Cluster bubbles: bigger and more saturated for larger clusters. Sizes are
@@ -520,24 +518,24 @@ onBeforeUnmount(() => {
 // black border throughout (tokens from _variables.scss).
 :deep(.group-cluster) {
   border-radius: 50%;
-  border: 2px solid #000;
-  background-color: #fff;
-  color: #000;
+  border: 2px solid var(--rs-edge-black);
+  background-color: var(--rs-paper);
+  color: var(--rs-black);
   text-align: center;
   font-weight: bold;
   cursor: pointer;
 }
 
 :deep(.group-cluster--small) {
-  background-color: $map-cluster-small;
+  background-color: var(--rs-map-cluster-small);
 }
 
 :deep(.group-cluster--medium) {
-  background-color: $map-cluster-medium;
+  background-color: var(--rs-map-cluster-medium);
 }
 
 :deep(.group-cluster--large) {
-  background-color: $map-cluster-large;
+  background-color: var(--rs-map-cluster-large);
 }
 
 :deep(.group-cluster__count) {
@@ -546,7 +544,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   height: 100%;
   // The count sits inside a Leaflet pane, outside the body's font cascade.
-  font-family: $font-family-sans-serif; // Asap
+  font-family: var(--rs-font-text);
   font-size: 16px;
   line-height: 1;
 }

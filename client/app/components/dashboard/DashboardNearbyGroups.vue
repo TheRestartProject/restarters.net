@@ -143,7 +143,7 @@ h3 {
 }
 
 .group-avatar {
-  border: 1px solid #222;
+  border: 1px solid var(--rs-edge);
 }
 
 .nearby-layout {

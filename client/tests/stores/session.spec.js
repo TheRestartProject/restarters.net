@@ -141,6 +141,26 @@ describe('stores/session', () => {
       expect(result).toEqual(sessionData)
     })
 
+    it('takes the site block the reply carries, so its theme and logo follow', async () => {
+      const site = { name: 'Repair Together', theme: { accent: '#c2410c' }, logo: 'https://example.org/l.png' }
+      mockApi.session.save.mockResolvedValueOnce({ data: { user: { id: 1 }, config: {}, flags: {}, site } })
+
+      const store = useSessionStore()
+      await store.saveLocale('fr')
+
+      expect(store.site).toEqual(site)
+    })
+
+    it('keeps the site it had when a reply leaves the block out', async () => {
+      mockApi.session.save.mockResolvedValueOnce({ data: { user: { id: 1 }, config: {}, flags: {} } })
+
+      const store = useSessionStore()
+      store.site = { name: 'Repair Together' }
+      await store.saveLocale('fr')
+
+      expect(store.site).toEqual({ name: 'Repair Together' })
+    })
+
     it('rejects when the API call fails, leaving prior state untouched', async () => {
       mockApi.session.save.mockRejectedValueOnce({ status: 401 })
 

@@ -1,10 +1,14 @@
 <?php
 
 return [
+  'theme_accent' => 'accent',
+  'theme_highlight' => 'accentuation',
+  'theme_none' => 'aucune',
   'unavailable_audits' => 'No changes have been made to this group!',
   'created' => [
     'metadata' => 'On :audit_created_at, :user_name created record <strong>:audit_url</strong>',
     'modified' => [
+      'theme' => '<strong>Couleurs</strong> définies comme "<strong>:new</strong>"',
       'name' => '<strong>Name</strong> set as "<strong>:new</strong>"',
       'website' => '<strong>Website</strong> set as "<strong>:new</strong>"',
       'area' => '<strong>Area</strong> set as "<strong>:new</strong>"',
@@ -19,6 +23,7 @@ return [
   'updated' => [
     'metadata' => 'On :audit_created_at, :user_name updated record <strong>:audit_url</strong>',
     'modified' => [
+      'theme' => '<strong>Couleurs</strong> modifiées de "<strong>:old</strong>" à "<strong>:new</strong>"',
       'name' => '<strong>Name</strong> was modified from "<strong>:old</strong>" to "<strong>:new</strong>"',
       'website' => '<strong>Website</strong> was modified from "<strong>:old</strong>" to "<strong>:new</strong>"',
       'area' => '<strong>Area</strong> was modified from "<strong>:old</strong>" to "<strong>:new</strong>"',

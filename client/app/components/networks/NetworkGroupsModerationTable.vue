@@ -73,7 +73,7 @@ onMounted(() => {
   width: 50px;
   height: 50px;
   object-fit: cover;
-  border: 1px solid #000;
+  border: 1px solid var(--rs-edge-black);
 }
 
 .tag-badge {

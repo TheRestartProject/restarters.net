@@ -396,6 +396,55 @@
       "slide2_alt": "A volunteer helping a member of the public with their phone",
       "slide3_alt": "A Restarter fixing a device at one of our events"
     },
+    "theme": {
+      "appearance": {
+        "title": "Appearance",
+        "intro": "Choose how Restarters looks on this device. It applies straight away. The choice is remembered on this device only, not on your account.",
+        "site": "Use this site's look",
+        "site_description": "Follow the look this site starts in. This is the default.",
+        "classic": "Classic",
+        "classic_description": "The familiar Restarters look: bold outlines and capital-letter buttons.",
+        "modern": "Modern",
+        "modern_description": "A calmer look: softer corners, sentence-case buttons and no heavy shadows.",
+        "sample_button": "Button",
+        "sample_text": "A line of text"
+      },
+      "look": {
+        "title": "Look",
+        "intro_group": "Give this group its own colours. They show on this group's page and on its events' pages. Leave a colour empty to use the Restarters colour.",
+        "intro_network": "Choose how your network's site looks: its colours, the look it starts in and its logo. Leave a colour empty to use the Restarters colour.",
+        "main_colour": "Main colour",
+        "main_hint": "Used for links, tabs and highlights in the navigation.",
+        "highlight_colour": "Highlight colour",
+        "highlight_hint": "Used for secondary buttons and highlighted panels.",
+        "picker": "{label}, colour picker",
+        "use_default": "Use the Restarters colour",
+        "too_pale": "That colour is too pale to see on a white page.",
+        "hex_invalid": "Enter a colour as six hexadecimal digits, like #c2410c.",
+        "start_title": "Starting look",
+        "preset_classic": "Classic",
+        "preset_modern": "Modern",
+        "start_help": "This is what people see until they choose their own in Profile & preferences.",
+        "show_logo": "Show our logo instead of the Restarters name",
+        "logo_hint": "Upload a logo above to turn this on.",
+        "groups_own": "Let groups use their own colours",
+        "network_help": "Other people see the change the next time they open the site or app.",
+        "sample_title": "Sample",
+        "sample_classic": "Classic",
+        "sample_modern": "Modern",
+        "sample_main": "Main button",
+        "sample_secondary": "Secondary button",
+        "sample_link": "A link",
+        "sample_tab": "A tab",
+        "sample_panel": "A highlighted panel",
+        "contrast_main": "The text on the main colour",
+        "contrast_highlight": "The text on the highlight colour",
+        "contrast_low": "{what} has a contrast of {ratio}:1, which is under the 4.5:1 that is easy to read. A darker colour would read better.",
+        "save": "Save",
+        "saved": "Look saved.",
+        "failed": "The look could not be saved. Please try again."
+      }
+    },
     "uploads": {
       "off": "Photo uploads are switched off on this site."
     }

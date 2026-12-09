@@ -77,4 +77,5 @@ return [
     'new_field_name' => 'New field name',
     'add_field' => 'Add field',
   ],
+  'theme_logo_missing' => 'Upload a logo before choosing to show it.',
 ];

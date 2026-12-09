@@ -13,7 +13,11 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "vitest run"
+    "test": "vitest run",
+    "theme:check": "node scripts/theme-proof/check.mjs",
+    "theme:build-diff": "node scripts/theme-proof/build-diff.mjs",
+    "theme:allowlist": "node scripts/theme-proof/update-allowlist.mjs",
+    "theme:shots": "node scripts/theme-proof/shots.mjs"
   },
   "dependencies": {
     "@bootstrap-vue-next/nuxt": "^0.45.8",
@@ -21,6 +25,7 @@
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/network": "^8.0.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@fontsource/asap": "^5.2.9",
     "@fontsource/open-sans": "^5.2.7",
     "@fontsource/patua-one": "^5.2.8",
