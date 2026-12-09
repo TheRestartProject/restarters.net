@@ -16,6 +16,9 @@ import APIError from './APIError.js'
  *                      client conventions: a 401 elsewhere must NOT log out)
  *   offline()       - the live offline services, or null when the layer is
  *                      off (then requests behave exactly as on the website)
+ *   requestTimeout  - ms; only with the layer on, and only for an instance
+ *                      made for the sender (see offline/index.js): its
+ *                      requests give up after this long instead of hanging
  */
 export default class BaseAPI {
   constructor(config = {}) {
@@ -24,6 +27,7 @@ export default class BaseAPI {
     this.getLocale = config.getLocale || (() => null)
     this.onUnauthorized = config.onUnauthorized || (() => {})
     this.offline = config.offline || (() => null)
+    this.requestTimeout = config.requestTimeout
   }
 
   async $request(method, path, { params, body } = {}) {
@@ -83,6 +87,10 @@ export default class BaseAPI {
 
       if (method === 'GET') {
         options.timeout = saved ? 8000 : 20000
+      }
+
+      if (this.requestTimeout) {
+        options.timeout = this.requestTimeout
       }
     }
 

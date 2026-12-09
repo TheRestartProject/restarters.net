@@ -1,5 +1,32 @@
 import { defineStore } from 'pinia'
 import { useSessionStore } from './session.js'
+import { useDevicesStore } from './devices.js'
+import { useEventsStore } from './events.js'
+import { getOffline } from '../offline/runtime.js'
+import { clearSession, saveSession, tokenIdOf } from '../offline/sessionCache.js'
+
+// Signing in is a live answer from the server, so the person is confirmed:
+// waiting items can be sent, and the groups and events are saved for use
+// without signal. Nothing here may stop the sign-in itself.
+async function confirmSignIn(token, session) {
+  const services = getOffline()
+
+  if (!services || !session?.user?.id) {
+    return
+  }
+
+  const tokenId = tokenIdOf(token)
+
+  if (tokenId !== null) {
+    try {
+      await saveSession(services.storage, tokenId, session)
+    } catch {
+      // The app still works; it just will not open signed in without signal.
+    }
+  }
+
+  services.confirmSession(session.user.id)
+}
 
 /**
  * Auth token + user summary. Only the token is persisted (see
@@ -26,7 +53,8 @@ export const useAuthStore = defineStore('auth', {
 
       // The navbar and role gates render from the session store; refresh it
       // now that requests carry the new token.
-      await useSessionStore().fetch()
+      const session = await useSessionStore().fetch()
+      await confirmSignIn(this.token, session)
 
       return data
     },
@@ -38,13 +66,18 @@ export const useAuthStore = defineStore('auth', {
       this.token = data.token
       this.user = data.user
 
-      await useSessionStore().fetch()
+      const session = await useSessionStore().fetch()
+      await confirmSignIn(this.token, session)
 
       return data
     },
 
-    async logout() {
+    // keepUnsent: items still waiting stay on the phone for this person's next
+    // sign-in. Everything saved for reading (groups, events, people) always goes.
+    async logout({ keepUnsent = true } = {}) {
       const { $api } = useNuxtApp()
+      // Who is leaving, for the layer: the session is gone by the time it runs.
+      const leaving = useSessionStore().user?.id ?? null
 
       // Called with or without a token: without one, the API still clears
       // the wiki's login cookies (the wiki's Logout link comes via /logout).
@@ -56,6 +89,16 @@ export const useAuthStore = defineStore('auth', {
       }
 
       this.clear()
+
+      const services = getOffline()
+
+      if (services) {
+        try {
+          await services.onSignOut({ keepUnsent, userId: leaving })
+        } catch {
+          // Signed out regardless; what could not be wiped is wiped by the next sign-out.
+        }
+      }
     },
 
     async fetchSession() {
@@ -83,6 +126,26 @@ export const useAuthStore = defineStore('auth', {
     clear() {
       this.token = null
       this.user = null
+
+      // Nobody is confirmed any more and the saved session belonged to the
+      // token that has just gone; items waiting to be sent stay.
+      const services = getOffline()
+
+      if (services) {
+        services.confirmedUserId = null
+        services.sessionPending = false
+        clearSession(services.storage).catch(() => {})
+
+        // Lists already on screen hold this person's waiting items, which exist
+        // nowhere on the server; the next person must read their own.
+        useDevicesStore().reset()
+        useEventsStore().$patch({
+          myEvents: { data: [], loading: false, loaded: false, error: null },
+          current: { data: null, loading: false, error: null },
+          attendees: { data: { confirmed: [], invited: [] }, loading: false, error: null },
+          devices: { data: [], loading: false, error: null },
+        })
+      }
 
       // Downgrade the session context to a guest view. Config/flags keep
       // their last values (they are not user-specific).

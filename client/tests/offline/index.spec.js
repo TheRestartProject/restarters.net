@@ -1,0 +1,485 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createOffline } from '../../app/offline/index.js'
+import { setOffline } from '../../app/offline/runtime.js'
+import { createMemoryStorage } from '../../app/offline/storage.js'
+import { loadSession, saveSession } from '../../app/offline/sessionCache.js'
+import { useOfflineStore } from '../../app/stores/offline.js'
+import { useToastStore } from '../../app/stores/toast.js'
+import { CATEGORIES, serverRow } from './outboxHarness.js'
+import { PAYLOAD } from './syncHarness.js'
+
+const NO_SIGNAL = Object.assign(new TypeError('Failed to fetch'))
+const OPTIONS = { data: { barriers: [], spare_parts: [], next_steps: [] } }
+
+// The real modules over memory storage; only the requests, the translator and
+// the platform are faked.
+function build({ token = '12|secret', user = { id: 7 }, signal = false } = {}) {
+  setActivePinia(createPinia())
+  const storage = createMemoryStorage()
+  const auth = { token }
+  const session = {
+    user,
+    restore: vi.fn(function restore(data) {
+      this.user = data.user
+    }),
+  }
+  const server = { devices: [serverRow(100)], next: 101 }
+  const link = { up: signal }
+
+  const rawApi = {
+    device: {
+      create: vi.fn(async function create(body) {
+        const device = serverRow(server.next++, { client_uuid: body.client_uuid, eventid: body.eventid, brand: body.brand })
+        server.devices.push(device)
+        server.timeout = this.requestTimeout
+
+        return { id: device.id, device, stats: { fixed_devices: 1 } }
+      }),
+      update: vi.fn(),
+      del: vi.fn(),
+      deleteImage: vi.fn(),
+      $post: vi.fn(async () => ({ data: { image_url: '/x.jpg' } })),
+    },
+    event: {
+      devices: vi.fn(async () => ({ data: server.devices.map((d) => ({ ...d })) })),
+      get: vi.fn(async () => ({ data: { id: 5, title: 'Hall repair cafe' } })),
+    },
+    session: { fetch: vi.fn(async () => ({ data: { user: { id: 7 }, config: {}, flags: {} } })) },
+  }
+  const asked = []
+  const quiet = new Proxy({}, {
+    get: (_, group) => new Proxy({}, { get: (__, name) => async () => (asked.push(`${group}.${name}`), { data: [] }) }),
+  })
+  const devicesStore = { categories: { data: CATEGORIES }, refreshEvent: vi.fn(async () => {}) }
+  const request = vi.fn(async () => {
+    if (!link.up) {
+      throw NO_SIGNAL
+    }
+
+    return OPTIONS
+  })
+  const t = (key, named, n) => `${key}|${JSON.stringify(named ?? {})}|${n ?? ''}`
+  const offlineStore = useOfflineStore()
+  const toast = useToastStore()
+  const services = createOffline({
+    storage,
+    api: quiet,
+    rawApi,
+    config: { base: 'http://api.test' },
+    auth,
+    session,
+    offlineStore,
+    devicesStore,
+    toast,
+    t,
+    timers: { sleep: async () => {} },
+    native: {
+      ofetch: request,
+      locks: null,
+      isVisible: () => true,
+      prepare: async () => ({ bytes: new ArrayBuffer(8), type: 'image/jpeg', size: 8 }),
+      createUpload: async (blob, options) => ({ url: 'http://api.test/api/tus/keyabc', start: () => options.onSuccess() }),
+    },
+  })
+
+  setOffline(services)
+
+  return { asked, services, storage, auth, session, rawApi, server, link, request, devicesStore, offlineStore, toast }
+}
+
+let current = null
+
+afterEach(() => {
+  current?.services.stop()
+  current = null
+  setOffline(null)
+})
+
+// The connection comes back and the probe has seen it.
+async function comesBack(s) {
+  s.link.up = true
+  s.services.connectivity.hint()
+  await vi.waitFor(() => expect(s.offlineStore.online).toBe(true))
+}
+
+async function started(options) {
+  current = build(options)
+  await current.services.start()
+
+  return current
+}
+
+describe('the services object', () => {
+  it('has everything the rest of the app asks for', async () => {
+    const s = await started()
+    const sv = s.services
+
+    for (const name of ['storage', 'connectivity', 'cache', 'outbox', 'photos', 'sync', 'prefetch']) {
+      expect(sv[name], name).toBeTruthy()
+    }
+    expect(sv.owner()).toBe('12')
+    expect(sv.userId()).toBe(7)
+    expect(sv.confirmedUserId).toBeNull()
+    expect(sv.sessionPending).toBe(false)
+    expect(s.offlineStore.enabled).toBe(true)
+  })
+
+  it('the owner is "guest" with no token, and the user is null with no session', async () => {
+    const s = await started({ token: null, user: null })
+
+    expect(s.services.owner()).toBe('guest')
+    expect(s.services.userId()).toBeNull()
+  })
+
+  it('tells the offline store what the page was served from', async () => {
+    const s = await started()
+
+    s.services.noteServedFromCache('/api/v2/groups/1', 500)
+    s.services.noteNotSaved('/api/v2/groups/2')
+
+    expect(s.offlineStore.servedFromCache).toEqual({ savedAt: 500 })
+    expect(s.offlineStore.notSaved).toBe(true)
+  })
+})
+
+describe('the connection', () => {
+  it('probes the options endpoint with no retry and a 5 s limit, outside BaseAPI', async () => {
+    const s = await started()
+
+    await vi.waitFor(() => expect(s.request).toHaveBeenCalled())
+    expect(s.request.mock.calls[0]).toEqual([
+      '/api/v2/devices/options',
+      { baseURL: 'http://api.test', retry: 0, timeout: 5000 },
+    ])
+  })
+
+  it('is offline when nothing answers, and the store knows', async () => {
+    const s = await started()
+
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    expect(s.services.connectivity.online).toBe(false)
+  })
+
+  it('a page where the options should be (a captive portal) does not count as online', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    s.link.up = true
+    s.request.mockResolvedValue('<html>sign in</html>')
+
+    s.services.connectivity.hint()
+    await vi.waitFor(() => expect(s.request.mock.calls.length).toBeGreaterThan(1))
+
+    expect(s.offlineStore.online).toBe(false)
+  })
+
+  it('on coming back: confirms the session, then sends and saves groups and events', async () => {
+    const s = await started({ signal: false })
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+
+    s.link.up = true
+    s.services.connectivity.hint()
+
+    await vi.waitFor(() => expect(s.services.confirmedUserId).toBe(7))
+    expect(s.offlineStore.online).toBe(true)
+    expect((await loadSession(s.storage, '12')).user.id).toBe(7)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+  })
+
+  it('does not look for the session when it is already confirmed', async () => {
+    const s = await started({ signal: false })
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    s.services.confirmSession(7)
+    s.link.up = true
+
+    s.services.connectivity.hint()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(true))
+
+    expect(s.rawApi.session.fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('sending', () => {
+  it('sends nothing until a live answer has confirmed the person', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    await s.services.outbox.addCreate(5, PAYLOAD)
+
+    await s.services.sync.flush()
+
+    expect(s.rawApi.device.create).not.toHaveBeenCalled()
+  })
+
+  it('never sends another person\'s items, even when someone is confirmed', async () => {
+    const s = await started()
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    s.session.user = { id: 8 }
+    s.services.confirmSession(8)
+
+    await s.services.sync.flush()
+
+    expect(s.rawApi.device.create).not.toHaveBeenCalled()
+    expect(s.offlineStore.otherUsers).toBe(true)
+  })
+
+  it('end to end: no signal, add, edit, signal returns, one create goes out with the edit', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    await s.services.outbox.saveServerList(5, [serverRow(100)])
+
+    // Add, with no signal and nobody confirmed: kept on the phone.
+    const added = await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
+    expect(added).toMatchObject({ queued: true, stats: null })
+    expect(added.id).toBeLessThan(0)
+    expect(s.offlineStore.waiting).toBe(1)
+    expect(s.toast.toasts.map((x) => x.message)).toEqual(['client.offline.toast_saved|{"n":1}|1'])
+    expect((await s.services.deviceApi.devices(5)).data.map((d) => d.id)).toEqual([100, added.id])
+
+    // Edit it: the waiting item changes, it does not double.
+    const edited = await s.services.deviceApi.update(added.id, { ...PAYLOAD, eventid: 5, brand: 'Beta' })
+    expect(edited.device.brand).toBe('Beta')
+    expect(s.offlineStore.waiting).toBe(1)
+    expect(s.rawApi.device.create).not.toHaveBeenCalled()
+
+    // The connection returns and the session is confirmed by a live answer.
+    s.link.up = true
+    s.services.connectivity.hint()
+
+    await vi.waitFor(() => expect(s.rawApi.device.create).toHaveBeenCalledTimes(1))
+    const sent = s.rawApi.device.create.mock.calls[0][0]
+    expect(sent).toMatchObject({ eventid: 5, brand: 'Beta', item_type: 'Laptop' })
+    expect(sent.client_uuid).toEqual(expect.any(String))
+    expect(s.server.timeout).toBe(20000)
+
+    await vi.waitFor(() => expect(s.devicesStore.refreshEvent).toHaveBeenCalledWith(5))
+    const list = await s.services.outbox.readList(5)
+    expect(list.devices.map((d) => d.id)).toEqual([100, 101])
+    expect(list.devices.every((d) => d.sync === undefined)).toBe(true)
+    expect(list.devices[1].brand).toBe('Beta')
+
+    // Everything is sent: the bar says so, and the count message goes.
+    await vi.waitFor(() => expect(s.offlineStore.waiting).toBe(0))
+    expect(s.offlineStore.allSentAt).toBeTruthy()
+    expect(s.toast.toasts.find((x) => x.key === 'offline-saved')).toBeUndefined()
+    expect(s.rawApi.device.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a photo with its own id so a repeat is recognised', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    await s.services.outbox.saveServerList(5, [serverRow(100)])
+    s.services.confirmSession(7)
+
+    await s.services.deviceApi.addPhoto(5, 100, { name: 'a.jpg' })
+
+    await vi.waitFor(() => expect(s.rawApi.device.$post).toHaveBeenCalled())
+    expect(s.rawApi.device.$post).toHaveBeenCalledWith('/api/v2/devices/100/images', {
+      upload_key: 'keyabc',
+      client_uuid: expect.any(String),
+    })
+  })
+
+  it('names the event in the list of waiting items from its saved page', async () => {
+    const s = await started()
+    await s.services.cache.write('/api/v2/events/5', undefined, { data: { id: 5, title: 'Hall repair cafe' } })
+    await s.services.outbox.addCreate(5, PAYLOAD)
+
+    await s.services.deviceApi.create({ ...PAYLOAD, eventid: 5 })
+
+    expect(s.offlineStore.items[0].eventName).toBe('Hall repair cafe')
+  })
+
+  it('a problem from the sender shows on the store', async () => {
+    const s = await started()
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    s.rawApi.device.create.mockRejectedValue(Object.assign(new Error('x'), { name: 'APIError', status: 401, data: {} }))
+    s.services.confirmSession(7)
+
+    await s.services.sync.flush()
+
+    await vi.waitFor(() => expect(s.offlineStore.needsSignIn).toBe(true))
+  })
+})
+
+describe('an item refused after the wait', () => {
+  it('reads the event again so the row says not sent', async () => {
+    const s = await started()
+    s.services.confirmSession(7)
+    s.rawApi.device.create.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'APIError', status: 422, data: {} }))
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    s.devicesStore.refreshEvent.mockClear()
+
+    await s.services.sync.flush()
+
+    await vi.waitFor(() => expect(s.offlineStore.failed).toBe(1))
+    await vi.waitFor(() => expect(s.devicesStore.refreshEvent).toHaveBeenCalledWith(5))
+  })
+})
+
+describe('the buttons on the sheet', () => {
+  it('send now flushes and resolves when the flush has finished', async () => {
+    const s = await started()
+    await s.services.outbox.addCreate(5, PAYLOAD)
+    s.link.up = true
+    s.services.confirmSession(7)
+
+    await s.offlineStore.sendNow()
+
+    expect(s.rawApi.device.create).toHaveBeenCalledTimes(1)
+    expect(s.offlineStore.waiting).toBe(0)
+  })
+
+  it('try again makes a not-sent item waiting and sends it', async () => {
+    const s = await started()
+    s.services.confirmSession(7)
+    s.rawApi.device.create.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'APIError', status: 422, data: {} }))
+    const op = await s.services.outbox.addCreate(5, PAYLOAD)
+    await s.services.sync.flush()
+    await vi.waitFor(() => expect(s.offlineStore.failed).toBe(1))
+
+    await s.offlineStore.retry(op.id)
+
+    await vi.waitFor(() => expect(s.offlineStore.failed).toBe(0))
+    await vi.waitFor(() => expect(s.rawApi.device.create).toHaveBeenCalledTimes(2))
+  })
+
+  it('remove from this phone discards the item and reads the event again', async () => {
+    const s = await started()
+    s.services.confirmSession(7)
+    s.rawApi.device.create.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'APIError', status: 422, data: {} }))
+    const op = await s.services.outbox.addCreate(5, PAYLOAD)
+    await s.services.sync.flush()
+    await vi.waitFor(() => expect(s.offlineStore.failed).toBe(1))
+
+    await s.offlineStore.discard(op.id)
+
+    expect(s.offlineStore.failed).toBe(0)
+    expect(await s.services.outbox.ops()).toEqual([])
+    expect(s.devicesStore.refreshEvent).toHaveBeenCalledWith(5)
+  })
+
+  it('refresh my events runs the saving again, forcing past the 10 minute rule', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+    const before = s.asked.filter((name) => name === 'user.myGroups').length
+
+    await s.offlineStore.refreshSaved()
+
+    // Saved a moment ago, so only a forced run asks again.
+    expect(s.asked.filter((name) => name === 'user.myGroups').length).toBe(before + 1)
+  })
+})
+
+describe('signing out', () => {
+  async function stocked(options) {
+    const s = await started(options)
+    const { storage } = s
+    await storage.put('cache', { key: '12|/api/v2/x', owner: '12', savedAt: 1, body: {} })
+    await storage.put('eventDevices', { key: '12|5', eventId: 5, savedAt: 1, gen: 0, devices: [serverRow(100)] })
+    await saveSession(storage, '12', { user: { id: 7 } })
+    await storage.kvSet('prefetch', { owner: '12' })
+    await storage.kvSet('photoAttempts', [{ at: 1 }])
+    await storage.kvSet('idmap:-1', 101)
+    await storage.put('photos', { id: 'mine', bytes: new ArrayBuffer(4), type: 'image/jpeg', size: 4 })
+    await storage.put('photos', { id: 'theirs', bytes: new ArrayBuffer(4), type: 'image/jpeg', size: 4 })
+    await storage.put('photos', { id: 'orphan', bytes: new ArrayBuffer(4), type: 'image/jpeg', size: 4 })
+    await storage.put('outbox', { id: 'op-mine', seq: 1, userId: 7, eventId: 5, kind: 'photo.add', deviceId: 100, localId: null, photoId: 'mine', state: 'queued' })
+    await storage.put('outbox', { id: 'op-theirs', seq: 2, userId: 8, eventId: 5, kind: 'photo.add', deviceId: 100, localId: null, photoId: 'theirs', state: 'queued' })
+    s.services.confirmedUserId = 7
+
+    return s
+  }
+
+  const ids = async (storage, name) => (await storage.all(name)).map((r) => r.id ?? r.key).sort()
+
+  it('keeps unsent items: wipes what was saved for reading, keeps the waiting list, its photos and the id map', async () => {
+    const s = await stocked()
+
+    await s.services.onSignOut({ keepUnsent: true })
+
+    expect(await s.storage.all('cache')).toEqual([])
+    expect(await s.storage.all('eventDevices')).toEqual([])
+    expect(await s.storage.kvGet('session')).toBeUndefined()
+    expect(await s.storage.kvGet('prefetch')).toBeUndefined()
+    expect(await s.storage.kvGet('photoAttempts')).toBeUndefined()
+    expect(await s.storage.kvGet('idmap:-1')).toBe(101)
+    expect(await ids(s.storage, 'outbox')).toEqual(['op-mine', 'op-theirs'])
+    // The photo nothing points at is tidied; the ones with items stay.
+    expect(await ids(s.storage, 'photos')).toEqual(['mine', 'theirs'])
+    expect(s.services.confirmedUserId).toBeNull()
+  })
+
+  it('without keeping them: removes this person\'s waiting items and photos, and the id map once nothing needs it', async () => {
+    const s = await stocked()
+
+    await s.services.onSignOut({ keepUnsent: false, userId: 7 })
+
+    // Another person's waiting item is not this person's to throw away.
+    expect(await ids(s.storage, 'outbox')).toEqual(['op-theirs'])
+    expect(await ids(s.storage, 'photos')).toEqual(['theirs'])
+    expect(await s.storage.kvGet('idmap:-1')).toBe(101)
+
+    await s.services.onSignOut({ keepUnsent: false, userId: 8 })
+    expect(await s.storage.all('outbox')).toEqual([])
+    expect(await s.storage.all('photos')).toEqual([])
+    expect(await s.storage.kvGet('idmap:-1')).toBeUndefined()
+  })
+
+  it('starts the saving again from nothing for the next person', async () => {
+    const s = await stocked()
+    s.session.user = null
+
+    await s.services.onSignOut({ keepUnsent: true })
+
+    expect(s.services.prefetch.state.at).toBeNull()
+    expect(s.offlineStore.waiting).toBe(0)
+    expect(s.offlineStore.otherUsers).toBe(true)
+  })
+})
+
+describe('start', () => {
+  it('prunes old saved pages, tidies photos nothing points to, and puts items that were being sent back in the list', async () => {
+    current = build()
+    const { storage, services } = current
+    await storage.put('cache', { key: 'old', owner: '12', savedAt: Date.now() - 90 * 86400000, body: {} })
+    await storage.put('photos', { id: 'orphan', bytes: new ArrayBuffer(4), type: 'image/jpeg', size: 4 })
+    const op = await services.outbox.addCreate(5, PAYLOAD)
+    await storage.put('outbox', { ...op, state: 'sending' })
+
+    await services.start()
+
+    expect(await storage.all('cache')).toEqual([])
+    expect(await storage.all('photos')).toEqual([])
+    await vi.waitFor(async () => expect((await services.outbox.ops())[0].state).toBe('queued'))
+  })
+
+  it('does not wait for any request', async () => {
+    current = build()
+    current.request.mockImplementation(() => new Promise(() => {}))
+    current.rawApi.session.fetch.mockImplementation(() => new Promise(() => {}))
+
+    await expect(Promise.race([current.services.start().then(() => 'started'), new Promise((r) => setTimeout(() => r('waited'), 500))])).resolves.toBe('started')
+  })
+})
+
+describe('resume', () => {
+  it('asks the connection and the sender, and saves again when the last run is old', async () => {
+    const s = await started()
+    await vi.waitFor(() => expect(s.offlineStore.online).toBe(false))
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+    const before = s.request.mock.calls.length
+    const groupAsks = () => s.asked.filter((name) => name === 'user.myGroups').length
+    const asksBefore = groupAsks()
+
+    s.services.pause()
+    s.services.resume()
+
+    await vi.waitFor(() => expect(s.request.mock.calls.length).toBeGreaterThan(before))
+    // Saved a moment ago: no new run yet.
+    expect(groupAsks()).toBe(asksBefore)
+  })
+})
+

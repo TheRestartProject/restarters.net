@@ -1,18 +1,36 @@
 <script setup>
 import { onMounted } from 'vue'
-import { useAuthStore } from '~/stores/auth.js'
+import SignOutDialog from '~/components/offline/SignOutDialog.vue'
+import { useSignOutFlow } from '~/components/offline/signOutFlow.js'
+import { useOfflineStore } from '~/stores/offline.js'
 
 // /logout was a Laravel route on live. The wiki's user menu links to it (UserController::getUserMenus), and so
 // does the navbar's Logout, which handles a plain click itself but not one opened in a new tab. Logs out and goes
-// to the login page, as the navbar does.
-const authStore = useAuthStore()
+// to the login page, as the navbar does. With items still waiting on the phone it asks first, like the navbar.
+const offlineStore = useOfflineStore()
+const signOutFlow = useSignOutFlow(() => navigateTo('/login', { replace: true }))
 
-onMounted(async () => {
-  await authStore.logout()
-  await navigateTo('/login', { replace: true })
-})
+// Staying means not being on a sign-out page any more.
+async function stay() {
+  signOutFlow.stay()
+  await navigateTo('/', { replace: true })
+}
+
+onMounted(() => signOutFlow.signOut())
 </script>
 
 <template>
-  <div data-testid="logout-page" />
+  <div data-testid="logout-page">
+    <SignOutDialog
+      v-if="signOutFlow.asking.value"
+      :model-value="true"
+      :count="signOutFlow.unsent()"
+      :online="offlineStore.online"
+      :busy="signOutFlow.busy.value"
+      :remaining="signOutFlow.remaining.value"
+      @send="signOutFlow.sendThenSignOut"
+      @anyway="signOutFlow.signOutAnyway"
+      @stay="stay"
+    />
+  </div>
 </template>

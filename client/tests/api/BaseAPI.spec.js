@@ -237,6 +237,27 @@ describe('BaseAPI with the offline layer', () => {
     expect('timeout' in options).toBe(false)
   })
 
+  it('gives a write from an instance with a request timeout that timeout, and a GET too', async () => {
+    ofetchMock.mockResolvedValue({})
+    const { api } = setup()
+    api.requestTimeout = 20000
+
+    await api.$post('/api/v2/devices', { a: 1 })
+    await api.$get('/api/v2/events/1')
+
+    expect(ofetchMock.mock.calls[0][1]).toMatchObject({ retry: 0, timeout: 20000 })
+    expect(ofetchMock.mock.calls[1][1]).toMatchObject({ retry: 0, timeout: 20000 })
+  })
+
+  it('ignores a request timeout when the layer is off', async () => {
+    ofetchMock.mockResolvedValueOnce({})
+    const api = new BaseAPI({ base: 'http://localhost:8001', requestTimeout: 20000 })
+
+    await api.$post('/api/v2/devices', {})
+
+    expect('timeout' in ofetchMock.mock.calls[0][1]).toBe(false)
+  })
+
   it('reports a response on success and on an HTTP error', async () => {
     const { api, services } = setup()
 

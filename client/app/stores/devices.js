@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { useToastStore } from './toast.js'
+import { useEventsStore } from './events.js'
+import { getOffline } from '../offline/runtime.js'
 
 // Disambiguates optimistic placeholder ids created within the same millisecond.
 let tempIdSeq = 0
@@ -73,6 +75,25 @@ function buildClusters(categories, clusterHeaders) {
     : [...byId.values()].filter((cluster) => cluster.categories.length)
 }
 
+// The row shown straight after "Add": the category the person chose, from the
+// loaded list, so the item lands in the right tab. Blank only while the list
+// has not loaded.
+function placeholderCategory(id, categories) {
+  const found = (categories || []).find((c) => Number(c.id) === Number(id))
+
+  return found ? { id: found.id, name: found.name, powered: found.powered } : { id, name: '', powered: null }
+}
+
+function requireLayer() {
+  const services = getOffline()
+
+  if (!services?.deviceApi) {
+    throw new Error('Photos are kept on the phone only in the app')
+  }
+
+  return services.deviceApi
+}
+
 /**
  * Device CRUD (api-contracts-phase-c.md C5; design.md §6.2 C5 task brief).
  * Functional spec: resources/js/store/devices.js +
@@ -117,6 +138,12 @@ export const useDevicesStore = defineStore('devices', {
     // paging can all overlap, so only the newest request's response is applied
     // - a stale (out-of-order) response must not overwrite fresher results.
     searchSeq: 0,
+
+    // How many device forms are open per event. A list refresh asked for while
+    // one is open waits for the last to close, so the person's typing and the
+    // row being edited are not replaced underneath them.
+    openForms: {},
+    refreshWaiting: {},
   }),
 
   getters: {
@@ -124,10 +151,23 @@ export const useDevicesStore = defineStore('devices', {
     listLoading: (state) => (eventId) => !!state.byEvent[eventId]?.loading,
     listError: (state) => (eventId) => state.byEvent[eventId]?.error || null,
 
+    // When the list on screen was saved, and whether that is a saved copy
+    // rather than a fresh answer ({savedAt, fromCache}); null on the website.
+    savedInfo: (state) => (eventId) => state.byEvent[eventId]?.saved || null,
+
     clusters: (state) => buildClusters(state.categories.data, state.clusterHeaders.data),
   },
 
   actions: {
+    // Forgets what was read for the person who has gone: their lists include
+    // items that exist only on their phone.
+    reset() {
+      this.byEvent = {}
+      this.openForms = {}
+      this.refreshWaiting = {}
+      this.searchResults = { data: [], count: 0, loading: false, error: null }
+    },
+
     async fetchForEvent(eventId, { force = false } = {}) {
       if (!force && this.byEvent[eventId]?.loaded) {
         return this.byEvent[eventId].data
@@ -139,7 +179,7 @@ export const useDevicesStore = defineStore('devices', {
       // devices panel then never left its loading skeleton - see the
       // "notifies reactive subscribers" spec).
       if (!this.byEvent[eventId]) {
-        this.byEvent[eventId] = { data: [], loading: false, error: null, loaded: false }
+        this.byEvent[eventId] = { data: [], loading: false, error: null, loaded: false, saved: null }
       }
       const entry = this.byEvent[eventId]
       entry.loading = true
@@ -148,8 +188,9 @@ export const useDevicesStore = defineStore('devices', {
       const { $api } = useNuxtApp()
 
       try {
-        const { data } = await $api.event.devices(eventId)
+        const { data, saved } = await $api.event.devices(eventId)
         entry.data = data
+        entry.saved = saved ?? null
         entry.loaded = true
         return data
       } catch (error) {
@@ -177,7 +218,7 @@ export const useDevicesStore = defineStore('devices', {
       const optimisticDevice = {
         id: tempId,
         eventid: eventId,
-        category: { id: payload.category, name: '', powered: null },
+        category: placeholderCategory(payload.category, this.categories.data),
         images: [],
         ...optimisticPatch(payload),
       }
@@ -187,9 +228,10 @@ export const useDevicesStore = defineStore('devices', {
 
       try {
         const full = { ...payload, eventid: eventId }
-        const { device, stats } = await $api.device.create(full)
+        const { device, stats, queued } = await $api.device.create(full)
         entry.data = entry.data.map((d) => (d.id === tempId ? device : d))
-        return { device, stats }
+        this.applyTotals(eventId, stats)
+        return { device, stats, ...(queued ? { queued: true } : {}) }
       } catch (error) {
         entry.data = entry.data.filter((d) => d.id !== tempId)
         useToastStore().error(error)
@@ -211,11 +253,12 @@ export const useDevicesStore = defineStore('devices', {
 
       try {
         const full = { ...payload, eventid: eventId }
-        const { device, stats } = await $api.device.update(deviceId, full)
+        const { device, stats, queued } = await $api.device.update(deviceId, full)
         if (entry) {
           entry.data = entry.data.map((d) => (d.id === deviceId ? device : d))
         }
-        return { device, stats }
+        this.applyTotals(eventId, stats)
+        return { device, stats, ...(queued ? { queued: true } : {}) }
       } catch (error) {
         if (entry && previous) {
           entry.data = entry.data.map((d) => (d.id === deviceId ? previous : d))
@@ -239,6 +282,7 @@ export const useDevicesStore = defineStore('devices', {
 
       try {
         const { stats } = await $api.device.del(deviceId)
+        this.applyTotals(eventId, stats)
         return stats
       } catch (error) {
         if (entry && previous) {
@@ -248,6 +292,90 @@ export const useDevicesStore = defineStore('devices', {
         }
         useToastStore().error(error)
         throw error
+      }
+    },
+
+    // The add/update/delete replies carry the event's new totals; the event
+    // page reads them from the events store, so they are written there when
+    // it is showing this event. A reply without totals (an item kept for later,
+    // or a delete the server had already done) changes nothing.
+    applyTotals(eventId, stats) {
+      if (stats === null || typeof stats !== 'object') {
+        return
+      }
+
+      const events = useEventsStore()
+      const current = events.current.data
+
+      if (current && Number(current.id) === Number(eventId)) {
+        current.stats = stats
+      }
+    },
+
+    // A device form calls these as it opens and closes.
+    formOpened(eventId) {
+      this.openForms[eventId] = (this.openForms[eventId] || 0) + 1
+    },
+
+    async formClosed(eventId) {
+      this.openForms[eventId] = Math.max(0, (this.openForms[eventId] || 0) - 1)
+
+      if (this.openForms[eventId] === 0 && this.refreshWaiting[eventId]) {
+        delete this.refreshWaiting[eventId]
+        await this.refreshEvent(eventId)
+      }
+    },
+
+    // Reads the event's list again after something was sent (or discarded) in
+    // the background. Quiet: no loading state, and a failure leaves the list as
+    // it was. Waits while a form is open for the event.
+    async refreshEvent(eventId) {
+      const entry = this.byEvent[eventId]
+
+      if (!entry?.loaded) {
+        return
+      }
+
+      if (this.openForms[eventId] > 0) {
+        this.refreshWaiting[eventId] = true
+
+        return
+      }
+
+      const { $api } = useNuxtApp()
+
+      try {
+        const { data, saved } = await $api.event.devices(eventId)
+        entry.data = data
+        entry.saved = saved ?? null
+      } catch {
+        // The list on screen is still true; the next refresh tries again.
+      }
+    },
+
+    // With the offline layer on, photos are kept on the phone and sent later.
+    // The website keeps uploadDeviceImage/deleteDeviceImage (Uppy + tus).
+    async addDevicePhoto(eventId, deviceId, file) {
+      const result = await requireLayer().addPhoto(eventId, deviceId, file)
+      await this.refreshAfterPhoto(eventId)
+
+      return result
+    },
+
+    // target: {photoId} for a photo still waiting, {idxref} for one on the server.
+    async removeDevicePhoto(eventId, deviceId, target) {
+      const result = await requireLayer().removePhoto(eventId, deviceId, target)
+      await this.refreshAfterPhoto(eventId)
+
+      return result
+    },
+
+    // The photo is already kept; failing to show it must not read as failing to keep it.
+    async refreshAfterPhoto(eventId) {
+      try {
+        await this.fetchForEvent(eventId, { force: true })
+      } catch {
+        // The list on screen stays as it was; the next read catches up.
       }
     },
 

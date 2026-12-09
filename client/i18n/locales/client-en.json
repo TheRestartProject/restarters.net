@@ -284,7 +284,106 @@
       "collapse": "Collapse"
     },
     "offline": {
-      "needs_connection": "No connection. This needs the internet."
+      "needs_connection": "No connection. This needs the internet.",
+      "bar": {
+        "not_sent": "{n} item not sent. Tap to fix. | {n} items not sent. Tap to fix.",
+        "sign_in": "Sign in again to send {n} item. | Sign in again to send {n} items.",
+        "consent": "Finish the consent form to send {n} item. | Finish the consent form to send {n} items.",
+        "sending": "Sending {n} item… | Sending {n} items…",
+        "waiting_no_signal": "No signal. {n} item waiting to send. | No signal. {n} items waiting to send.",
+        "waiting": "{n} item waiting to send. | {n} items waiting to send.",
+        "all_sent": "All sent.",
+        "no_signal_not_saved": "No signal. This page isn't saved on this phone.",
+        "no_signal_saved": "No signal. Showing what was saved {when}.",
+        "no_signal": "No signal.",
+        "unavailable": "Saved items can't be used on this phone right now."
+      },
+      "when": {
+        "today": "today at {time}",
+        "date": "on {date} at {time}"
+      },
+      "sheet": {
+        "title": "Saved on this phone",
+        "close": "Close",
+        "not_sent_heading": "Not sent",
+        "waiting_heading": "Waiting to be sent",
+        "nothing_waiting": "Nothing is waiting to be sent.",
+        "event_unnamed": "Event {id}",
+        "try_again": "Try again",
+        "open_event": "Open the event",
+        "remove_link": "Remove from this phone",
+        "send_now": "Send now",
+        "send_now_no_signal": "No signal",
+        "last_sent": "Last sent {when}.",
+        "ready": "Ready to use without signal: {groups}, {events}. Updated {when}.",
+        "ready_none": "Nothing is saved for use without signal yet.",
+        "groups": "{n} group | {n} groups",
+        "events": "{n} event | {n} events",
+        "refresh": "Refresh my events",
+        "refreshing": "Saving your events…",
+        "refresh_failed": "Your events could not be saved. Try again.",
+        "photos_heading": "Photos not kept",
+        "other_users": "Items from another person are waiting on this phone. They are sent when that person signs in."
+      },
+      "item": {
+        "new": "{label} — new item",
+        "changed": "{label} — changed",
+        "removed": "{label} — removed",
+        "photo": "{label} — photo",
+        "photo_removed": "{label} — photo removed",
+        "unnamed": "Item"
+      },
+      "state": {
+        "waiting": "Waiting",
+        "sending": "Sending…",
+        "not_sent": "Not sent: {reason}"
+      },
+      "reason": {
+        "no_permission": "You can no longer change items at this event.",
+        "event_gone": "This event has been removed.",
+        "item_gone": "Someone else removed this item.",
+        "invalid": "Something in this item isn't valid. Open it and check.",
+        "photo_refused": "The photo is too big or not a picture.",
+        "photo_unreadable": "The photo could not be read from the phone. Add it again.",
+        "server_error": "The site could not save this. Try again later.",
+        "unknown": "It could not be sent. Try again."
+      },
+      "remove": {
+        "title": "Remove this item from the phone?",
+        "body_new": "{label} will not be added to the event. This can't be undone. | {label} and {n} photo will not be added to the event. This can't be undone. | {label} and {n} photos will not be added to the event. This can't be undone.",
+        "body_other": "Nothing will be sent for {label}. This can't be undone.",
+        "keep": "Keep it",
+        "confirm": "Remove"
+      },
+      "signout": {
+        "title": "Sign out?",
+        "body_online": "{n} item has not been sent. | {n} items have not been sent.",
+        "body_offline": "{n} item has not been sent. If you sign out it stays on this phone until you sign in here again. | {n} items have not been sent. If you sign out they stay on this phone until you sign in here again.",
+        "send_then_out": "Send now, then sign out",
+        "anyway": "Sign out anyway",
+        "stay": "Stay signed in",
+        "sending": "Sending…",
+        "still_waiting": "Not everything was sent. {n} item is still waiting. | Not everything was sent. {n} items are still waiting."
+      },
+      "event_notice": "{n} item is saved on this phone and not sent yet. The totals don't include it. | {n} items are saved on this phone and not sent yet. The totals don't include them.",
+      "mark": {
+        "waiting": "Waiting to send",
+        "sending": "Sending…",
+        "not_sent": "Not sent"
+      },
+      "photo": {
+        "take": "Take a photo",
+        "choose": "Choose a photo",
+        "count": "{n} of {max} photos",
+        "limit_reached": "You can add up to {max} photos.",
+        "preparing": "Preparing photo…",
+        "waiting": "Waiting to send",
+        "remove": "Remove photo",
+        "not_kept": "Photo for {label} could not be kept on this phone. Add it again when you have signal."
+      },
+      "toast_saved": "Saved on this phone. {n} item waiting to send. | Saved on this phone. {n} items waiting to send.",
+      "first_save": "Your groups and events are saved on this phone. You can use them without signal.",
+      "map_needs_connection": "The map needs a connection."
     },
     "onboarding": {
       "slide1_alt": "Two Restarters attempting a fix",

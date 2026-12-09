@@ -1,0 +1,467 @@
+// Builds the offline layer: every module with its real dependencies, wired
+// together, returned as the one services object the rest of the app asks for
+// (offline/runtime.js). Plain ES module: the Pinia stores, the translator and
+// the platform bits arrive as arguments so a test can hand in fakes, or the
+// real modules over memory storage.
+
+import { ofetch } from 'ofetch'
+import { createApiCache } from './apiCache.js'
+import { createConnectivity } from './connectivity.js'
+import { createDeviceOutbox } from './deviceOutbox.js'
+import { createOfflineDeviceApi } from './deviceApi.js'
+import { createPhotos, listPhotoAttempts } from './photos.js'
+import { createPrefetch } from './prefetch.js'
+import { retrySession } from './sessionBoot.js'
+import { tokenIdOf } from './sessionCache.js'
+import { createSyncEngine } from './sync.js'
+import { newUuid } from './uuid.js'
+
+// One request from the sender gives up after this long; the waiting item is
+// simply tried again later.
+const SENDER_TIMEOUT_MS = 20000
+const PROBE_TIMEOUT_MS = 5000
+const RESUME_REFRESH_MS = 15 * 60 * 1000
+const SAVED_TOAST = 'offline-saved'
+
+const isObject = (v) => v !== null && typeof v === 'object'
+
+export function createOffline({
+  storage,
+  api,
+  rawApi,
+  config = {},
+  auth,
+  session,
+  offlineStore,
+  devicesStore,
+  toast,
+  t = (key) => key,
+  now = () => Date.now(),
+  timers = {},
+  native = {},
+}) {
+  const setTimer = timers.setTimeout ?? ((...a) => globalThis.setTimeout(...a))
+  const clearTimer = timers.clearTimeout ?? ((...a) => globalThis.clearTimeout(...a))
+  const sleep = timers.sleep ?? ((ms) => new Promise((resolve) => setTimer(resolve, ms)))
+  const isVisible = native.isVisible ?? (() => globalThis.document?.visibilityState !== 'hidden')
+  const request = native.ofetch ?? ofetch
+  const makeUuid = native.newUuid ?? newUuid
+
+  // Whoever is signed in, as far as the phone knows (a saved session is fine
+  // for showing things; sending needs a live confirmation, below).
+  const owner = () => tokenIdOf(auth.token) ?? 'guest'
+  const userId = () => session.user?.id ?? null
+
+  const problems = { needsSignIn: false, needsConsent: false }
+  let firstSaveShown = false
+
+  const services = {
+    confirmedUserId: null,
+    sessionPending: false,
+    owner,
+    userId,
+  }
+
+  // ---- the modules ------------------------------------------------------------
+
+  const cache = createApiCache({ storage, owner, now })
+
+  // True only for what the real endpoint returns: a captive portal's page does
+  // not count as being online. Goes through ofetch directly, so a probe is
+  // never reported back to connectivity as a request of the app's.
+  async function probe() {
+    const body = await request('/api/v2/devices/options', {
+      baseURL: config.base,
+      retry: 0,
+      timeout: PROBE_TIMEOUT_MS,
+    })
+
+    return isObject(body) && isObject(body.data) && Array.isArray(body.data.spare_parts)
+  }
+
+  const connectivity = createConnectivity({
+    probe,
+    onChange: onConnectivityChange,
+    setTimeout: setTimer,
+    clearTimeout: clearTimer,
+    isVisible,
+  })
+
+  const outbox = createDeviceOutbox({
+    storage,
+    userId,
+    owner,
+    newUuid: makeUuid,
+    now,
+    categories: () => devicesStore.categories?.data ?? [],
+  })
+
+  const photos = createPhotos({
+    storage,
+    prepare: native.prepare,
+    estimate: native.estimate,
+    createUpload: native.createUpload,
+    apiBase: config.base,
+    newUuid: makeUuid,
+    now,
+    setTimeout: setTimer,
+    clearTimeout: clearTimer,
+  })
+
+  // The sender uses the plain requests, with a time limit on each.
+  const timedDevice = Object.create(rawApi.device)
+  const timedEvent = Object.create(rawApi.event)
+  timedDevice.requestTimeout = SENDER_TIMEOUT_MS
+  timedEvent.requestTimeout = SENDER_TIMEOUT_MS
+
+  const senderApi = {
+    createDevice: (body) => timedDevice.create(body),
+    updateDevice: (id, body) => timedDevice.update(id, body),
+    deleteDevice: (id) => timedDevice.del(id),
+    listDevices: (eventId) => timedEvent.devices(eventId),
+    // DeviceAPI.uploadImage carries no client id; the server needs it to
+    // recognise an attach it has already done.
+    attachImage: (id, uploadKey, clientUuid) =>
+      timedDevice.$post(`/api/v2/devices/${id}/images`, { upload_key: uploadKey, client_uuid: clientUuid }),
+    deleteImage: (id, idxref) => timedDevice.deleteImage(id, idxref),
+    getEvent: (id) => timedEvent.get(id),
+  }
+
+  // Nothing is sent on the strength of a saved session: only a live answer
+  // from the server, in this run of the app, confirms who is signed in.
+  const canSend = (op) => services.confirmedUserId !== null && services.confirmedUserId === op.userId
+
+  const sync = createSyncEngine({
+    outbox,
+    photos,
+    api: senderApi,
+    connectivity,
+    canSend,
+    onChange: onSent,
+    onProblem,
+    setTimeout: setTimer,
+    clearTimeout: clearTimer,
+    monotonicNow: native.monotonicNow,
+    isVisible,
+    locks: native.locks === undefined ? (globalThis.navigator?.locks ?? null) : native.locks,
+  })
+
+  const prefetch = createPrefetch({
+    api,
+    connectivity,
+    storage,
+    now,
+    sleep,
+    onChange: onPrefetch,
+    canRun: () => services.confirmedUserId !== null,
+    owner,
+  })
+
+  const deviceApi = createOfflineDeviceApi({
+    rawDevice: rawApi.device,
+    rawEvent: rawApi.event,
+    outbox,
+    sync,
+    photos,
+    storage,
+    connectivity,
+    owner,
+    noteServedFromCache: (path, savedAt) => services.noteServedFromCache(path, savedAt),
+    noteNotSaved: (path) => services.noteNotSaved(path),
+    changed: onChanged,
+    now,
+  })
+
+  // ---- what the screens show ----------------------------------------------------
+
+  // The sheet groups waiting items by event name: the saved event page has it.
+  async function eventNames(eventIds) {
+    const names = {}
+
+    for (const id of new Set(eventIds)) {
+      try {
+        names[id] = (await cache.read(`/api/v2/events/${id}`))?.body?.data?.title
+      } catch {
+        // Unnamed groups say "Event {id}".
+      }
+    }
+
+    return names
+  }
+
+  async function refreshSummary() {
+    try {
+      const summary = await outbox.summary()
+      const names = await eventNames(summary.items.map((item) => item.eventId))
+
+      offlineStore.applySummary({
+        ...summary,
+        items: summary.items.map((item) => (names[item.eventId] ? { ...item, eventName: names[item.eventId] } : item)),
+        needsSignIn: problems.needsSignIn,
+        needsConsent: problems.needsConsent,
+        photoAttempts: await listPhotoAttempts(storage),
+      })
+
+      return summary
+    } catch {
+      return null
+    }
+  }
+
+  // One message, counted in place, for everything kept for later.
+  function countSaved(waiting) {
+    const existing = toast.toasts?.find((item) => item.key === SAVED_TOAST)
+
+    if (waiting > 0) {
+      toast.upsert(SAVED_TOAST, t('client.offline.toast_saved', { n: waiting }, waiting))
+    } else if (existing) {
+      toast.dismiss(existing.id)
+    }
+  }
+
+  let failedSeen = 0
+
+  async function onChanged({ queued }) {
+    const summary = await refreshSummary()
+
+    if (queued && summary) {
+      countSaved(summary.waiting)
+    }
+  }
+
+  async function onSent({ events = [], completed = 0, allSent = false } = {}) {
+    const summary = await refreshSummary()
+    const toRead = new Set(events)
+
+    // An item refused after the wait still reads "sending" on screen; the
+    // sender only names events where something went through.
+    if (summary && summary.failed > failedSeen) {
+      for (const item of summary.items) {
+        if (item.state === 'failed') {
+          toRead.add(item.eventId)
+        }
+      }
+    }
+    failedSeen = summary ? summary.failed : failedSeen
+
+    for (const eventId of toRead) {
+      Promise.resolve(devicesStore.refreshEvent(eventId)).catch(() => {})
+    }
+
+    if (summary) {
+      countSaved(summary.waiting)
+    }
+
+    if (allSent && completed > 0) {
+      offlineStore.markAllSent(now())
+    }
+  }
+
+  function onProblem(change) {
+    if ('needsSignIn' in change) {
+      problems.needsSignIn = change.needsSignIn
+    }
+    if ('needsConsent' in change) {
+      problems.needsConsent = change.needsConsent
+    }
+    if ('storage' in change) {
+      offlineStore.unavailable = change.storage
+    }
+
+    refreshSummary()
+  }
+
+  function onPrefetch(state) {
+    offlineStore.setPrefetch({ state: state.state, groups: state.groups, events: state.events, at: state.at })
+
+    if (state.firstRun && !firstSaveShown) {
+      firstSaveShown = true
+      toast.success(t('client.offline.first_save'))
+    }
+  }
+
+  // ---- the session and the connection -------------------------------------------
+
+  const sessionDeps = () => ({
+    services,
+    auth,
+    session,
+    fetchSession: async () => (await rawApi.session.fetch()).data,
+  })
+
+  async function onConnectivityChange(online) {
+    offlineStore.setOnline(online)
+
+    if (!online) {
+      return
+    }
+
+    try {
+      sync.kick('online')
+
+      if (auth.token && services.confirmedUserId === null) {
+        await retrySession(sessionDeps())
+      }
+
+      if (services.confirmedUserId !== null) {
+        prefetch.run()
+      }
+    } catch {
+      // The next hint or timer tries again.
+    }
+  }
+
+  function confirmSession(id) {
+    services.confirmedUserId = id
+    services.sessionPending = false
+
+    sync.kick('session confirmed').catch(() => {})
+    refreshSummary()
+
+    if (connectivity.online) {
+      prefetch.run().catch(() => {})
+    }
+  }
+
+  // ---- what the person asks for ---------------------------------------------------
+
+  async function sendNow() {
+    if (auth.token && services.confirmedUserId === null && connectivity.online) {
+      await retrySession(sessionDeps()).catch(() => {})
+    }
+
+    await sync.flush()
+  }
+
+  async function retry(opId) {
+    await outbox.retry(opId)
+    await refreshSummary()
+    sync.kick('retry').catch(() => {})
+  }
+
+  async function discard(opId) {
+    const op = (await outbox.ops({ mine: true })).find((o) => o.id === opId)
+    const done = await outbox.discard(opId)
+
+    await refreshSummary()
+
+    if (op) {
+      Promise.resolve(devicesStore.refreshEvent(op.eventId)).catch(() => {})
+    }
+
+    // Discarding an item that may have reached the server leaves a delete.
+    sync.kick('discard').catch(() => {})
+
+    return done
+  }
+
+  // ---- signing out ------------------------------------------------------------------
+
+  async function wipeKv(keep) {
+    for (const row of await storage.all('kv')) {
+      if (typeof row.key === 'string' && keep(row.key)) {
+        await storage.kvDel(row.key)
+      }
+    }
+  }
+
+  // What was saved for reading always goes. Waiting items go only when the
+  // person chose to lose them, and then only their own: another person's
+  // waiting items are not this person's to throw away.
+  async function onSignOut({ keepUnsent = true, userId: leaving = null } = {}) {
+    services.confirmedUserId = null
+    services.sessionPending = false
+
+    await storage.clear('cache')
+    await storage.clear('eventDevices')
+    await wipeKv((key) => ['session', 'prefetch', 'photoAttempts'].includes(key))
+
+    if (!keepUnsent) {
+      for (const op of await outbox.ops()) {
+        if (op.userId === leaving) {
+          await storage.del('outbox', op.id)
+        }
+      }
+
+      if ((await outbox.ops()).length === 0) {
+        await wipeKv((key) => key.startsWith('idmap:'))
+      }
+    }
+
+    const left = await outbox.ops()
+    await photos.reap(left.map((op) => op.photoId).filter(Boolean))
+
+    prefetch.reset()
+    offlineStore.clearPageNotes()
+    await refreshSummary()
+  }
+
+  // ---- hints from the app and the phone -----------------------------------------
+
+  function resume() {
+    connectivity.hint('resume')
+    sync.resume().catch(() => {})
+
+    const last = prefetch.state.at
+
+    if (services.confirmedUserId !== null && (!last || now() - last > RESUME_REFRESH_MS)) {
+      prefetch.run().catch(() => {})
+    }
+  }
+
+  function pause() {
+    sync.pause()
+  }
+
+  // ---- start and stop ------------------------------------------------------------------
+
+  // Waits only for what is on the phone. Sending and the first look at the
+  // connection carry on in the background.
+  async function start() {
+    offlineStore.enabled = true
+
+    try {
+      await cache.prune()
+    } catch {
+      // Old copies simply stay a little longer.
+    }
+
+    try {
+      const ops = await outbox.ops()
+      await photos.reap(ops.map((op) => op.photoId).filter(Boolean))
+    } catch {
+      // Unreferenced photos are tidied next time.
+    }
+
+    await prefetch.load().catch(() => {})
+    await refreshSummary()
+
+    sync.start().catch(() => {})
+    connectivity.start()
+  }
+
+  function stop() {
+    sync.stop()
+    connectivity.stop()
+  }
+
+  return Object.assign(services, {
+    storage,
+    connectivity,
+    cache,
+    outbox,
+    photos,
+    // The store's buttons call these.
+    sync: Object.assign(Object.create(sync), { sendNow, retry, discard }),
+    prefetch: Object.assign(Object.create(prefetch), { refresh: () => prefetch.run({ force: true }) }),
+    deviceApi,
+    confirmSession,
+    noteServedFromCache: (path, savedAt) => offlineStore.noteServedFromCache(savedAt),
+    noteNotSaved: () => offlineStore.noteNotSaved(),
+    onSignOut,
+    resume,
+    pause,
+    start,
+    stop,
+  })
+}
