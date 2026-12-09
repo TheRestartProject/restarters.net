@@ -97,4 +97,54 @@ describe('pages/networks/[id]/edit', () => {
     expect(wrapper.find('[data-testid="network-edit-page"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="network-edit-reporting"]').exists()).toBe(false)
   })
+
+  describe('Look card', () => {
+    it('is offered to an administrator, with the network\'s theme and whether it has a logo', async () => {
+      networksStore.fetchCurrent = vi.fn().mockImplementation(async () => {
+        networksStore.current.data = { ...NETWORK, logo: 'https://example.org/logo.png', theme: { accent: '#c2410c', logo: true } }
+      })
+      setUser({ id: 1, role_name: 'Administrator', networks: [] })
+
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="look-card-network"]').exists()).toBe(true)
+      expect(wrapper.get('[data-testid="look-network-accent-text"]').element.value).toBe('#c2410c')
+      expect(wrapper.get('[data-testid="look-logo"]').element.disabled).toBe(false)
+    })
+
+    it('is offered to a coordinator of this network, and has its own form beside the reporting address', async () => {
+      setUser({ id: 2, role_name: 'NetworkCoordinator', networks: [{ id: 1, name: 'Test London' }] })
+
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="look-card-network"]').exists()).toBe(true)
+      expect(wrapper.get('[data-testid="look-logo"]').element.disabled).toBe(true)
+    })
+
+    it('is not offered to a coordinator of another network', async () => {
+      setUser({ id: 3, role_name: 'NetworkCoordinator', networks: [{ id: 2, name: 'Elsewhere' }] })
+
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="network-edit-forbidden"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="look-card-network"]').exists()).toBe(false)
+    })
+
+    it('saves through the networks store without touching the reporting address', async () => {
+      networksStore.updateTheme = vi.fn().mockResolvedValue({ theme: { accent: '#c2410c' } })
+      setUser({ id: 1, role_name: 'Administrator', networks: [] })
+
+      const wrapper = mountPage()
+      await flushPromises()
+      await wrapper.get('[data-testid="look-network-accent-text"]').setValue('#c2410c')
+      await wrapper.get('[data-testid="look-card-network"] form').trigger('submit')
+      await flushPromises()
+
+      expect(networksStore.updateTheme).toHaveBeenCalledWith(1, expect.objectContaining({ accent: '#c2410c' }))
+      expect(networksStore.update).not.toHaveBeenCalled()
+    })
+  })
 })

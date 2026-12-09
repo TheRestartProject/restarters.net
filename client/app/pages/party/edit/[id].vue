@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventsStore } from '~/stores/events.js'
 import { useAuth } from '~/composables/useAuth.js'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 import { useEventPermissions } from '~/composables/useEventPermissions.js'
 import EventForm from '~/components/events/EventForm.vue'
 import TusImageUpload from '~/components/forms/TusImageUpload.vue'
@@ -28,6 +29,9 @@ const eventsStore = useEventsStore()
 
 const id = computed(() => Number(route.params.id))
 const event = computed(() => eventsStore.current.data)
+// The event's group's colours; not those of the event last edited, which the
+// store may still hold while this one loads.
+useGroupTheme(() => (event.value?.id === id.value ? event.value.group : null))
 // The form copies the event once, when it mounts, so it waits for this page's
 // own fetch even when the store already holds the event: seeded from the copy
 // the event's page fetched earlier, a save would write back stale values.

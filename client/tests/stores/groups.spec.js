@@ -562,6 +562,46 @@ describe('stores/groups', () => {
     })
   })
 
+  describe('updateTheme', () => {
+    it('saves the colours and puts the saved theme on the loaded group and its cached details', async () => {
+      mockApi.group.updateTheme = vi.fn().mockResolvedValue({ data: { theme: { accent: '#c2410c' } } })
+      const store = useGroupsStore()
+      store.current.data = { id: 5, name: 'G', theme: null }
+      store.details = { 5: { id: 5, name: 'G', theme: null } }
+
+      const reply = await store.updateTheme(5, { accent: '#c2410c', highlight: null })
+
+      expect(mockApi.group.updateTheme).toHaveBeenCalledWith(5, { accent: '#c2410c', highlight: null })
+      expect(reply).toEqual({ theme: { accent: '#c2410c' } })
+      expect(store.current.data.theme).toEqual({ accent: '#c2410c' })
+      expect(store.details[5].theme).toEqual({ accent: '#c2410c' })
+    })
+
+    it('records an emptied theme as null and leaves another group alone', async () => {
+      mockApi.group.updateTheme = vi.fn().mockResolvedValue({ data: { theme: null } })
+      const store = useGroupsStore()
+      store.current.data = { id: 6, theme: { accent: '#c2410c' } }
+
+      await store.updateTheme(5, { accent: null })
+
+      expect(store.current.data.theme).toEqual({ accent: '#c2410c' })
+
+      store.current.data = { id: 5, theme: { accent: '#c2410c' } }
+      await store.updateTheme(5, { accent: null })
+      expect(store.current.data.theme).toBeNull()
+    })
+
+    it('rethrows a refusal and changes nothing', async () => {
+      const error = { status: 422 }
+      mockApi.group.updateTheme = vi.fn().mockRejectedValue(error)
+      const store = useGroupsStore()
+      store.current.data = { id: 5, theme: null }
+
+      await expect(store.updateTheme(5, { accent: '#ffffff' })).rejects.toBe(error)
+      expect(store.current.data.theme).toBeNull()
+    })
+  })
+
   describe('updateGroup', () => {
     it('returns the bare id and drops a cached details entry for another page', async () => {
       mockApi.group.update.mockResolvedValueOnce({ id: 5 })

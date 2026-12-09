@@ -8,6 +8,7 @@ import { useEventsStore } from '~/stores/events.js'
 import { useGroupsStore } from '~/stores/groups.js'
 import { useDevicesStore } from '~/stores/devices.js'
 import { useAuth } from '~/composables/useAuth.js'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 import { useEventComputed } from '~/composables/useEventComputed.js'
 import { useEventAttendance } from '~/composables/useEventAttendance.js'
 import { useCo2Equivalent } from '~/composables/useCo2Equivalent.js'
@@ -78,6 +79,9 @@ const { hasRole, loggedIn } = useAuth()
 const id = computed(() => Number(route.params.id))
 
 const event = computed(() => eventsStore.current.data)
+// The event embeds its group's summary, which carries the colours. Not those of
+// the event last viewed, which the store may still hold while this one loads.
+useGroupTheme(() => (event.value?.id === id.value ? event.value.group : null))
 const { upcoming, finished, dayOfMonth, month } = useEventComputed(event)
 const { hosts } = useEventAttendance(id)
 const { equivalentConsumer, popoverConsumer } = useCo2Equivalent()

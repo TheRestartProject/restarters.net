@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useGroupsStore } from '~/stores/groups.js'
 import { useSessionStore } from '~/stores/session.js'
 import { useSsoBridge } from '~/composables/useSsoBridge.js'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 import { useUploadedImageUrl } from '~/composables/useUploadedImageUrl.js'
 import { escapeHtml } from '~/utils/escapeHtml.js'
 import ConfirmModal from '~/components/ConfirmModal.vue'
@@ -50,6 +51,9 @@ const statsLayout = computed(() => {
 })
 
 const group = computed(() => groupsStore.current.data)
+// The store may still hold the group last viewed while this one loads; its
+// colours must not show on this page.
+useGroupTheme(() => (group.value?.id === id.value ? group.value : null))
 const permissions = computed(() => group.value?.permissions || {})
 const canedit = computed(() => !!permissions.value.can_edit)
 const candemote = computed(() => !!permissions.value.can_demote)

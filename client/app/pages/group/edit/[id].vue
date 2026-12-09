@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '~/stores/session.js'
 import { useGroupsStore } from '~/stores/groups.js'
 import GroupForm from '~/components/groups/GroupForm.vue'
+import LookCard from '~/components/theme/LookCard.vue'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 
 // /group/edit/[id] - resources/views/group/edit.blade.php +
 // GroupAddEditPage.vue (design.md §6.2 B6 task brief). Image upload (tus,
@@ -41,6 +43,8 @@ const groupsStore = useGroupsStore()
 
 const id = computed(() => Number(route.params.id))
 const group = computed(() => groupsStore.current.data)
+// Not the group last viewed, which the store may still hold while this one loads.
+useGroupTheme(() => (group.value?.id === id.value ? group.value : null))
 // The form copies the group once, when it mounts, so it waits for this page's
 // own fetch even when the store already holds the group: seeded from the copy
 // the group's page fetched earlier, a save would write back stale values.
@@ -206,6 +210,8 @@ function onUpdated() {
             :is-admin="isAdmin"
             @updated="onUpdated"
           />
+
+          <LookCard :id="id" class="mt-4" kind="group" :theme="group.theme ?? null" />
         </div>
       </div>
     </div>
