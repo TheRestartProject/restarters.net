@@ -51,6 +51,9 @@ export default defineNuxtConfig({
       imageUpload: process.env.NUXT_PUBLIC_IMAGE_UPLOAD !== 'false',
       // Reserved for the future Capacitor build (design.md §1).
       isApp: process.env.NUXT_PUBLIC_IS_APP === 'true',
+      // 'on' | 'optin' | 'off': working without signal (saved pages, queued
+      // changes). The app build turns it on; 'optin' is for test web builds.
+      offline: process.env.NUXT_PUBLIC_OFFLINE || (process.env.NUXT_PUBLIC_IS_APP === 'true' ? 'on' : 'off'),
     },
   },
 

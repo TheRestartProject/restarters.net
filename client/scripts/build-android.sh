@@ -6,6 +6,9 @@
 #   client/scripts/build-android.sh --release          signed release APK + AAB (needs the ANDROID_KEYSTORE_* variables)
 #   client/scripts/build-android.sh --docker           build in a container (no JDK or Android SDK needed on this machine)
 #
+# The app build sets NUXT_PUBLIC_IS_APP=true and NUXT_PUBLIC_OFFLINE=on (working
+# without signal) for the generate step, in Docker as well.
+#
 # Steps: npm ci -> nuxt generate (static SPA) -> cap sync -> gradle.
 # Output: client/dist-android/. Needs Node 22, JDK 21 and an Android SDK; when
 # the JDK or SDK is missing it runs itself in Docker instead.
@@ -26,7 +29,7 @@ while [ $# -gt 0 ]; do
     --api) API=${2:?--api needs a URL}; shift 2 ;;
     --release) RELEASE=true; shift ;;
     --docker) DOCKER=true; shift ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -118,6 +121,7 @@ npm ci --no-audit --no-fund
 echo "== 2/4 nuxt generate"
 rm -rf .output
 NUXT_PUBLIC_IS_APP=true \
+NUXT_PUBLIC_OFFLINE=on \
 NUXT_PUBLIC_API_BASE="$API" \
 NUXT_PUBLIC_SENTRY_ENVIRONMENT="${NUXT_PUBLIC_SENTRY_ENVIRONMENT:-}" \
   npx nuxi generate

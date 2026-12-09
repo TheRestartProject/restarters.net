@@ -66,6 +66,11 @@ A release build is signed with a keystore kept outside the repository:
 tiles are watermarked. `ANDROID_VERSION_CODE` defaults to the number of
 commits and `ANDROID_VERSION_NAME` to `1.0.<code>`.
 
+The app build sets `NUXT_PUBLIC_OFFLINE=on`, so the app keeps working without
+signal. The app's storage holds the sign-in token and other people's names, so
+it is excluded from Android backups and device transfers. Release builds are
+not debuggable; only debug builds can be inspected through the WebView.
+
 Install on an emulator or a phone with `adb install -r dist-android/restarters-debug.apk`.
 The launcher icon and splash screen are generated from `assets/` with
 `npx capacitor-assets generate --android`.
