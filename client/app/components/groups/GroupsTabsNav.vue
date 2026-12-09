@@ -74,9 +74,9 @@ function isActive(tab) {
 // rather than legacy's b-tabs panels.
 .groups-tabs-panel {
   margin-bottom: 1rem;
-  border: 1px solid #000;
-  box-shadow: 5px 5px #000;
-  background-color: #fff;
+  border: 1px solid var(--rs-edge-black);
+  box-shadow: var(--rs-shadow-box-black);
+  background-color: var(--rs-paper);
 }
 
 .groups-tabs {
@@ -90,8 +90,8 @@ function isActive(tab) {
 .groups-tab {
   flex: 1 1 0;
   padding: 0.75rem 0.5rem;
-  border-right: 1px solid #000;
-  border-bottom: 1px solid #000;
+  border-right: 1px solid var(--rs-edge-black);
+  border-bottom: 1px solid var(--rs-edge-black);
   text-transform: uppercase;
   text-align: center;
   color: inherit;
@@ -102,7 +102,7 @@ function isActive(tab) {
   }
 
   &.active {
-    border-top: 5px solid #000;
+    border-top: 5px solid var(--rs-edge-black);
     padding-top: calc(0.75rem - 4px);
 
     @media (min-width: 768px) {

@@ -109,7 +109,7 @@ function close() {
             height="6"
             viewBox="0 0 10 6"
             aria-hidden="true"
-          ><path d="M5,6l-5,-6l10,0l-5,6Z" fill="#0394a6" /></svg>
+          ><path class="rs-fill-accent" d="M5,6l-5,-6l10,0l-5,6Z" /></svg>
         </button>
         <div v-show="headlineOpen" class="accordion-share__body" data-testid="event-share-stats-headline-body">
           <div class="mb-2">
@@ -153,7 +153,7 @@ function close() {
             height="6"
             viewBox="0 0 10 6"
             aria-hidden="true"
-          ><path d="M5,6l-5,-6l10,0l-5,6Z" fill="#0394a6" /></svg>
+          ><path class="rs-fill-accent" d="M5,6l-5,-6l10,0l-5,6Z" /></svg>
         </button>
         <div v-show="co2Open" class="accordion-share__body" data-testid="event-share-stats-co2-body">
           <p class="small text-muted">{{ t('events.infographic_message') }}</p>
@@ -188,7 +188,7 @@ function close() {
 /* event-share-stats.blade.php's #accordionEvent .card: a plain bordered,
    button-toggled section, collapsed by default. */
 .accordion-share__item {
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--rs-line-bs);
   border-radius: 0.25rem;
   margin-bottom: 0.5rem;
 }
@@ -215,5 +215,9 @@ function close() {
 
 .accordion-share__body {
   padding: 0 1rem 1rem;
+}
+
+.rs-fill-accent {
+  fill: var(--rs-accent);
 }
 </style>

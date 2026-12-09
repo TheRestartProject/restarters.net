@@ -326,7 +326,7 @@ async function removeImage(image) {
 <style scoped>
 /* edit.blade.php:20 styles the interpolated link black + underlined. */
 .event-edit-title-link {
-  color: #000;
+  color: var(--rs-black);
   text-decoration: underline;
 }
 </style>

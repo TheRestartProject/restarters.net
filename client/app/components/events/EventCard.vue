@@ -261,12 +261,12 @@ async function onToggleAttendance() {
    GroupEventScrollTable.vue rowClass()/.attending, incl. a black date
    cell) - in addition to the badge, not instead of it. */
 .event-card.attending {
-  background-color: #f5f7fa;
+  background-color: var(--rs-page);
 }
 
 .event-card.attending .datecell {
-  background-color: #000;
-  color: #fff;
+  background-color: var(--rs-black);
+  color: var(--rs-on-dark);
 }
 
 /* GroupEventScrollTable.vue's .datetd and GroupEventsScrollTableDateShort.vue's .datebox. */

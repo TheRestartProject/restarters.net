@@ -289,6 +289,20 @@
       "slide2_alt": "Un·e bénévole aidant un membre du public avec son téléphone",
       "slide3_alt": "Un·e Restarter réparant un appareil lors d’un de nos événements"
     },
+    "theme": {
+      "appearance": {
+        "title": "Apparence",
+        "intro": "Choisissez l'apparence de Restarters sur cet appareil. Elle s'applique immédiatement. Votre choix n'est mémorisé que sur cet appareil, pas sur votre compte.",
+        "site": "Utiliser l'apparence de ce site",
+        "site_description": "Suivre l'apparence proposée par ce site. C'est le réglage par défaut.",
+        "classic": "Classique",
+        "classic_description": "L'apparence habituelle de Restarters : contours marqués et boutons en capitales.",
+        "modern": "Moderne",
+        "modern_description": "Une apparence plus calme : coins arrondis, boutons en casse normale et sans ombres marquées.",
+        "sample_button": "Bouton",
+        "sample_text": "Une ligne de texte"
+      }
+    },
     "uploads": {
       "off": "L'envoi de photos est désactivé sur ce site."
     }

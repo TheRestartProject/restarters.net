@@ -571,8 +571,8 @@ onMounted(() => {
 /* GroupHeading.vue's border-top-very-thick/border-bottom-thin: a 5px top /
    1px bottom black border bar wrapping the whole header row. */
 .group-header {
-  border-top: 5px solid #000;
-  border-bottom: 1px solid #000;
+  border-top: 5px solid var(--rs-edge-black);
+  border-bottom: 1px solid var(--rs-edge-black);
   padding: 1.5rem 0;
   margin-bottom: 1.5rem;
 }
@@ -603,7 +603,7 @@ onMounted(() => {
    and the location/actions column, desktop only. */
 @media (min-width: 768px) {
   .group-header__left {
-    border-right: 1px solid #000;
+    border-right: 1px solid var(--rs-edge-black);
   }
 }
 

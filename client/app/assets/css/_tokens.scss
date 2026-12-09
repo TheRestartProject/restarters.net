@@ -1,0 +1,182 @@
+// Design tokens
+// =============
+// Every look-defining value of the Restarters client, as a CSS custom
+// property on :root. The values below are the classic look, copied literally
+// from what the build compiles today; with no theme chosen they are what the
+// page shows. A theme changes the look by giving these properties other values.
+//
+// Tokens are named by ROLE, not by value. One colour can mean several things:
+// white is a surface (--rs-paper) or text on a dark fill (--rs-on-dark), and
+// #222 is text (--rs-ink), a box outline (--rs-edge) or a solid dark fill
+// (--rs-fill-dark). Pick the token for what the thing is for. The map in
+// scripts/theme-proof/TOKEN-MAP.md says which one to use where.
+//
+// The -rgb twins hold comma separated channels, so a see-through version is
+// written rgba(var(--rs-ink-rgb), 0.5), the same way Bootstrap does it.
+//
+// Bootstrap's own Sass variables ($primary, $black, ...) are deliberately NOT
+// replaced: Bootstrap's compiled CSS must stay byte-identical. The block in
+// _bootstrap.scss points Bootstrap's run-time properties at these tokens.
+
+:root {
+  // Text and lines in the dark ink
+  // ------------------------------
+  // Headings, button labels, navigation, anything that reads as the main text.
+  --rs-ink: #222;
+  --rs-ink-rgb: 34, 34, 34;
+  // The outline of a box, table, card or panel; also dividers and dashed rules.
+  --rs-edge: #222;
+  // A solid dark fill that carries light text (menus, call-to-action bar, the
+  // active tab marker, checked boxes).
+  --rs-fill-dark: #222;
+
+  // The same roles in pure black. Classic uses both blacks side by side.
+  --rs-black: #000;
+  --rs-black-rgb: 0, 0, 0;
+  --rs-edge-black: #000;
+
+  // Body text as Bootstrap sets it (not the same as --rs-ink) and a softer
+  // label colour for inactive tabs.
+  --rs-text: #212529;
+  --rs-text-rgb: 33, 37, 41;
+  --rs-text-soft: #555;
+
+  // Surfaces
+  // --------
+  // Cards, panels, inputs, menus: anything that sits on the page.
+  --rs-paper: #fff;
+  --rs-paper-rgb: 255, 255, 255;
+  // Text, icons and thin lines drawn on a dark or accent-coloured fill.
+  --rs-on-dark: #fff;
+  --rs-on-dark-rgb: 255, 255, 255;
+  // The page behind everything, and a deeper tone of it.
+  --rs-page: #f5f7fa;
+  --rs-page-rgb: 245, 247, 250;
+  --rs-page-deep: #dce3ec;
+  // Hover rows, zebra stripes, table headers, inactive tab backgrounds.
+  --rs-surface-soft: #f9f9f9;
+  // Top bar, menus and the phone bottom bar.
+  --rs-nav-bg: #fff;
+  --rs-footer-bg: #f3f3f5;
+  --rs-footer-text: #4d4d52;
+
+  // The brand teal
+  // --------------
+  // Fills, borders, marks and icons.
+  --rs-accent: #0394a6;
+  --rs-accent-rgb: 3, 148, 166;
+  // Text drawn on an accent fill (Bootstrap compiles #222 here).
+  --rs-accent-on: #222;
+  // Teal text that is not a link: big numbers, active sort arrows, labels.
+  --rs-accent-text: #0394a6;
+  // The lighter teal: card fills, borders, and its text twin.
+  --rs-accent-soft: #4aaebc;
+  --rs-accent-soft-text: #4aaebc;
+  // Pale teal behind a selected thing, the focus-edge teal, and the two
+  // teal variants the pagination uses.
+  --rs-accent-wash: #cdeaee;
+  --rs-accent-edge: #81cad3;
+  --rs-accent-deep: #155e67;
+  --rs-accent-bright: #00b0c6;
+
+  // Links
+  // -----
+  --rs-link: #0394a6;
+  --rs-link-rgb: 3, 148, 166;
+  --rs-link-hover: #027685;
+  --rs-link-hover-rgb: 2, 118, 133;
+  // The blue the navigation and footer links keep (Bootstrap 4's default),
+  // and its hover. 0062cc is darken(#007bff, 10%) as compiled.
+  --rs-link-blue: #007bff;
+  --rs-link-blue-hover: #0062cc;
+
+  // The brand amber
+  // ---------------
+  --rs-highlight: #ffbe5f;
+  --rs-highlight-rgb: 255, 190, 95;
+  // Text drawn on an amber fill.
+  --rs-highlight-on: #222;
+  // Pale amber: focused fields (lighten($brand-orange, 25%) as compiled) and
+  // the tinted notice panels.
+  --rs-highlight-wash: #fff2df;
+  --rs-highlight-tint: #fff4e4;
+
+  // Status and utility colours
+  // --------------------------
+  --rs-muted: #6c757d;
+  --rs-muted-rgb: 108, 117, 125;
+  --rs-danger: #dc3545;
+  --rs-danger-rgb: 220, 53, 69;
+  --rs-success: #3fce97;
+  --rs-info: #d0dae6;
+  // The notification badge and the highlighted map pin.
+  --rs-badge: #f45b69;
+  // The blue-green content panel variant.
+  --rs-panel-blue: #0faca8;
+  // Disabled buttons, and the loading placeholder.
+  --rs-disabled: gray;
+  --rs-placeholder: lightgrey;
+  // Light rules between rows and sections (ours), and Bootstrap's border colour.
+  --rs-line: #d9d9d9;
+  --rs-line-bs: #dee2e6;
+
+  // Groups map
+  // ----------
+  --rs-map-cluster-small: #fff396;
+  --rs-map-cluster-medium: #ffd16a;
+  --rs-map-cluster-large: #f18f01;
+  --rs-map-pin-yours: #21a453;
+  --rs-map-pin-hover: #f45b69;
+
+  // Type
+  // ----
+  --rs-font-text: 'Asap', sans-serif;
+  --rs-font-form: 'Open Sans', sans-serif;
+  // Headings and the event date block (the same face as text in classic).
+  --rs-font-display: 'Asap', sans-serif;
+  --rs-heading-weight: 700;
+  --rs-size-text: 18px;
+  --rs-size-h1: 40px;
+  --rs-line-h1: 45px;
+  --rs-size-h2: 28px;
+  --rs-line-h2: 32px;
+  --rs-btn-size: 16px;
+  --rs-btn-weight: bold;
+  --rs-btn-transform: uppercase;
+  --rs-btn-tracking: 1.2px;
+  --rs-nav-transform: uppercase;
+  --rs-nav-tracking: 0.9px;
+
+  // Shape
+  // -----
+  --rs-radius: 0;
+  --rs-radius-control: 0;
+  --rs-border-width: 1px;
+  --rs-border-focus: 3px;
+  // The line style of dividers inside panels (dashed in classic).
+  --rs-rule-style: dashed;
+  // Thickness of the bar under the current navigation item.
+  --rs-nav-active-bar: 7px;
+
+  // Elevation
+  // ---------
+  // Whole box-shadow values. Classic's are hard offset shadows with no blur.
+  --rs-shadow-panel: 6px 6px 0 0 #222;
+  --rs-shadow-box: 5px 5px 0 0 #222;
+  --rs-shadow-btn: 5px 5px 0 0 #222;
+  --rs-shadow-chip: 2px 2px 0 0 #222;
+  --rs-shadow-panel-black: 6px 6px 0 0 #000;
+  --rs-shadow-box-black: 5px 5px 0 0 #000;
+  --rs-shadow-box-accent: 5px 5px 0 0 #0394a6;
+  --rs-shadow-box-accent-soft: 5px 5px 0 0 #4aaebc;
+  --rs-shadow-btn-on-dark: 5px 5px 0 0 #fff;
+  --rs-shadow-btn-disabled: 5px 5px 0 0 gray;
+  // Things that float above the page: soft shadows with blur.
+  --rs-shadow-overlay: 0 4px 8px rgba(0, 0, 0, 0.15);
+  --rs-shadow-menu: 0 12px 12px rgba(0, 0, 0, 0.15);
+  --rs-shadow-bar: 2px 5px 5px rgba(0, 0, 0, 0.17);
+  --rs-shadow-bar-left: -2px 5px 5px rgba(0, 0, 0, 0.17);
+  --rs-shadow-sheet: 0 -10px 15px rgba(0, 0, 0, 0.4);
+  // Bootstrap's focus ring around form controls.
+  --rs-shadow-focus: 0 0 0 0.25rem rgba(3, 148, 166, 0.25);
+}

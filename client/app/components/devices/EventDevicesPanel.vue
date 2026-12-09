@@ -296,7 +296,7 @@ function onAdded() {
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding-bottom: 0.3rem;
-    border-bottom: 1px solid #222;
+    border-bottom: 1px solid var(--rs-edge);
   }
 
   .event-devices-table :deep(tbody tr:not(.device-row-editing) > td) {

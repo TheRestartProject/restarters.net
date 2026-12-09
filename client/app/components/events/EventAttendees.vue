@@ -338,7 +338,7 @@ async function confirmRemove() {
 /* Gap 22: black divider (not Bootstrap's default light grey), matching
    EventAttendee.vue's .blackbord. */
 .attendee-row {
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--rs-edge-black);
 }
 
 /* EventAttendance.vue:16 - the label sits above its stepper, as a block, so
@@ -354,7 +354,7 @@ async function confirmRemove() {
 
 /* Gap 22: bordered avatar, matching EventAttendee.vue's .profile. */
 .attendee-avatar {
-  border: 1px solid #000;
+  border: 1px solid var(--rs-edge-black);
 }
 
 /* Gap 22: plain uppercase "Host" text instead of a badge, matching
@@ -362,7 +362,7 @@ async function confirmRemove() {
    full body size, bolded only via the shared host-only wrapper above). */
 .host-label {
   text-transform: uppercase;
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
   font-weight: bold;
 }
 

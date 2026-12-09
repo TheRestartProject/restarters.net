@@ -712,8 +712,8 @@ function closeAddVolunteer() {
 /* Exact 70x70 square (gap D7), matching develop's EventHeading.vue .datebox
    (min/max-width/height all pinned to 70px, not just a min-width floor). */
 .datebox {
-  color: white;
-  background-color: #000;
+  color: var(--rs-on-dark);
+  background-color: var(--rs-black);
   width: 70px;
   height: 70px;
   padding-top: 8px;
@@ -735,8 +735,8 @@ function closeAddVolunteer() {
    title block and the group/actions block at md+ - matches
    EventHeading.vue's .border-top-very-thick/.border-bottom-thin/.bord. */
 .event-header {
-  border-top: 5px solid #000;
-  border-bottom: 1px solid #000;
+  border-top: 5px solid var(--rs-edge-black);
+  border-bottom: 1px solid var(--rs-edge-black);
   padding: 1rem 0;
 }
 
@@ -752,7 +752,7 @@ function closeAddVolunteer() {
   }
 
   .eh-left {
-    border-right: 1px solid #000;
+    border-right: 1px solid var(--rs-edge-black);
     padding-right: 1rem;
   }
 
@@ -790,7 +790,7 @@ function closeAddVolunteer() {
   margin-top: 20px;
 
   @media (min-width: 768px) {
-    border-top: 1px solid #000;
+    border-top: 1px solid var(--rs-edge-black);
   }
 }
 
@@ -845,9 +845,9 @@ function closeAddVolunteer() {
   margin-top: 1rem;
   padding: 5px;
   text-align: center;
-  background: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px 0 0 #222;
+  background: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
 }
 
 .stat-card__icon {
@@ -860,18 +860,18 @@ function closeAddVolunteer() {
   font-family: 'Asap', sans-serif;
   font-size: 36px;
   font-weight: bold;
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
 }
 
 /* $brand-light ground with white text; only the fixed-devices card uses it.
    Doubled up on the class so it beats `.stat-card`'s white background. */
 .stat-card.stat-card--primary {
-  background: #4aaebc;
-  color: #fff;
+  background: var(--rs-accent-soft);
+  color: var(--rs-on-dark);
 }
 
 .stat-card.stat-card--primary .stat-card__count {
-  color: #fff;
+  color: var(--rs-on-dark);
 }
 
 /* Horizontal below md, as StatsValue.vue's primary variant. */
@@ -900,7 +900,7 @@ function closeAddVolunteer() {
   width: calc(100% - 2rem);
   margin: 1rem;
   padding-top: 1rem;
-  border-top: 3px dashed #222;
+  border-top: 3px var(--rs-rule-style) var(--rs-edge);
   font-family: 'Asap', sans-serif;
   font-size: 18px;
 }

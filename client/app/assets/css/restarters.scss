@@ -27,6 +27,10 @@
 @import '@fontsource/open-sans/700.css';
 @import '@fontsource/patua-one/400.css';
 
+// Design tokens: the --rs-* custom properties (classic values). First of our
+// own rules, so everything below can read them.
+@import 'tokens';
+
 // Brand tokens — must load before Bootstrap so its variable overrides win
 // (see _variables.scss's header comment on Sass assignment order).
 @import 'variables';
@@ -58,3 +62,7 @@
 @import 'edit';
 @import 'layout-helpers';
 @import 'multiselect';
+
+// Custom colours: re-points the teal Bootstrap compiles into its own rules.
+// Last, so it wins over everything above (html[data-rs-custom] only).
+@import 'theme-custom';

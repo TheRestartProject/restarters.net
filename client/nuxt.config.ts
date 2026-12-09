@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { themeBootScript } from './app/utils/themeBootScript.js'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
@@ -60,6 +62,12 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'en',
       },
+      script: [
+        // First paint in the right look and the site's colours, before the app
+        // mounts: no flash of classic. Inline so it blocks nothing and needs no
+        // request (see utils/themeBootScript.js for what it reads).
+        { innerHTML: themeBootScript, tagPosition: 'head', tagPriority: 'critical' },
+      ],
     },
   },
 

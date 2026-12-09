@@ -185,7 +185,7 @@ const co2Description = computed(() => {
   margin-top: 20px;
 
   @media (min-width: 768px) {
-    border-top: 1px solid #222;
+    border-top: 1px solid var(--rs-edge);
   }
 }
 
@@ -231,18 +231,18 @@ const co2Description = computed(() => {
   margin-top: 1rem;
   padding: 5px;
   text-align: center;
-  background: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px 0 0 #222;
+  background: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
 }
 
 // The first card of each section is teal, with white text; the icon stays black, as on live.
 .stat-card--primary {
-  background: #4aaebc;
+  background: var(--rs-accent-soft);
 
   .stat-card__count,
   .stat-card__label {
-    color: #fff;
+    color: var(--rs-on-dark);
   }
 
   // Horizontal below md, as StatsValue.vue's primary variant.
@@ -265,14 +265,14 @@ const co2Description = computed(() => {
 }
 
 .stat-card__count {
-  font-family: 'Asap', sans-serif;
+  font-family: var(--rs-font-text);
   font-size: 36px;
   font-weight: bold;
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
 }
 
 .stat-card__label {
-  font-family: 'Asap', sans-serif;
+  font-family: var(--rs-font-text);
   font-size: 18px;
   font-weight: bold;
 }
@@ -313,7 +313,7 @@ const co2Description = computed(() => {
     justify-content: space-between;
     gap: 0.5rem;
     padding-top: 0.5rem;
-    border-top: 3px dashed #222;
+    border-top: 3px var(--rs-rule-style) var(--rs-edge);
   }
 
   // Live's 170px includes the title's 1rem right padding, which here is on the whole left side.
@@ -326,7 +326,7 @@ const co2Description = computed(() => {
 
     .stat-card__main {
       padding: 0 1rem 0 0;
-      border-right: 3px dashed #222;
+      border-right: 3px var(--rs-rule-style) var(--rs-edge);
     }
 
     .stat-card__aside {
@@ -345,7 +345,7 @@ const co2Description = computed(() => {
 }
 
 .stat-card__description {
-  font-family: 'Asap', sans-serif;
+  font-family: var(--rs-font-text);
   font-size: 16px;
   align-items: center;
 }
@@ -354,6 +354,6 @@ const co2Description = computed(() => {
   align-self: flex-end;
   padding: 0;
   font-size: 0.875rem;
-  color: #0394a6;
+  color: var(--rs-accent-text);
 }
 </style>

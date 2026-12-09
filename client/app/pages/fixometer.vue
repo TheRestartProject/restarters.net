@@ -132,7 +132,7 @@ onMounted(() => {
 
 <style scoped>
 .fixometer-hr {
-  border-top: 5px solid #222;
+  border-top: 5px solid var(--rs-edge);
   opacity: 1;
 }
 

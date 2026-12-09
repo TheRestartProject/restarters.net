@@ -214,9 +214,9 @@ function onUpdated() {
 
 <style scoped>
 .group-edit-panel {
-  background-color: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px #222;
+  background-color: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
   padding: 20px;
   margin: 0 0 30px 0;
 }

@@ -26,6 +26,7 @@ const GLOBAL_STUBS = {
   ProfilePhotoTab: stub('stub-photo'),
   PasswordTab: targetAwareStub('stub-password'),
   LanguageTab: stub('stub-language'),
+  AppearanceTab: stub('stub-appearance'),
   AdminSettingsTab: idStub('stub-admin-settings'),
   DeleteAccountTab: targetAwareStub('stub-delete-account'),
   EmailPreferencesTab: targetAwareStub('stub-email-preferences'),
@@ -86,6 +87,8 @@ describe('components/profile/ProfileTabs', () => {
 
       expect(wrapper.find('[data-testid="stub-password"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="stub-language"]').exists()).toBe(true)
+      // The look is a setting of this device, so it is shown for one's own profile only.
+      expect(wrapper.find('[data-testid="stub-appearance"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="stub-delete-account"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="stub-admin-settings"]').exists()).toBe(false)
     })
@@ -125,6 +128,7 @@ describe('components/profile/ProfileTabs', () => {
       expect(wrapper.find('[data-testid="profile-tab-nav-notifications"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="stub-photo"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="stub-language"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="stub-appearance"]').exists()).toBe(false)
 
       for (const testid of ['stub-profile-info', 'stub-skills', 'stub-email-preferences', 'stub-password', 'stub-delete-account']) {
         const stubbed = wrapper.find(`[data-testid="${testid}"]`)

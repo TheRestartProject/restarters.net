@@ -86,11 +86,11 @@ onBeforeUnmount(() => bulletList.value?.removeEventListener('click', onBulletCli
    styles compile outside the global Sass import chain so the variable
    itself isn't in scope here; see _panels.scss's header comment. */
 .intro-text {
-  background-color: #d0dae6;
+  background-color: var(--rs-info);
 }
 
 .intro-photo {
-  box-shadow: 5px 5px #222;
+  box-shadow: var(--rs-shadow-box);
 }
 
 .getting-started :deep(a) {
@@ -99,7 +99,7 @@ onBeforeUnmount(() => bulletList.value?.removeEventListener('click', onBulletCli
 }
 
 .getting-started__content {
-  border-top: 3px dashed #222;
+  border-top: 3px var(--rs-rule-style) var(--rs-edge);
   margin-top: 1rem;
   padding-top: 1rem;
 }
