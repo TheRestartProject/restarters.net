@@ -35,6 +35,12 @@ Two pairs matter for text: a pale background always travels with the text colour
 
 Use tokens only: `color: var(--rs-ink)`, `border: 1px solid var(--rs-edge)`, `background: var(--rs-paper)`. A colour literal in a component or partial fails `tests/theme/no-new-literals.spec.js`; `npm run theme:allowlist` rewrites the list of literals that remain from the older code, and it should only ever get shorter. Do not write a fallback inside `var()`: the token always exists. If no token has the role you need, add one. Keep every touch target at least 44 px.
 
+Three things in the classic stylesheet catch out a new screen, and all three were found on a phone, not in a test:
+
+- A main button (`.btn-primary`) that is given focus by script, with no pointer over it, turns white on white, so its words are lost. A dialog must not open with focus on a main button: send focus to its heading (`SignOutDialog.vue` does).
+- A check row (`.form-check`) floats its box and has no left padding, so a label too long for one line drops under the box. Make the row a grid or a flex row (`AppearanceTab.vue`, `LookCard.vue`).
+- The ring of a radio or checkbox that is not picked is a very pale grey. Give it `border-color: var(--rs-muted)` where the choice matters.
+
 ## The modern look
 
 The modern look is one file, `client/app/assets/css/_theme-modern.scss`, with two rules:

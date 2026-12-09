@@ -180,7 +180,9 @@ ends with something missing, which says to open "Saved on this phone" from
 the menu. They hide by themselves (six seconds, ten for the last, `MESSAGE_MS`
 and `LONG_MESSAGE_MS` in `index.js`), because the bar and the sheet go on
 saying the same thing. Every other message in the client stays until it is
-closed. The
+closed. In the app, messages are shown above the tab bar at the bottom of a
+phone screen (`ToastContainer.vue`, when `isApp` is set), so one that stays
+does not cover the tabs. The
 sign-out question and the "remove from this phone" question open with focus
 on their heading, not on a button: in the classic look a main button that is
 given focus loses its words (white on white).
