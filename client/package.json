@@ -24,6 +24,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@fontsource/asap": "^5.2.9",
     "@fontsource/open-sans": "^5.2.7",
     "@fontsource/patua-one": "^5.2.8",

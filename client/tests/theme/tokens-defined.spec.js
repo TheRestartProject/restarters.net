@@ -31,7 +31,7 @@ describe('design tokens', () => {
   // comparison of resolved values can see. They are declared once, in _tokens.scss;
   // a theme sets them from a theme file, never from a component.
   it('declares --rs-* properties nowhere but the token file', () => {
-    const files = walkFiles(APP, (p) => /\.(scss|css|vue|js|ts)$/.test(p) && !p.endsWith('_tokens.scss'))
+    const files = walkFiles(APP, (p) => /\.(scss|css|vue|js|ts)$/.test(p) && !p.endsWith('_tokens.scss') && !p.endsWith('_theme-modern.scss'))
     const declaring = /(?<![\w-])--rs-[\w-]+['"]?\s*:|@property\s+--rs-|setProperty\(\s*['"`]--rs-|setProperty\(\s*[^'"`)]*--rs-/
     const found = []
     for (const f of files) {

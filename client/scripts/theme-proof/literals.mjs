@@ -189,9 +189,10 @@ export function templateLiterals(file) {
 
 // { 'app/relative/path': { literal: count } } for the whole app. Colours in a
 // component's template are counted under 'app/path.vue#template'. The token file
-// itself is where classic values live, so it is not scanned.
+// itself is where classic values live, so it is not scanned; nor is the modern
+// look's file, whose job is to hold that look's values.
 export function collectLiterals(appDir = join(CLIENT, 'app')) {
-  const files = walkFiles(appDir, (p) => (p.endsWith('.vue') || (p.endsWith('.scss') && p.includes('/assets/css/'))) && !p.endsWith('_tokens.scss'))
+  const files = walkFiles(appDir, (p) => (p.endsWith('.vue') || (p.endsWith('.scss') && p.includes('/assets/css/'))) && !p.endsWith('_tokens.scss') && !p.endsWith('_theme-modern.scss'))
   const result = {}
   const sites = {}
   for (const f of files) {
