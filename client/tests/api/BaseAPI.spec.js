@@ -102,4 +102,29 @@ describe('BaseAPI', () => {
     )
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
+
+  it('marks a failure with no response as offline and keeps the cause', async () => {
+    const failure = new TypeError('Failed to fetch')
+    ofetchMock.mockRejectedValueOnce(failure)
+
+    const api = new BaseAPI({ base: 'http://localhost:8001' })
+    const error = await api.$get('/api/v2/groups').catch((e) => e)
+
+    expect(error).toBeInstanceOf(APIError)
+    expect(error.status).toBeNull()
+    expect(error.offline).toBe(true)
+    expect(error.cause).toBe(failure)
+  })
+
+  it('does not mark a failure with a response as offline', async () => {
+    const failure = { response: { status: 500, _data: {} } }
+    ofetchMock.mockRejectedValueOnce(failure)
+
+    const api = new BaseAPI({ base: 'http://localhost:8001' })
+    const error = await api.$get('/api/v2/groups').catch((e) => e)
+
+    expect(error.offline).toBe(false)
+    expect(error.status).toBe(500)
+    expect(error.cause).toBe(failure)
+  })
 })

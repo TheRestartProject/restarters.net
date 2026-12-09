@@ -57,7 +57,7 @@ export default class BaseAPI {
         this.onUnauthorized()
       }
 
-      throw new APIError({ status, data, path, method })
+      throw new APIError({ status, data, path, method, cause: error })
     }
   }
 
