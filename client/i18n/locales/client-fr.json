@@ -392,6 +392,7 @@
       },
       "toast_saved": "Enregistré sur ce téléphone. {n} objet en attente d'envoi. | Enregistré sur ce téléphone. {n} objets en attente d'envoi.",
       "first_save": "Vos groupes et événements sont enregistrés sur ce téléphone. Vous pouvez les utiliser sans réseau.",
+      "save_incomplete": "Certains de vos groupes ou événements n'ont pas pu être enregistrés sur ce téléphone. Ouvrez « Enregistré sur ce téléphone » dans le menu pour réessayer.",
       "map_needs_connection": "La carte a besoin de connexion."
     },
     "onboarding": {

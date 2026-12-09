@@ -391,6 +391,7 @@
       },
       "toast_saved": "Saved on this phone. {n} item waiting to send. | Saved on this phone. {n} items waiting to send.",
       "first_save": "Your groups and events are saved on this phone. You can use them without signal.",
+      "save_incomplete": "Some of your groups or events could not be saved on this phone. Open \"Saved on this phone\" in the menu to try again.",
       "map_needs_connection": "The map needs a connection."
     },
     "onboarding": {

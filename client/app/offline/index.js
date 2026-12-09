@@ -25,6 +25,8 @@ const SAVED_TOAST = 'offline-saved'
 // The layer's own messages go by themselves: the status bar goes on saying
 // what is waiting, and the sheet says what is saved.
 const MESSAGE_MS = 6000
+// Longer for the one that asks the person to do something.
+const LONG_MESSAGE_MS = 10000
 const LAST_SENT_KEY = 'lastSent'
 
 const isObject = (v) => v !== null && typeof v === 'object'
@@ -58,7 +60,11 @@ export function createOffline({
   const userId = () => session.user?.id ?? null
 
   const problems = { needsSignIn: false, needsConsent: false }
+  // What this person has already been told since they signed in (or the app
+  // started): each of the two messages about saving ahead is said once.
   let firstSaveShown = false
+  let incompleteSaid = false
+  let prefetchWasRunning = false
 
   const services = {
     confirmedUserId: null,
@@ -338,9 +344,19 @@ export function createOffline({
       at: state.at,
     })
 
+    // Only a run that has just ended speaks: a record read back at start-up
+    // is old news, and a new run is about to begin.
+    const justEnded = prefetchWasRunning && state.state !== 'running'
+    prefetchWasRunning = state.state === 'running'
+
     if (state.firstRun && !firstSaveShown) {
       firstSaveShown = true
       toast.success(t('client.offline.first_save'), { autoHide: MESSAGE_MS })
+    } else if (justEnded && state.state === 'done' && state.complete === false && !incompleteSaid) {
+      // Something is missing (a call got no answer). Said once: the sheet
+      // goes on showing it, and is where "Refresh my events" is.
+      incompleteSaid = true
+      toast.push({ message: t('client.offline.save_incomplete'), variant: 'info', autoHide: LONG_MESSAGE_MS })
     }
   }
 
@@ -473,6 +489,11 @@ export function createOffline({
     offlineStore.lastSentAt = null
     offlineStore.photoAttempts = []
     offlineStore.clearPageNotes()
+
+    // The next person to sign in is told about their own saved copies.
+    firstSaveShown = false
+    incompleteSaid = false
+    prefetchWasRunning = false
   }
 
   // What was saved for reading always goes. Waiting items go only when the

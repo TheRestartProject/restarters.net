@@ -11,7 +11,12 @@ import { formatWhen } from './formatWhen.js'
 const { t } = useI18n()
 const store = useOfflineStore()
 
-const sheetOpen = ref(false)
+// Whether the sheet is open lives in the store: the account menu opens it
+// too, for when all is well and there is no bar to press.
+const sheetOpen = computed({
+  get: () => store.sheetOpen,
+  set: (open) => (open ? store.openSheet() : store.closeSheet()),
+})
 const button = ref(null)
 
 // The store's barState getter does not move with the clock, and "All sent."

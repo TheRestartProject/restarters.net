@@ -52,6 +52,12 @@ function closeMenu() {
   menuOpen.value = false
 }
 
+// "Saved on this phone", from the account menu (the app only).
+function openSaved() {
+  closeMenu()
+  offlineStore.openSheet()
+}
+
 const isAdministrator = computed(() => hasRole('Administrator'))
 const isNetworkCoordinator = computed(() => hasRole('NetworkCoordinator'))
 
@@ -308,6 +314,16 @@ onUnmounted(() => {
                     >
                       {{ t('auth.change_password') }}
                     </NuxtLink>
+                  </li>
+                  <li v-if="offlineStore.enabled">
+                    <!-- Only in the app (the offline layer is on): what is
+                         saved for use without signal, and what is waiting. The
+                         status bar opens the same sheet, but it is hidden when
+                         all is well, which is when a host checks before a
+                         session. A link like its siblings, as "Logout" is. -->
+                    <a href="#" role="button" data-testid="nav-saved-on-phone" @click.prevent="openSaved">
+                      {{ t('client.offline.sheet.title') }}
+                    </a>
                   </li>
                   <li>
                     <!-- A link like its siblings (live: <a href="/logout">), not a

@@ -10,6 +10,21 @@ const base = {
 }
 const bar = (over) => offlineBarState({ ...base, ...over }, NOW)
 
+describe('the sheet', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('is closed until something opens it, from the bar or from the account menu', () => {
+    const store = useOfflineStore()
+    expect(store.sheetOpen).toBe(false)
+
+    store.openSheet()
+    expect(store.sheetOpen).toBe(true)
+
+    store.closeSheet()
+    expect(store.sheetOpen).toBe(false)
+  })
+})
+
 describe('offlineBarState', () => {
   it('shows nothing when all is well', () => {
     expect(bar({})).toBeNull()
@@ -96,6 +111,7 @@ describe('stores/offline', () => {
       otherUsers: false, needsSignIn: false, needsConsent: false, lastSentAt: null, allSentAt: null,
       servedFromCache: null, notSaved: false, items: [],
       prefetch: { state: 'idle', groups: 0, events: 0, at: null }, photoAttempts: [],
+      sheetOpen: false,
     })
     expect(s.barState).toBeNull()
   })

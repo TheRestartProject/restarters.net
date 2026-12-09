@@ -67,7 +67,7 @@ describe('client.offline strings', () => {
     }
 
     // Keys for screens built elsewhere are allowed to be unused here.
-    const elsewhere = /^(event_notice|mark\.|photo\.(take|choose|count|limit_reached|preparing|waiting|remove)|toast_saved|first_save|map_needs_connection|needs_connection)/
+    const elsewhere = /^(event_notice|mark\.|photo\.(take|choose|count|limit_reached|preparing|waiting|remove)|toast_saved|first_save|save_incomplete|map_needs_connection|needs_connection)/
     const unused = Object.keys(english).filter((key) => !used.has(key) && !elsewhere.test(key))
 
     expect(unused).toEqual([])

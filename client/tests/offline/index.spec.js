@@ -15,7 +15,7 @@ const OPTIONS = { data: { barriers: [], spare_parts: [], next_steps: [] } }
 
 // The real modules over memory storage; only the requests, the translator and
 // the platform are faked.
-function build({ token = '12|secret', user = { id: 7 }, signal = false, eventsStore = undefined } = {}) {
+function build({ token = '12|secret', user = { id: 7 }, signal = false, eventsStore = undefined, answers = {} } = {}) {
   setActivePinia(createPinia())
   const storage = createMemoryStorage()
   const auth = { token }
@@ -50,7 +50,15 @@ function build({ token = '12|secret', user = { id: 7 }, signal = false, eventsSt
   }
   const asked = []
   const quiet = new Proxy({}, {
-    get: (_, group) => new Proxy({}, { get: (__, name) => async () => (asked.push(`${group}.${name}`), { data: [] }) }),
+    get: (_, group) =>
+      new Proxy({}, {
+        get: (__, name) => async (...args) => {
+          asked.push(`${group}.${name}`)
+          const answer = answers[`${group}.${name}`]
+
+          return answer ? answer(...args) : { data: [] }
+        },
+      }),
   })
   const devicesStore = { categories: { data: CATEGORIES }, refreshEvent: vi.fn(async () => {}) }
   const request = vi.fn(async () => {
@@ -413,6 +421,72 @@ describe('what the screens read', () => {
 
     const shown = s.offlineStore.prefetch
     expect(shown).toMatchObject({ groupsWanted: shown.groups, eventsWanted: shown.events, complete: true })
+  })
+
+  it('says once when a save ends with something missing, and where to try again', async () => {
+    let lose = true
+    const s = await started({
+      answers: {
+        'user.myGroups': async () => ({ data: [{ id: 1 }] }),
+        'group.stats': async () => {
+          if (lose) {
+            throw NO_SIGNAL
+          }
+
+          return { data: {} }
+        },
+      },
+    })
+    const said = (key) => s.toast.toasts.filter((x) => x.message.startsWith(`client.offline.${key}|`))
+    const push = vi.spyOn(s.toast, 'push')
+
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.offlineStore.prefetch.state).toBe('done'))
+    expect(s.offlineStore.prefetch).toMatchObject({ groups: 0, groupsWanted: 1, complete: false })
+    await vi.waitFor(() => expect(said('save_incomplete')).toHaveLength(1))
+    expect(said('first_save')).toHaveLength(0)
+    expect(push).toHaveBeenCalledWith({ message: 'client.offline.save_incomplete|{}|', variant: 'info', autoHide: 10000 })
+
+    // Another run that is still short does not say it again.
+    await s.offlineStore.refreshSaved()
+    expect(said('save_incomplete')).toHaveLength(1)
+
+    // Once everything is saved, the first-save message comes.
+    lose = false
+    await s.offlineStore.refreshSaved()
+    await vi.waitFor(() => expect(said('first_save')).toHaveLength(1))
+    expect(s.offlineStore.prefetch).toMatchObject({ groups: 1, groupsWanted: 1, complete: true })
+  })
+
+  it('does not say a save is short just because an older, short record was read at start-up', async () => {
+    const s = build()
+    current = s
+    await s.storage.kvSet('prefetch', {
+      owner: '12', at: 5000, groups: 0, events: 0, eventsWanted: 0, state: 'done', calls: {}, groupIds: [1], mine: [], firstRunDone: false,
+    })
+
+    await s.services.start()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(s.toast.toasts.filter((x) => x.message.startsWith('client.offline.save_incomplete'))).toEqual([])
+  })
+
+  it('each person gets their own messages: signing out starts them afresh', async () => {
+    const s = await started()
+    await comesBack(s)
+    await vi.waitFor(() => expect(s.toast.toasts.map((x) => x.message)).toContain('client.offline.first_save|{}|'))
+    s.toast.clear()
+
+    s.session.user = null
+    s.auth.token = null
+    await s.services.onSignOut({ keepUnsent: true, userId: 7 })
+    s.auth.token = '13|other'
+    s.session.user = { id: 8 }
+    s.services.confirmSession(8)
+    await s.services.sessionChanged()
+    await s.offlineStore.refreshSaved()
+
+    await vi.waitFor(() => expect(s.toast.toasts.map((x) => x.message)).toContain('client.offline.first_save|{}|'))
   })
 
   it('the first finished saving of groups and events says so once', async () => {

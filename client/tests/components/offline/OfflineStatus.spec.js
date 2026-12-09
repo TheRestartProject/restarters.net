@@ -188,6 +188,28 @@ describe('OfflineStatus', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
   })
 
+  it('opens the sheet when asked from elsewhere, with no bar showing, and tells the store when it closes', async () => {
+    const { wrapper, store } = mountBar({})
+    expect(wrapper.find('[data-testid="offline-status"]').exists()).toBe(false)
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    store.openSheet()
+    await nextTick()
+    expect(wrapper.find('[role="dialog"]').text()).toContain('Saved on this phone')
+
+    await wrapper.findComponent({ name: 'SyncSheet' }).vm.$emit('update:modelValue', false)
+    expect(store.sheetOpen).toBe(false)
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('pressing the bar opens the same sheet the store knows about', async () => {
+    const { wrapper, store } = mountBar({ waiting: 1, waitingItems: 1, unsentItems: 1 })
+
+    await wrapper.find('button').trigger('click')
+
+    expect(store.sheetOpen).toBe(true)
+  })
+
   it('gives focus back to the bar when the sheet closes', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)

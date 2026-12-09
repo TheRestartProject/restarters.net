@@ -83,6 +83,9 @@ export const useOfflineStore = defineStore('offline', {
     items: [],
     prefetch: { state: 'idle', groups: 0, events: 0, at: null },
     photoAttempts: [],
+    // The "Saved on this phone" sheet. Kept here because two things open it:
+    // the status bar, and the account menu when there is no bar to press.
+    sheetOpen: false,
   }),
 
   getters: {
@@ -163,6 +166,14 @@ export const useOfflineStore = defineStore('offline', {
 
     refreshSaved() {
       return getOffline()?.prefetch?.refresh?.()
+    },
+
+    openSheet() {
+      this.sheetOpen = true
+    },
+
+    closeSheet() {
+      this.sheetOpen = false
     },
   },
 })

@@ -143,8 +143,8 @@ A group or an event counts as saved only when every one of its calls was
 answered. A run can finish with one missing (a call that got no answer, or
 that the server refused). The run reports how many it wanted, and the sheet
 then says "1 of 2 groups" with "Some could not be saved" under it, so a host
-about to lose signal can see it; the first "saved on this phone" message
-waits for a run in which everything was saved. The next run, or "Refresh my
+about to lose signal can see it; the person is told once, and the first
+"saved on this phone" message waits for a run in which everything was saved. The next run, or "Refresh my
 events", fetches what is still missing.
 
 ## How connectivity is decided
@@ -167,11 +167,20 @@ out anyway, which keeps the unsent items on the phone for the same person.
 
 The status bar under the navbar says what is waiting or not sent for as long
 as that is so, and opens the sheet. It sits one level below the navbar so the
-navbar's menus open over it. Two short messages come from the layer itself,
-"Saved on this phone. N items waiting to send." when a change is kept, and one
-the first time groups and events have been saved; both hide after six seconds
-(`MESSAGE_MS` in `index.js`), because the bar and the sheet go on saying the
-same thing. Every other message in the client stays until it is closed. The
+navbar's menus open over it. With signal and nothing waiting there is no bar,
+so the account menu has "Saved on this phone" as well (only when the layer is
+on): that is how a host checks what is saved, and refreshes it, before going
+somewhere with no signal. Whether the sheet is open is kept in the store
+(`sheetOpen`), since both open it.
+
+Three short messages come from the layer itself: "Saved on this phone. N
+items waiting to send." when a change is kept; one the first time a person's
+groups and events have all been saved; and one, once per sign-in, when a save
+ends with something missing, which says to open "Saved on this phone" from
+the menu. They hide by themselves (six seconds, ten for the last, `MESSAGE_MS`
+and `LONG_MESSAGE_MS` in `index.js`), because the bar and the sheet go on
+saying the same thing. Every other message in the client stays until it is
+closed. The
 sign-out question and the "remove from this phone" question open with focus
 on their heading, not on a button: in the classic look a main button that is
 given focus loses its words (white on white).
