@@ -64,8 +64,6 @@ class ApiController extends Controller
             $result = \Cache::get('homepage_data_v3');
         } elseif ($lock->get()) {
             try {
-                $Device = new Device;
-
                 // Aggregate participants and hours in SQL — avoids loading 18k+ event rows into PHP.
                 // hoursVolunteered() formula: cancelled→3, volunteers>0→9+volunteers*ceil(minutes/60), else→21
                 // Events held leaves out cancelled events and those of groups that aren't approved.
@@ -88,9 +86,6 @@ class ApiController extends Controller
                 $result['hours_volunteered'] = (int) ($eventStats->hours_volunteered ?? 0);
                 $result['events'] = (int) ($eventStats->events ?? 0);
 
-                $fixed = $Device->statusCount();
-                $result['items_fixed'] = count($fixed) ? $fixed[0]->counter : 0;
-
                 $stats = \App\Helpers\LcaStats::getWasteStats();
                 $result['waste_powered'] = round($stats[0]->powered_waste);
                 $result['waste_unpowered'] = round($stats[0]->unpowered_waste);
@@ -102,6 +97,7 @@ class ApiController extends Controller
                 $devices = new Device;
                 $result['fixed_powered'] = $devices->fixedPoweredCount();
                 $result['fixed_unpowered'] = $devices->fixedUnpoweredCount();
+                $result['items_fixed'] = $result['fixed_powered'] + $result['fixed_unpowered'];
                 $result['total_powered'] = $devices->poweredCount();
                 $result['total_unpowered'] = $devices->unpoweredCount();
                 $result['total_items'] = $result['total_powered'] + $result['total_unpowered'];
