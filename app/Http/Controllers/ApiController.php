@@ -58,10 +58,10 @@ class ApiController extends Controller
     {
         $result = [];
 
-        $lock = \Cache::lock('homepage_data_v3_lock', 60);
+        $lock = \Cache::lock('homepage_data_v4_lock', 60);
 
-        if (\Cache::has('homepage_data_v3')) {
-            $result = \Cache::get('homepage_data_v3');
+        if (\Cache::has('homepage_data_v4')) {
+            $result = \Cache::get('homepage_data_v4');
         } elseif ($lock->get()) {
             try {
                 // Aggregate participants and hours in SQL — avoids loading 18k+ event rows into PHP.
@@ -108,13 +108,13 @@ class ApiController extends Controller
                 $result['unpowered_waste'] = round($result['waste_unpowered']);
                 $result['emissions'] = round($result['co2_total']);
 
-                \Cache::put('homepage_data_v3', $result, 43200);
+                \Cache::put('homepage_data_v4', $result, 43200);
             } finally {
                 $lock->release();
             }
         } else {
             // Another worker is rebuilding — return stale or empty rather than pile on
-            $result = \Cache::get('homepage_data_v3', []);
+            $result = \Cache::get('homepage_data_v4', []);
         }
 
         return response()
