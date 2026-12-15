@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Fixometer;
 
+use App\Category;
+use App\Device;
 use App\Party;
 use App\Role;
 use Carbon\Carbon;
@@ -64,5 +66,57 @@ class HeadlineStatsTest extends TestCase
         $json = $this->get('/api/homepage_data')->assertSuccessful()->json();
 
         $this->assertEquals($json['total_powered'] + $json['total_unpowered'], $json['total_items']);
+    }
+
+    public function testCountsItemsFixed(): void
+    {
+        Cache::flush();
+
+        $powered = Category::factory()->create(['name' => 'Powered', 'revision' => 1, 'powered' => 1]);
+        $unpowered = Category::factory()->create(['name' => 'Unpowered', 'revision' => 1, 'powered' => 0]);
+
+        $past = Party::factory()->moderated()->create([
+            'event_start_utc' => Carbon::parse('-1 month')->toIso8601String(),
+            'event_end_utc' => Carbon::parse('-1 month')->addHours(2)->toIso8601String(),
+        ]);
+        $upcoming = Party::factory()->moderated()->create([
+            'event_start_utc' => Carbon::parse('+1 week')->toIso8601String(),
+            'event_end_utc' => Carbon::parse('+1 week')->addHours(2)->toIso8601String(),
+        ]);
+
+        // Two powered and one unpowered item fixed...
+        foreach ([$powered, $powered, $unpowered] as $category) {
+            Device::factory()->create([
+                'event' => $past->idevents,
+                'category' => $category->idcategories,
+                'category_creation' => $category->idcategories,
+                'repair_status' => Device::REPAIR_STATUS_FIXED,
+            ]);
+        }
+
+        // ...plus a fixed item at an event that hasn't started yet, which still counts...
+        Device::factory()->create([
+            'event' => $upcoming->idevents,
+            'category' => $powered->idcategories,
+            'category_creation' => $powered->idcategories,
+            'repair_status' => Device::REPAIR_STATUS_FIXED,
+        ]);
+
+        // ...while items that aren't fixed don't.
+        foreach ([Device::REPAIR_STATUS_REPAIRABLE, Device::REPAIR_STATUS_ENDOFLIFE] as $status) {
+            Device::factory()->create([
+                'event' => $past->idevents,
+                'category' => $powered->idcategories,
+                'category_creation' => $powered->idcategories,
+                'repair_status' => $status,
+            ]);
+        }
+
+        $json = $this->get('/api/homepage_data')->assertSuccessful()->json();
+
+        $this->assertEquals(3, $json['fixed_powered']);
+        $this->assertEquals(1, $json['fixed_unpowered']);
+        $this->assertEquals($json['fixed_powered'] + $json['fixed_unpowered'], $json['items_fixed']);
+        $this->assertEquals(4, $json['items_fixed']);
     }
 }
