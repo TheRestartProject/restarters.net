@@ -57,7 +57,7 @@ All processes are managed by supervisord (`docker/supervisord-fly.conf`). superv
 | `queue-worker` | `php artisan queue:work database --sleep=3 --tries=3 --max-time=3600` | automatic |
 | `sysstat` | sa1 collector (60s interval) | automatic |
 
-nginx serves static files and proxies PHP requests to php-fpm via Unix socket (`/var/run/php-fpm.sock`). The Laravel scheduler runs via cron (`php artisan schedule:run` every minute).
+nginx serves static files and proxies PHP requests to php-fpm via Unix socket (`/var/run/php-fpm.sock`). The Laravel scheduler runs under supervisord (`docker/scheduler.sh`, `php artisan schedule:work` as www-data) on the live app only; cron gives its jobs no environment.
 
 The queue worker restarts automatically if it crashes (supervisord `autorestart=true`), but there is currently **no alerting** if it falls behind or fails silently. See [Monitoring](#monitoring) below.
 

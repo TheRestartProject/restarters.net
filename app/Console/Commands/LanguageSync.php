@@ -45,11 +45,13 @@ class LanguageSync extends Command
         // in hand to log in to mediawiki.
         //
         // So we go directly in via the database.  This will also handle any pre-existing users.
-        if (! env('WIKI_DB')) {
-            $this->error('Wiki integration not enabled');
+        $db = config('restarters.wiki.db');
+
+        if (! $db['host'] || ! $db['database']) {
+            $this->error('Wiki database not configured');
         } else {
-            $dsn = 'mysql:host='.env('WIKI_HOST', 'localhost') . ';port=3306;dbname='.env('WIKI_DB').';charset=utf8';
-            $mwdb = new \PDO($dsn, env('WIKI_DB_USER'), env('WIKI_DB_PASSWORD'), [
+            $dsn = 'mysql:host='.$db['host'].';port='.$db['port'].';dbname='.$db['database'].';charset=utf8';
+            $mwdb = new \PDO($dsn, $db['username'], $db['password'], [
                 \PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci',
                 \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
             ]);
