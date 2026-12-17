@@ -80,6 +80,10 @@ class ExportTest extends TestCase
 
         $this->actingAs($user);
 
+        // Some of the requests below are expected to be forbidden for some roles, and we want the
+        // HTTP status rather than an exception.
+        $this->withExceptionHandling();
+
         // Create an event on each and approve it.
         $idevents1 = $this->createEvent($group1->idgroups, '2000-01-02');
         self::assertNotNull($idevents1);
@@ -139,19 +143,25 @@ class ExportTest extends TestCase
         self::assertEquals($event2->getEventName(), $row2[1]);
         self::assertEquals($group2->name, $row2[10]);
 
-        $response = $this->get("/export/networks/{$network->id}/events");
-        $response->assertSuccessful();
-        $filename = storage_path('app/exports') . '/events.csv';
-        $fh = fopen($filename, 'r');
-        fgetcsv($fh);
-        $row2 = fgetcsv($fh);
-        self::assertEquals($event1->getEventName(), $row2[1]);
-        self::assertEquals($group1->name, $row2[10]);
-        $row2 = fgetcsv($fh);
-        self::assertEquals($event2->getEventName(), $row2[1]);
-        self::assertEquals($group2->name, $row2[10]);
-        // The unapproved group3's event must not be in the network export.
-        self::assertFalse(fgetcsv($fh));
+        // Hosts can export their own groups' event summaries; only network coordinators and
+        // admins can export a network's summary.
+        if ($role == 'Host') {
+            $this->get("/export/networks/{$network->id}/events")->assertStatus(403);
+        } else {
+            $response = $this->get("/export/networks/{$network->id}/events");
+            $response->assertSuccessful();
+            $filename = storage_path('app/exports') . '/events.csv';
+            $fh = fopen($filename, 'r');
+            fgetcsv($fh);
+            $row2 = fgetcsv($fh);
+            self::assertEquals($event1->getEventName(), $row2[1]);
+            self::assertEquals($group1->name, $row2[10]);
+            $row2 = fgetcsv($fh);
+            self::assertEquals($event2->getEventName(), $row2[1]);
+            self::assertEquals($group2->name, $row2[10]);
+            // The unapproved group3's event must not be in the network export.
+            self::assertFalse(fgetcsv($fh));
+        }
 
         // Export devices.
         $response = $this->get("/export/devices");
@@ -174,14 +184,15 @@ class ExportTest extends TestCase
             self::assertEquals(e($event3->getEventName()), e($row4[7]));
         }
 
-        // Export devices for a particular event.
+        // Export devices for a particular event.  These exports include the notes column for
+        // authorised users, so the event name is at index 8 rather than 7.
         $response = $this->get("/export/devices/event/$idevents1");
         $header = $response->headers->get('content-disposition');
         $filename = $response->baseResponse->getFile()->getPathname();
         $fh = fopen($filename, 'r');
         fgetcsv($fh);
         $row2 = fgetcsv($fh);
-        self::assertEquals(e($event1->getEventName()), e($row2[7]));
+        self::assertEquals(e($event1->getEventName()), e($row2[8]));
         $row3 = fgetcsv($fh);
 
         $response = $this->get("/export/devices/event/$idevents2");
@@ -190,19 +201,19 @@ class ExportTest extends TestCase
         $fh = fopen($filename, 'r');
         fgetcsv($fh);
         $row2 = fgetcsv($fh);
-        self::assertEquals(e($event2->getEventName()), e($row2[7]));
+        self::assertEquals(e($event2->getEventName()), e($row2[8]));
 
-        $response = $this->get("/export/devices/event/$idevents3");
-        $header = $response->headers->get('content-disposition');
-        $filename = $response->baseResponse->getFile()->getPathname();
-        $fh = fopen($filename, 'r');
-        fgetcsv($fh);
-        $row2 = fgetcsv($fh);
-
+        // Hosts can only export the events of groups they host.
         if ($role == 'Host') {
-            self::assertFalse($row2);
+            $this->get("/export/devices/event/$idevents3")->assertStatus(403);
         } else {
-            self::assertEquals(e($event3->getEventName()), e($row2[7]));
+            $response = $this->get("/export/devices/event/$idevents3");
+            $header = $response->headers->get('content-disposition');
+            $filename = $response->baseResponse->getFile()->getPathname();
+            $fh = fopen($filename, 'r');
+            fgetcsv($fh);
+            $row2 = fgetcsv($fh);
+            self::assertEquals(e($event3->getEventName()), e($row2[8]));
         }
 
         // Export devices for a particular group.
@@ -212,7 +223,7 @@ class ExportTest extends TestCase
         $fh = fopen($filename, 'r');
         fgetcsv($fh);
         $row2 = fgetcsv($fh);
-        self::assertEquals(e($event1->getEventName()), e($row2[7]));
+        self::assertEquals(e($event1->getEventName()), e($row2[8]));
 
         $response = $this->get("/export/devices/group/{$group2->idgroups}");
         $header = $response->headers->get('content-disposition');
@@ -220,19 +231,19 @@ class ExportTest extends TestCase
         $fh = fopen($filename, 'r');
         fgetcsv($fh);
         $row2 = fgetcsv($fh);
-        self::assertEquals(e($event2->getEventName()), e($row2[7]));
+        self::assertEquals(e($event2->getEventName()), e($row2[8]));
 
-        $response = $this->get("/export/devices/group/{$group3->idgroups}");
-        $header = $response->headers->get('content-disposition');
-        $filename = $response->baseResponse->getFile()->getPathname();
-        $fh = fopen($filename, 'r');
-        fgetcsv($fh);
-        $row2 = fgetcsv($fh);
-
+        // Hosts can only export the device data of groups they host.
         if ($role == 'Host') {
-            self::assertFalse($row2);
+            $this->get("/export/devices/group/{$group3->idgroups}")->assertStatus(403);
         } else {
-            self::assertEquals(e($event3->getEventName()), e($row2[7]));
+            $response = $this->get("/export/devices/group/{$group3->idgroups}");
+            $header = $response->headers->get('content-disposition');
+            $filename = $response->baseResponse->getFile()->getPathname();
+            $fh = fopen($filename, 'r');
+            fgetcsv($fh);
+            $row2 = fgetcsv($fh);
+            self::assertEquals(e($event3->getEventName()), e($row2[8]));
         }
     }
 
@@ -295,7 +306,7 @@ class ExportTest extends TestCase
         $this->assertNotFalse($fh);
         fgetcsv($fh); // Skip header
         $row = fgetcsv($fh);
-        $this->assertEquals($group->name, $row[8]); // Group name column
+        $this->assertEquals($group->name, $row[9]); // Group name column (after the notes column)
         fclose($fh);
 
         // Export devices for this specific event - should not fail
@@ -313,7 +324,7 @@ class ExportTest extends TestCase
         $this->assertNotFalse($fh);
         fgetcsv($fh); // Skip header
         $row = fgetcsv($fh);
-        $this->assertEquals(e($event->getEventName()), e($row[7])); // Event name column
+        $this->assertEquals(e($event->getEventName()), e($row[8])); // Event name column (after the notes column)
         fclose($fh);
     }
 

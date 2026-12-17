@@ -27,14 +27,12 @@ use Illuminate\Database\Eloquent\Collection;
 #[Feature('Platform', description: 'Platform-wide statistics and public impact data')]
 class ExportController extends Controller
 {
-    #[UserStory('As a Guest, I can export device data from an event as CSV', persona: 'Guest', theme: 'Data exports')]
-    #[UserStory('As a ThirdParty, I can export device data from an event as CSV, for example for the download-dataset page on therestartproject.org', persona: 'ThirdParty', theme: 'Data exports')]
+    #[UserStory('As a Host, I can export device data from my event as CSV', persona: 'Host', theme: 'Data exports')]
     public function devicesEvent(Request $request, $idevents = NULL) {
         return $this->devices($request, $idevents);
     }
 
-    #[UserStory('As a Guest, I can export device data from a group as CSV', persona: 'Guest', theme: 'Data exports')]
-    #[UserStory('As a ThirdParty, I can export device data from a group as CSV, for example for the download-dataset page on therestartproject.org', persona: 'ThirdParty', theme: 'Data exports')]
+    #[UserStory('As a Host, I can export device data from my group as CSV', persona: 'Host', theme: 'Data exports')]
     public function devicesGroup(Request $request, $idgroups = NULL) {
         return $this->devices($request, NULL, $idgroups);
     }
@@ -62,14 +60,21 @@ class ExportController extends Controller
         // Create CSV
         $filename = 'repair-data';
 
+        // Currently we don't include notes unless it's a group or event export.
+        $includeNotes = false;
+
         if ($idevents != NULL) {
             $event = Party::findOrFail($idevents);
+            $this->authorizeGroupExport($me, Group::findOrFail($event->group));
+            $includeNotes = true;
             $eventName = $event->venue ? $event->venue : $event->location;
             $eventName = iconv("UTF-8", "ISO-8859-9//IGNORE", $eventName);
             $eventName = str_replace([' ', '/'],  '-', $eventName);
             $filename .= '-' . $eventName . '-' . (new Carbon($event->event_start_utc))->format('Y-m-d');
         } else if ($idgroups != NULL) {
             $group = Group::findOrFail($idgroups);
+            $this->authorizeGroupExport($me, $group);
+            $includeNotes = true;
             $groupName = iconv("UTF-8", "ISO-8859-9//IGNORE", $group->name);
             $groupName = str_replace([' ', '/'], '-', $groupName);
             $filename .= '-' . $groupName;
@@ -85,7 +90,7 @@ class ExportController extends Controller
         $fullpath = tempnam(dirname($this->exportPath($filename)), 'export-');
         $file = fopen($fullpath, 'w+');
 
-        $export->write($all_devices, $file);
+        $export->write($all_devices, $file, $includeNotes);
 
         fclose($file);
 
@@ -99,20 +104,25 @@ class ExportController extends Controller
     /**
      * @return \Illuminate\Http\Response
      */
-    #[UserStory('As a Guest, I can export a group\'s event summary as CSV', persona: 'Guest', theme: 'Data exports')]
-    #[UserStory('As a ThirdParty, I can export a group\'s event summary as CSV, for example for the download-dataset page on therestartproject.org', persona: 'ThirdParty', theme: 'Data exports')]
+    #[UserStory('As a Host, I can export a group\'s event summary as CSV', persona: 'Host', theme: 'Data exports')]
     public function groupEvents(Request $request, $idgroups)
     {
         $group = Group::findOrFail($idgroups);
+        $this->authorizeGroupExport(auth()->user(), $group);
         $parties = $group->parties()->undeleted()->get();
         return $this->exportEvents($parties);
     }
 
-    #[UserStory('As a Guest, I can export a network\'s event summary as CSV', persona: 'Guest', theme: 'Data exports')]
-    #[UserStory('As a ThirdParty, I can export a network\'s event summary as CSV, for example for the download-dataset page on therestartproject.org', persona: 'ThirdParty', theme: 'Data exports')]
+    #[UserStory('As a NetworkCoordinator, I can export a network\'s event summary as CSV', persona: 'NetworkCoordinator', theme: 'Data exports')]
     public function networkEvents(Request $request, $id)
     {
         $network = Network::findOrFail($id);
+        $me = auth()->user();
+
+        if (! $me || ! ($me->hasRole('Administrator') || $network->coordinators->contains($me))) {
+            abort(403);
+        }
+
         $parties = collect([]);
 
         foreach ($network->groups()->where('groups.approved', true)->get() as $group) {
@@ -202,5 +212,20 @@ class ExportController extends Controller
         }
 
         return $dir . DIRECTORY_SEPARATOR . $filename;
+    }
+
+    /**
+     * Group data exports are for those with responsibility for the group - its hosts, the coordinators
+     * of networks containing it, and admins.
+     */
+    private function authorizeGroupExport($user, Group $group): void
+    {
+        if ($user && ($user->hasRole('Administrator') ||
+                      $user->isCoordinatorForGroup($group) ||
+                      Fixometer::userIsHostOfGroup($group->idgroups, $user->id))) {
+            return;
+        }
+
+        abort(403);
     }
 }

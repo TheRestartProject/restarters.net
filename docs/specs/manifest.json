@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-11-17T13:10:51Z",
+    "generatedAt": "2026-12-16T18:06:19Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -2851,70 +2851,6 @@
                     ]
                 },
                 {
-                    "story": "As a Guest, I can export device data from an event as CSV",
-                    "persona": "Guest",
-                    "theme": "Data exports",
-                    "method": "ExportController::devicesEvent",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        },
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testSlashesExport"
-                        }
-                    ]
-                },
-                {
-                    "story": "As a Guest, I can export device data from a group as CSV",
-                    "persona": "Guest",
-                    "theme": "Data exports",
-                    "method": "ExportController::devicesGroup",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        },
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testSlashesExport"
-                        }
-                    ]
-                },
-                {
-                    "story": "As a Guest, I can export a group's event summary as CSV",
-                    "persona": "Guest",
-                    "theme": "Data exports",
-                    "method": "ExportController::groupEvents",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        }
-                    ]
-                },
-                {
-                    "story": "As a Guest, I can export a network's event summary as CSV",
-                    "persona": "Guest",
-                    "theme": "Data exports",
-                    "method": "ExportController::networkEvents",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        }
-                    ]
-                },
-                {
                     "story": "As a Guest, I can view the landing page with platform impact statistics",
                     "persona": "Guest",
                     "theme": "Landing page",
@@ -2974,6 +2910,70 @@
                         {
                             "file": "tests/Feature/Groups/GroupViewTest.php",
                             "test": "testCanDelete"
+                        }
+                    ]
+                },
+                {
+                    "story": "As a Host, I can export device data from my event as CSV",
+                    "persona": "Host",
+                    "theme": "Data exports",
+                    "method": "ExportController::devicesEvent",
+                    "class": "App\\Http\\Controllers\\ExportController",
+                    "file": "app/Http/Controllers/ExportController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Events/ExportTest.php",
+                            "test": "testExport"
+                        },
+                        {
+                            "file": "tests/Feature/Events/ExportTest.php",
+                            "test": "testSlashesExport"
+                        }
+                    ]
+                },
+                {
+                    "story": "As a Host, I can export device data from my group as CSV",
+                    "persona": "Host",
+                    "theme": "Data exports",
+                    "method": "ExportController::devicesGroup",
+                    "class": "App\\Http\\Controllers\\ExportController",
+                    "file": "app/Http/Controllers/ExportController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Events/ExportTest.php",
+                            "test": "testExport"
+                        },
+                        {
+                            "file": "tests/Feature/Events/ExportTest.php",
+                            "test": "testSlashesExport"
+                        }
+                    ]
+                },
+                {
+                    "story": "As a Host, I can export a group's event summary as CSV",
+                    "persona": "Host",
+                    "theme": "Data exports",
+                    "method": "ExportController::groupEvents",
+                    "class": "App\\Http\\Controllers\\ExportController",
+                    "file": "app/Http/Controllers/ExportController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Events/ExportTest.php",
+                            "test": "testExport"
+                        }
+                    ]
+                },
+                {
+                    "story": "As a NetworkCoordinator, I can export a network's event summary as CSV",
+                    "persona": "NetworkCoordinator",
+                    "theme": "Data exports",
+                    "method": "ExportController::networkEvents",
+                    "class": "App\\Http\\Controllers\\ExportController",
+                    "file": "app/Http/Controllers/ExportController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Events/ExportTest.php",
+                            "test": "testExport"
                         }
                     ]
                 },
@@ -3065,70 +3065,6 @@
                     ]
                 },
                 {
-                    "story": "As a ThirdParty, I can export device data from an event as CSV, for example for the download-dataset page on therestartproject.org",
-                    "persona": "ThirdParty",
-                    "theme": "Data exports",
-                    "method": "ExportController::devicesEvent",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        },
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testSlashesExport"
-                        }
-                    ]
-                },
-                {
-                    "story": "As a ThirdParty, I can export device data from a group as CSV, for example for the download-dataset page on therestartproject.org",
-                    "persona": "ThirdParty",
-                    "theme": "Data exports",
-                    "method": "ExportController::devicesGroup",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        },
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testSlashesExport"
-                        }
-                    ]
-                },
-                {
-                    "story": "As a ThirdParty, I can export a group's event summary as CSV, for example for the download-dataset page on therestartproject.org",
-                    "persona": "ThirdParty",
-                    "theme": "Data exports",
-                    "method": "ExportController::groupEvents",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        }
-                    ]
-                },
-                {
-                    "story": "As a ThirdParty, I can export a network's event summary as CSV, for example for the download-dataset page on therestartproject.org",
-                    "persona": "ThirdParty",
-                    "theme": "Data exports",
-                    "method": "ExportController::networkEvents",
-                    "class": "App\\Http\\Controllers\\ExportController",
-                    "file": "app/Http/Controllers/ExportController.php",
-                    "tests": [
-                        {
-                            "file": "tests/Feature/Events/ExportTest.php",
-                            "test": "testExport"
-                        }
-                    ]
-                },
-                {
                     "story": "As a ThirdParty, I can embed CO2 impact widgets for events and groups on my platform",
                     "persona": "ThirdParty",
                     "theme": "Embeddable widgets",
@@ -3147,10 +3083,12 @@
                     ]
                 }
             ],
-            "storyCount": 28,
+            "storyCount": 24,
             "personas": [
                 "Admin",
                 "Guest",
+                "Host",
+                "NetworkCoordinator",
                 "Restarter",
                 "ThirdParty"
             ]
@@ -3683,24 +3621,26 @@
                 "Platform",
                 "Users"
             ],
-            "storyCount": 46
+            "storyCount": 42
         },
         "Host": {
             "features": [
                 "Dashboard",
                 "Devices",
                 "Events",
-                "Groups"
+                "Groups",
+                "Platform"
             ],
-            "storyCount": 22
+            "storyCount": 25
         },
         "NetworkCoordinator": {
             "features": [
                 "Events",
                 "Groups",
-                "Networks"
+                "Networks",
+                "Platform"
             ],
-            "storyCount": 14
+            "storyCount": 15
         },
         "RepairDirectoryAdmin": {
             "features": [
@@ -3727,11 +3667,11 @@
                 "Networks",
                 "Platform"
             ],
-            "storyCount": 26
+            "storyCount": 22
         }
     },
     "coverage": {
-        "annotatedStories": 188,
-        "storiesWithTests": 168
+        "annotatedStories": 184,
+        "storiesWithTests": 164
     }
 }
