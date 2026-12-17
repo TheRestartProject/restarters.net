@@ -99,10 +99,15 @@ class CalendarTest extends TestCase
         // Valid hash.
         $response = $this->get('/calendar/user/' . $this->host->calendar_hash);
         $response->assertStatus(200);
-        $this->expectOutputRegex('/VEVENT/');
-        $this->expectOutputString($this->start);
-        $this->expectOutputString($this->end);
-        $this->expectOutputString('CONFIRMED');
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="[a-z0-9-]+-events\.ics"$/',
+            $response->headers->get('Content-Disposition')
+        );
+        $content = $response->getContent();
+        $this->assertStringContainsString('VEVENT', $content);
+        // Dates come out in the iCal Ymd\THis format in the event's local timezone.
+        $this->assertStringContainsString('21000101', $content);
+        $this->assertStringContainsString('CONFIRMED', $content);
 
         // Invalid hash.
         $this->expectException(\Exception::class);
@@ -114,9 +119,13 @@ class CalendarTest extends TestCase
         // One event.
         $response = $this->get('/calendar/group/' . $this->group->idgroups);
         $response->assertStatus(200);
-        $this->expectOutputRegex('/VEVENT/');
-        $this->expectOutputString($this->start);
-        $this->expectOutputString($this->end);
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="[a-z0-9-]+-events\.ics"$/',
+            $response->headers->get('Content-Disposition')
+        );
+        $content = $response->getContent();
+        $this->assertStringContainsString('VEVENT', $content);
+        $this->assertStringContainsString('21000101', $content);
 
         // No events.
         $this->expectException(NotFoundHttpException::class);
@@ -128,9 +137,13 @@ class CalendarTest extends TestCase
         // One event.
         $response = $this->get('/calendar/network/' . $this->network->id);
         $response->assertStatus(200);
-        $this->expectOutputRegex('/VEVENT/');
-        $this->expectOutputString($this->start);
-        $this->expectOutputString($this->end);
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="[a-z0-9-]+-events\.ics"$/',
+            $response->headers->get('Content-Disposition')
+        );
+        $content = $response->getContent();
+        $this->assertStringContainsString('VEVENT', $content);
+        $this->assertStringContainsString('21000101', $content);
 
         // No events.
         $network = Network::factory()->create();
@@ -162,9 +175,10 @@ class CalendarTest extends TestCase
         // One event.
         $response = $this->get('/calendar/group-area/London');
         $response->assertStatus(200);
-        $this->expectOutputRegex('/VEVENT/');
-        $this->expectOutputString($this->start);
-        $this->expectOutputString($this->end);
+        $this->assertEquals('attachment; filename="london-events.ics"', $response->headers->get('Content-Disposition'));
+        $content = $response->getContent();
+        $this->assertStringContainsString('VEVENT', $content);
+        $this->assertStringContainsString('21000101', $content);
 
         // No events.
         $this->expectException(NotFoundHttpException::class);
@@ -175,9 +189,10 @@ class CalendarTest extends TestCase
         // One event.
         $response = $this->get('/calendar/all-events/' . env('CALENDAR_HASH'));
         $response->assertStatus(200);
-        $this->expectOutputRegex('/VEVENT/');
-        $this->expectOutputString($this->start);
-        $this->expectOutputString($this->end);
+        $this->assertEquals('attachment; filename="all-events.ics"', $response->headers->get('Content-Disposition'));
+        $content = $response->getContent();
+        $this->assertStringContainsString('VEVENT', $content);
+        $this->assertStringContainsString('21000101', $content);
 
         $this->expectException(NotFoundHttpException::class);
         $response = $this->get('/calendar/all-events/' . env('CALENDAR_HASH') . '1');
@@ -189,7 +204,7 @@ class CalendarTest extends TestCase
         $this->event->save();
         $response = $this->get('/calendar/user/' . $this->host->calendar_hash);
         $response->assertStatus(200);
-        $this->expectOutputRegex('/CANCELLED/');
+        $this->assertStringContainsString('CANCELLED', $response->getContent());
     }
 
     /** @story:CalendarEventsController::allEventsByUser */
@@ -198,7 +213,7 @@ class CalendarTest extends TestCase
         $this->event->save();
         $response = $this->get('/calendar/user/' . $this->host->calendar_hash);
         $response->assertStatus(200);
-        $this->expectOutputRegex('/TENTATIVE/');
+        $this->assertStringContainsString('TENTATIVE', $response->getContent());
     }
 
     /** @story:CalendarEventsController::allEventsByUser */
@@ -207,7 +222,7 @@ class CalendarTest extends TestCase
         $this->group->save();
         $response = $this->get('/calendar/user/' . $this->host->calendar_hash);
         $response->assertStatus(200);
-        $this->expectOutputRegex('/TENTATIVE/');
+        $this->assertStringContainsString('TENTATIVE', $response->getContent());
     }
 
     /** @story:CalendarEventsController::allEventsByUser */

@@ -782,6 +782,11 @@ class OrdsRepairsApiTest extends TestCase
         // Without this the endpoint could serve CSV bytes labelled as JSON and
         // every other CSV assertion here would still pass.
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        // The download is date-stamped, so repeated bulk fetches don't overwrite each other.
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?ords-repairs-\d{4}-\d{2}-\d{2}\.csv"?$/',
+            $response->headers->get('Content-Disposition')
+        );
         $this->assertSame('3', $response->headers->get('X-Total-Count'));
         $this->assertSame('1', $response->headers->get('X-Page'));
         $this->assertSame('2', $response->headers->get('X-Per-Page'));

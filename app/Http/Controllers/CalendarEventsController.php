@@ -6,6 +6,7 @@ use App\Attributes\Feature;
 use App\Attributes\NoStory;
 use App\Attributes\UserStory;
 use App\Group;
+use App\Helpers\Filename;
 use App\Party;
 use App\User;
 use App\Network;
@@ -55,7 +56,7 @@ class CalendarEventsController extends Controller
         // GROUP BY doesn't seem to be enough to get unique values, so do unique() on the results.
         $events = $attendingEvents->union($groupEvents)->groupBy('idevents')->orderBy('event_start_utc', 'asc')->get()->unique();
 
-        $this->exportCalendar($events);
+        return $this->exportCalendar($events, Filename::slug($user->name, 'user'));
     }
 
     #[UserStory('As a Guest, I can subscribe to a group\'s events as an iCal feed', persona: 'Guest', theme: 'Calendar feeds')]
@@ -75,7 +76,7 @@ class CalendarEventsController extends Controller
             return abort(404, 'No events found.');
         }
 
-        $this->exportCalendar($events);
+        return $this->exportCalendar($events, Filename::slug($group->name, 'group'));
     }
 
     #[UserStory('As a Guest, I can subscribe to a network\'s events as an iCal feed', persona: 'Guest', theme: 'Calendar feeds')]
@@ -98,7 +99,7 @@ class CalendarEventsController extends Controller
             return abort(404, 'No events found.');
         }
 
-        $this->exportCalendar($events);
+        return $this->exportCalendar($events, Filename::slug($network->name, 'network'));
     }
 
     #[UserStory('As a Guest, I can subscribe to events in my area as an iCal feed', persona: 'Guest', theme: 'Calendar feeds')]
@@ -117,7 +118,7 @@ class CalendarEventsController extends Controller
             return abort(404, 'No events found.');
         }
 
-        $this->exportCalendar($events);
+        return $this->exportCalendar($events, Filename::slug($area, 'area'));
     }
 
     #[UserStory('As a ThirdParty holding the shared calendar secret, I can subscribe to every event on the platform as an iCal feed', persona: 'ThirdParty', theme: 'Calendar feeds')]
@@ -132,11 +133,11 @@ class CalendarEventsController extends Controller
               ->select('events.*', 'groups.name')
               ->get();
 
-        $this->exportCalendar($events);
+        return $this->exportCalendar($events, 'all');
     }
 
     #[NoStory(reason: 'Internal iCal generation helper')]
-    public function exportCalendar($events)
+    public function exportCalendar($events, string $scope)
     {
         $ical = [];
         $ical[] = 'BEGIN:VCALENDAR';
@@ -196,9 +197,10 @@ class CalendarEventsController extends Controller
 
         $ical = implode("\r\n", $ical);
 
-        header('Content-type: text/calendar; charset=utf-8');
-        header('Content-Disposition: attachment; filename="cal.ics"');
-
-        echo $ical;
+        // The download is named after what the feed covers - a group, network, area, user, or all events.
+        return response($ical, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="' . $scope . '-events.ics"',
+        ]);
     }
 }

@@ -53,7 +53,10 @@ class ExportFilteredDevicesTest extends TestCase
         [$rows, $header, $columns] = $this->rows('/export/devices?brand=Zorblax');
         $this->assertCount(2, $rows);
         $this->assertEquals(['Zorblax', 'Zorblax'], array_column($rows, 2));
-        $this->assertStringContainsString('repair-data-filtered.csv', $header);
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?fixometer-items-\d{4}-\d{2}-\d{2}-filtered\.csv"?$/',
+            $header
+        );
 
         // Same columns as the full export.
         $this->assertEquals(13, $columns);
@@ -64,6 +67,13 @@ class ExportFilteredDevicesTest extends TestCase
 
         [$rows] = $this->rows('/export/devices?from_date=2024-02-01&to_date=2024-02-01');
         $this->assertEquals(['Plinth'], array_column($rows, 2));
+
+        // Date-range filters name the range, so repeated downloads are distinguishable.
+        [$rows, $header] = $this->rows('/export/devices?from_date=2024-02-01&to_date=2024-03-01');
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?fixometer-items-from-2024-02-01-to-2024-03-01\.csv"?$/',
+            $header
+        );
     }
 
     public function testFilteredExportCanSelectUnpoweredOnly(): void

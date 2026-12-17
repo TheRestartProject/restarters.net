@@ -127,7 +127,7 @@ class ExportTest extends TestCase
         // Export parties.
         $response = $this->get("/export/groups/{$group1->idgroups}/events");
         $response->assertSuccessful();
-        $filename = storage_path('app/exports') . '/events.csv';
+        $filename = $response->baseResponse->getFile()->getPathname();
         $fh = fopen($filename, 'r');
         fgetcsv($fh);
         $row2 = fgetcsv($fh);
@@ -136,7 +136,7 @@ class ExportTest extends TestCase
 
         $response = $this->get("/export/groups/{$group2->idgroups}/events");
         $response->assertSuccessful();
-        $filename = storage_path('app/exports') . '/events.csv';
+        $filename = $response->baseResponse->getFile()->getPathname();
         $fh = fopen($filename, 'r');
         fgetcsv($fh);
         $row2 = fgetcsv($fh);
@@ -150,7 +150,7 @@ class ExportTest extends TestCase
         } else {
             $response = $this->get("/export/networks/{$network->id}/events");
             $response->assertSuccessful();
-            $filename = storage_path('app/exports') . '/events.csv';
+            $filename = $response->baseResponse->getFile()->getPathname();
             $fh = fopen($filename, 'r');
             fgetcsv($fh);
             $row2 = fgetcsv($fh);
@@ -294,10 +294,12 @@ class ExportTest extends TestCase
         $response = $this->get("/export/devices/group/{$group->idgroups}");
         $response->assertSuccessful();
 
-        // Check that the filename was created correctly (forward slashes replaced with dashes)
+        // Check that the filename was created correctly - slugified, leading with the group name.
         $header = $response->headers->get('content-disposition');
-        $expectedFilename = 'repair-data-Test-Group-Name.csv';
-        $this->assertStringContainsString($expectedFilename, $header);
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?testgroupname-items-\d{4}-\d{2}-\d{2}\.csv"?$/',
+            $header
+        );
 
         // Verify the file can be read
         $filename = $response->baseResponse->getFile()->getPathname();
@@ -313,9 +315,13 @@ class ExportTest extends TestCase
         $response = $this->get("/export/devices/event/{$idevents}");
         $response->assertSuccessful();
 
-        // Check that the event export also works with slashes in title
+        // Check that the event export also works with slashes in title.  The API stores the event
+        // title as the venue, so the download name leads with it, then the event's own date.
         $header = $response->headers->get('content-disposition');
-        $this->assertStringContainsString('.csv', $header);
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?testeventtitle-2000-01-02-items\.csv"?$/',
+            $header
+        );
 
         // Verify the event export file can be read and contains event data
         $filename = $response->baseResponse->getFile()->getPathname();
@@ -326,6 +332,14 @@ class ExportTest extends TestCase
         $row = fgetcsv($fh);
         $this->assertEquals(e($event->getEventName()), e($row[8])); // Event name column (after the notes column)
         fclose($fh);
+
+        // The group's event summary export is named after the group, with the export date.
+        $response = $this->get("/export/groups/{$group->idgroups}/events");
+        $response->assertSuccessful();
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?testgroupname-events-\d{4}-\d{2}-\d{2}\.csv"?$/',
+            $response->headers->get('content-disposition')
+        );
     }
 
     /**
@@ -378,7 +392,7 @@ class ExportTest extends TestCase
             $response = $this->get("/export/networks/{$network->id}/events");
             $response->assertSuccessful();
 
-            $filename = storage_path('app/exports') . '/events.csv';
+            $filename = $response->baseResponse->getFile()->getPathname();
             $this->assertFileExists($filename);
             $fh = fopen($filename, 'r');
             $this->assertNotFalse($fh);

@@ -66,8 +66,9 @@ class DeviceController extends Controller
             'clusters' => $clusters,
             'barriers' => \App\Helpers\Fixometer::allBarriers(),
             'brands' => $brands,
-            // The nightly file if it's there; a new machine won't have it until the hourly build has run.
-            'download_url' => file_exists(\App\Console\Commands\ExportRepairData::path()) ? '/exports/repair-data.csv' : '/export/devices',
+            // The date-stamped file if it's there; a new machine won't have it until the hourly build has run.
+            'download_url' => ($prebuilt = \App\Console\Commands\ExportRepairData::latestPath())
+                ? '/exports/' . basename($prebuilt) : '/export/devices',
         ]);
     }
 

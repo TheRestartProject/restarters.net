@@ -17,14 +17,27 @@ class ExportRepairData extends Command
 {
     protected $signature = 'export:repair-data {--force : Rebuild even if built recently or nothing has changed}';
 
-    protected $description = 'Build the repair data download served at /exports/repair-data.csv';
+    protected $description = 'Build the repair data download served from /exports';
 
     // Rebuild a little under a day after the last build, so the hourly run doesn't drift later each day.
     private const MAX_AGE_SECONDS = 23 * 3600;
 
+    /**
+     * Where today's build goes.  The filename carries the build date, so what a user downloads
+     * says when the data was built.
+     */
     public static function path(): string
     {
-        return public_path('exports/repair-data.csv');
+        return public_path('exports/fixometer-items-' . date('Y-m-d') . '.csv');
+    }
+
+    /** The most recently built file, or null while the download hasn't been built yet. */
+    public static function latestPath(): ?string
+    {
+        // glob sorts by name, and ISO dates sort chronologically, so the newest file is last.
+        $files = glob(public_path('exports/fixometer-items-*.csv'));
+
+        return $files ? end($files) : null;
     }
 
     private function fingerprintPath(): string
@@ -79,6 +92,13 @@ class ExportRepairData extends Command
         $export->write($export->query(), $file);
         fclose($file);
         rename($tmp, $path);
+
+        // The download only ever offers the newest build, so retire anything older.
+        foreach (glob(public_path('exports/fixometer-items-*.csv')) as $older) {
+            if ($older !== $path) {
+                @unlink($older);
+            }
+        }
 
         file_put_contents($this->fingerprintPath(), $fingerprint);
         $this->info('Built '.$path);
