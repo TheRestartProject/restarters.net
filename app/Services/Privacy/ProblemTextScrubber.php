@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Services\Ords;
+namespace App\Services\Privacy;
 
 /**
- * Redacts personal data from `devices.problem` before export. Personal names
+ * Redacts personal data from volunteer free text before it is exported. Used by
+ * the ORDS export and the public repair-data CSV download. Personal names
  * are not pattern-detectable and are NOT removed.
  */
 class ProblemTextScrubber

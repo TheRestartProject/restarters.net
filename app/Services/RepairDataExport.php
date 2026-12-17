@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Device;
+use App\Services\Privacy\ProblemTextScrubber;
 use App\UserGroups;
 use DB;
 
@@ -11,6 +12,10 @@ use DB;
  */
 class RepairDataExport
 {
+    public function __construct(private readonly ProblemTextScrubber $scrubber)
+    {
+    }
+
     /**
      * The devices a user can see - the same rules as User::userCanSeeEvent(), but applied in the query so that we
      * don't have to look up each event and group in turn.  No user means what anyone can see.  $filters are where
@@ -81,6 +86,9 @@ class RepairDataExport
 
         fputcsv($file, $columns);
 
+        // The download is public, so the volunteer free-text fields get scrubbed.
+        $this->scrubber->reset();
+
         // Work through the devices in chunks so that the whole dataset isn't held in memory at once.
         foreach ($devices->lazyById(1000, 'devices.iddevices', 'iddevices') as $device) {
             set_time_limit(60);
@@ -99,11 +107,11 @@ class RepairDataExport
             }
 
             fputcsv($file, self::csvSafeRow([
-                $device->item_type,
+                $this->scrubber->scrub($device->item_type),
                 $device->deviceCategory->name,
-                $device->brand,
+                $this->scrubber->scrub($device->brand),
                 $device->model,
-                $device->problem,
+                $this->scrubber->scrub($device->problem),
                 $device->getRepairStatus(),
                 $device->getSpareParts(),
                 $device->deviceEvent->getEventName(),

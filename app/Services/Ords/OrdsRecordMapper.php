@@ -4,6 +4,7 @@ namespace App\Services\Ords;
 
 use App\Device;
 use App\Helpers\Iso3166;
+use App\Services\Privacy\ProblemTextScrubber;
 use Carbon\Carbon;
 
 /**
