@@ -129,7 +129,11 @@ class BasicTest extends TestCase
 
         $response = $this->get('/export/devices');
 
-        $this->assertEquals('attachment; filename=repair-data.csv', $response->headers->get('content-disposition'));
+        // The all-devices download carries the export date, so repeated downloads don't collide.
+        $this->assertMatchesRegularExpression(
+            '/^attachment; filename="?fixometer-items-\d{4}-\d{2}-\d{2}\.csv"?$/',
+            $response->headers->get('content-disposition')
+        );
 
         // Bit hacky, but grab the file that was created.  Can't find a way to do this in Laravel easily, though it's
         // probably possible using mocking.

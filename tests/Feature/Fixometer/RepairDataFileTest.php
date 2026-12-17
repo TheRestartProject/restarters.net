@@ -16,14 +16,21 @@ class RepairDataFileTest extends TestCase
     {
         parent::setUp();
 
-        $this->file = public_path('exports/repair-data.csv');
-        @unlink($this->file);
+        $this->clearExports();
+        $this->file = public_path('exports/fixometer-items-' . date('Y-m-d') . '.csv');
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->file);
+        $this->clearExports();
         parent::tearDown();
+    }
+
+    private function clearExports(): void
+    {
+        foreach (glob(public_path('exports/fixometer-items-*.csv')) ?: [] as $file) {
+            @unlink($file);
+        }
     }
 
     private function addDevice(bool $approved = true, string $itemType = 'Kettle'): void
@@ -106,14 +113,26 @@ class RepairDataFileTest extends TestCase
         $this->build();
 
         $this->loginAsTestUser();
-        $this->get('/fixometer')->assertSee('/exports/repair-data.csv', false);
+        $this->get('/fixometer')->assertSee('/exports/fixometer-items-' . date('Y-m-d') . '.csv', false);
+    }
+
+    public function testRebuildReplacesOlderDatedFiles(): void
+    {
+        $this->addDevice();
+        $stale = public_path('exports/fixometer-items-2020-01-01.csv');
+        file_put_contents($stale, 'stale');
+
+        $this->build();
+
+        $this->assertFileExists($this->file);
+        $this->assertFileDoesNotExist($stale);
     }
 
     public function testFixometerFallsBackToALiveExportBeforeTheFileIsBuilt(): void
     {
         $this->loginAsTestUser();
         $this->get('/fixometer')
-            ->assertDontSee('/exports/repair-data.csv', false)
+            ->assertDontSee('/exports/fixometer-items-', false)
             ->assertSee('/export/devices', false);
     }
 }

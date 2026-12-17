@@ -301,7 +301,7 @@ class RepairController extends Controller
                     $record
                 ));
             }
-        }, 'ords-repairs.csv', [
+        }, 'ords-repairs-' . Carbon::now()->format('Y-m-d') . '.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'X-Total-Count' => (string) $paginator->total(),
             'X-Page' => (string) $paginator->currentPage(),

@@ -120,7 +120,7 @@ class ExportNotesTest extends TestCase
 
         Artisan::call('export:repair-data');
 
-        $csv = file_get_contents(public_path('exports/repair-data.csv'));
+        $csv = file_get_contents(\App\Console\Commands\ExportRepairData::latestPath());
         $this->assertStringNotContainsString('Likely capacitor issue', $csv);
         $this->assertStringNotContainsString('Notes', $csv);
     }

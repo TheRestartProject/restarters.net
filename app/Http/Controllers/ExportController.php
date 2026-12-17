@@ -10,6 +10,7 @@ use App\Group;
 use App\GroupTags;
 use App\GrouptagsGroups;
 use App\Helpers\Fixometer;
+use App\Helpers\Filename;
 use App\Helpers\SearchHelper;
 use App\Network;
 use App\Party;
@@ -57,8 +58,9 @@ class ExportController extends Controller
         $filters = ApiController::deviceFilters($request);
         $all_devices = $export->query($me, $idevents, $idgroups, $filters);
 
-        // Create CSV
-        $filename = 'repair-data';
+        // Create CSV.  The download name leads with the group/event name so it is
+        // recognisable in a downloads folder; the actual file is unique per request.
+        $filename = null;
 
         // Currently we don't include notes unless it's a group or event export.
         $includeNotes = false;
@@ -67,21 +69,29 @@ class ExportController extends Controller
             $event = Party::findOrFail($idevents);
             $this->authorizeGroupExport($me, Group::findOrFail($event->group));
             $includeNotes = true;
-            $eventName = $event->venue ? $event->venue : $event->location;
-            $eventName = iconv("UTF-8", "ISO-8859-9//IGNORE", $eventName);
-            $eventName = str_replace([' ', '/'],  '-', $eventName);
-            $filename .= '-' . $eventName . '-' . (new Carbon($event->event_start_utc))->format('Y-m-d');
+            $filename = Filename::slug($event->venue ?: $event->location, 'event')
+                . '-' . (new Carbon($event->event_start_utc))->format('Y-m-d')
+                . '-items';
         } else if ($idgroups != NULL) {
             $group = Group::findOrFail($idgroups);
             $this->authorizeGroupExport($me, $group);
             $includeNotes = true;
-            $groupName = iconv("UTF-8", "ISO-8859-9//IGNORE", $group->name);
-            $groupName = str_replace([' ', '/'], '-', $groupName);
-            $filename .= '-' . $groupName;
+            $filename = Filename::slug($group->name, 'group') . '-items-' . Carbon::now()->format('Y-m-d');
+        }
+
+        if ($filename === null) {
+            // The all-devices download from the Fixometer page.
+            $filename = 'fixometer-items-' . Carbon::now()->format('Y-m-d');
         }
 
         if (count($filters)) {
-            $filename .= '-filtered';
+            if ($idevents === NULL && $idgroups === NULL && $request->input('from_date') && $request->input('to_date')) {
+                // The Fixometer sends its date range; name it so repeated downloads are distinguishable.
+                $filename = 'fixometer-items-from-' . Carbon::parse($request->input('from_date'))->format('Y-m-d')
+                    . '-to-' . Carbon::parse($request->input('to_date'))->format('Y-m-d');
+            } else {
+                $filename .= '-filtered';
+            }
         }
 
         $filename .= '.csv';
@@ -110,7 +120,7 @@ class ExportController extends Controller
         $group = Group::findOrFail($idgroups);
         $this->authorizeGroupExport(auth()->user(), $group);
         $parties = $group->parties()->undeleted()->get();
-        return $this->exportEvents($parties);
+        return $this->exportEvents($parties, Filename::slug($group->name, 'group'));
     }
 
     #[UserStory('As a NetworkCoordinator, I can export a network\'s event summary as CSV', persona: 'NetworkCoordinator', theme: 'Data exports')]
@@ -129,10 +139,10 @@ class ExportController extends Controller
             $parties = $parties->merge($group->parties()->undeleted()->where('events.approved', true)->get());
         }
 
-        return $this->exportEvents($parties);
+        return $this->exportEvents($parties, Filename::slug($network->name, 'network'));
     }
 
-    private function exportEvents($parties) {
+    private function exportEvents($parties, string $scope) {
         // We can't put accented characters into a CSV file, so flatten them.
         // Use //TRANSLIT//IGNORE to handle characters that can't be transliterated on
         // servers with older glibc (e.g. 2.27) and POSIX locale, which lack transliteration
@@ -179,10 +189,13 @@ class ExportController extends Controller
             ];
         }
 
-        // write content to file
-        $filename = 'events.csv';
+        // write content to file.  The download name leads with the group/network name, and carries
+        // the export date so repeated downloads don't overwrite each other on the user's machine.
+        $filename = $scope . '-events-' . Carbon::now()->format('Y-m-d') . '.csv';
 
-        $fullpath = $this->exportPath($filename);
+        // A unique file per request, so overlapping exports can't clobber each other.  The friendly
+        // name is only the download name.
+        $fullpath = tempnam(dirname($this->exportPath($filename)), 'export-');
         $file = fopen($fullpath, 'w+');
         fputcsv($file, $headers);
 
