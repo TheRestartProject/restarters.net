@@ -44,6 +44,7 @@ return [
   'images' => 'Images',
   'model_or_type' => 'Type d\'objet',
   'placeholder_notes' => 'Notes. Exemples : difficultés de réparation, perception du propriétaire du problème, etc. Vous aidez à la fin de Windows 10 ? Ajoutez le hashtag #EndOf10 dans les notes.',
+  'notes' => 'Notes',
   'powered_items' => 'Appareils électriques',
   'repair_outcome' => 'Résultat de la réparation?',
   'required_impact' => 'kg - nécessaire pour calculer l\'impact sur l\'environnement',

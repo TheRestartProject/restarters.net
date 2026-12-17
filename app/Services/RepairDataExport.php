@@ -57,7 +57,7 @@ class RepairDataExport
     /**
      * Write the devices a query finds to an open file.
      */
-    public function write($devices, $file): void
+    public function write($devices, $file, bool $includeNotes = false): void
     {
         $displacementFactor = Device::getDisplacementFactor();
         $eEmissionRatio = \App\Helpers\LcaStats::getEmissionRatioPowered();
@@ -76,13 +76,20 @@ class RepairDataExport
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('devices.title_assessment')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('devices.repair_status')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('devices.spare_parts')),
+        ];
+
+        if ($includeNotes) {
+            $columns[] = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('devices.notes'));
+        }
+
+        $columns = array_merge($columns, [
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('events.event')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('groups.group')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('events.event_date')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('events.stat-7')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', __('events.stat-6')),
             iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', ucfirst(__('devices.title_powered'))),
-        ];
+        ]);
 
         fputcsv($file, $columns);
 
@@ -106,7 +113,7 @@ class RepairDataExport
                 }
             }
 
-            fputcsv($file, self::csvSafeRow([
+            $row = [
                 $this->scrubber->scrub($device->item_type),
                 $device->deviceCategory->name,
                 $this->scrubber->scrub($device->brand),
@@ -114,13 +121,22 @@ class RepairDataExport
                 $this->scrubber->scrub($device->problem),
                 $device->getRepairStatus(),
                 $device->getSpareParts(),
+            ];
+
+            if ($includeNotes) {
+                $row[] = $device->notes;
+            }
+
+            $row = array_merge($row, [
                 $device->deviceEvent->getEventName(),
                 $device->deviceEvent->theGroup->name,
                 $device->deviceEvent->getFormattedLocalStart('Y-m-d'),
                 $wasteImpact,
                 $co2Diverted,
                 $device->deviceCategory->powered ? 'Powered' : 'Unpowered',
-            ]));
+            ]);
+
+            fputcsv($file, self::csvSafeRow($row));
         }
     }
 

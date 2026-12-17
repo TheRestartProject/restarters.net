@@ -5,6 +5,7 @@ namespace Tests\Feature\Events;
 use App\Device;
 use App\Group;
 use App\Party;
+use App\User;
 use Tests\TestCase;
 
 /**
@@ -67,7 +68,15 @@ class DevicesExportScrubbingTest extends TestCase
 
     public function testGroupScopedExportIsScrubbedToo(): void
     {
+        // Group exports are host-only since the notes column landed, so the
+        // scrubbing has to be visible to an authorised host, not a guest.
+        $user = User::factory()->host()->create();
+        $this->actingAs($user);
+
         $group = Group::factory()->create(['approved' => true]);
+        $group->addVolunteer($user);
+        $group->makeMemberAHost($user);
+
         $event = Party::factory()->create([
             'group' => $group->idgroups,
             'approved' => true,

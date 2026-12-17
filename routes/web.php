@@ -86,14 +86,15 @@ Route::middleware('ensureAPIToken')->group(function () {
 
     Route::get('/party/view/{id}', [PartyController::class, 'view']);
 
-    // Device export is also called from https://therestartproject.org/download-dataset,
-    // so we allow anonymous access.
+    // The full device export is also called from https://therestartproject.org/download-dataset,
+    // so it allows anonymous access.  The group and event exports require authentication, and
+    // ExportController then checks the user has responsibility for the group in question.
     Route::prefix('export')->group(function() {
-        Route::get('/devices/event/{id}', [ExportController::class, 'devicesEvent']);
-        Route::get('/devices/group/{id}', [ExportController::class, 'devicesGroup']);
+        Route::get('/devices/event/{id}', [ExportController::class, 'devicesEvent'])->middleware('auth');
+        Route::get('/devices/group/{id}', [ExportController::class, 'devicesGroup'])->middleware('auth');
         Route::get('/devices', [ExportController::class, 'devices']);
-        Route::get('/groups/{id}/events', [ExportController::class, 'groupEvents']);
-        Route::get('/networks/{id}/events', [ExportController::class, 'networkEvents']);
+        Route::get('/groups/{id}/events', [ExportController::class, 'groupEvents'])->middleware('auth');
+        Route::get('/networks/{id}/events', [ExportController::class, 'networkEvents'])->middleware('auth');
     });
 
     // Calendar routes do not require authentication.
