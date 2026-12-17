@@ -1,8 +1,8 @@
 <?php
 
-namespace Tests\Unit\Ords;
+namespace Tests\Unit\Privacy;
 
-use App\Services\Ords\ProblemTextScrubber;
+use App\Services\Privacy\ProblemTextScrubber;
 use PHPUnit\Framework\TestCase;
 
 class ProblemTextScrubberTest extends TestCase
