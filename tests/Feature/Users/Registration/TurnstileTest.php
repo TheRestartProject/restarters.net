@@ -15,7 +15,10 @@ use Tests\TestCase;
 class TurnstileTest extends TestCase
 {
     private const SITEKEY = '1x00000000000000000000AA';
-    private const SECRET = '2x00000000000000000000AB';
+    // Dummy SECRET key (33 chars): siteverify always passes. The 22-char
+    // 1x00000000000000000000AA value is the matching dummy SITE key - the two
+    // families are not interchangeable.
+    private const SECRET = '1x0000000000000000000000000000000AA';
 
     private function turnstileConfig(): void
     {
