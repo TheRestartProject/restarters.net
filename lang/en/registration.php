@@ -35,4 +35,5 @@ return [
   'step-3' => 'Step 3 of 4',
   'step-4' => 'Step 4 of 4',
   'turnstile_validation' => 'Sorry, the CAPTCHA verification failed. Please try again.',
+  'turnstile_hint' => 'This helps us stop spam.',
 ];

@@ -56,6 +56,18 @@
         }
     }
 
+    // Cloudflare Turnstile widget block on the registration form's last step.
+    // The widget itself is fixed at 300px wide by Cloudflare's script; the
+    // block sits above the submit button, right-aligned with it.
+    &__turnstile {
+        max-width: 300px;
+        margin-bottom: 15px;
+
+        .invalid-feedback {
+            margin-bottom: 5px;
+        }
+    }
+
     &__prev {
         border: 0;
         background-color: transparent;

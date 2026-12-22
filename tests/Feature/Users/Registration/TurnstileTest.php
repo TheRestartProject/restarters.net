@@ -48,6 +48,36 @@ class TurnstileTest extends TestCase
         $this->assertStringContainsString('https://challenges.cloudflare.com/turnstile/v0/api.js', $response->getContent());
         $this->assertStringContainsString('cf-turnstile', $response->getContent());
         $this->assertStringContainsString(self::SITEKEY, $response->getContent());
+        // The widget sits right above the submit button, with a hint under it.
+        $this->assertStringContainsString(__('registration.turnstile_hint'), $response->getContent());
+        $this->assertStringContainsString('registration__turnstile', $response->getContent());
+    }
+
+    public function testRegisterPageMarksTurnstileErrorOnFailedVerification(): void
+    {
+        $this->turnstileConfig();
+
+        $errors = new \Illuminate\Support\ViewErrorBag();
+        $errors->put('default', new \Illuminate\Support\MessageBag([
+            'cf-turnstile-response' => __('registration.turnstile_validation'),
+        ]));
+
+        $response = $this->withSession(['errors' => $errors])->get('/user/register');
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('data-turnstile-error', $response->getContent());
+        $this->assertStringContainsString('data-turnstile-error-message', $response->getContent());
+        $this->assertStringContainsString(__('registration.turnstile_validation'), $response->getContent());
+    }
+
+    public function testRegisterPageDoesNotMarkTurnstileErrorWithoutError(): void
+    {
+        $this->turnstileConfig();
+
+        $response = $this->get('/user/register');
+
+        $response->assertStatus(200);
+        $this->assertStringNotContainsString('data-turnstile-error', $response->getContent());
     }
 
     public function testRegistrationWorksWhenNotConfigured(): void

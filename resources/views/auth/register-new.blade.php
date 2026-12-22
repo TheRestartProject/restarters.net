@@ -241,21 +241,25 @@
                 @endif
             </fieldset>
 
-            @if( !Auth::check() && config('services.turnstile.sitekey') )
-                <div class="registration__offset">
-                    <div class="cf-turnstile" id="register-turnstile"
-                         data-sitekey="{{ config('services.turnstile.sitekey') }}"
-                         data-action="register"
-                         data-theme="light">
-                    </div>
-                </div>
-            @endif
-
             <div class="button-group row">
                 <div class="col-6 d-flex align-items-center justify-content-start">
                     <button data-target="step-3" class="registration__prev" aria-expanded="false" aria-controls="step-3">@lang('registration.previous-step')</button>
                 </div>
-                <div class="col-6 d-flex align-items-center justify-content-end">
+                <div class="col-6 d-flex flex-column justify-content-end align-items-end">
+                    @if( !Auth::check() && config('services.turnstile.sitekey') )
+                        <div class="registration__turnstile">
+                            <div class="cf-turnstile" id="register-turnstile"
+                                 data-sitekey="{{ config('services.turnstile.sitekey') }}"
+                                 data-action="register"
+                                 data-theme="light"
+                                 @if($errors->has('cf-turnstile-response')) data-turnstile-error="1" @endif>
+                            </div>
+                            @if($errors->has('cf-turnstile-response'))
+                                <div class="invalid-feedback d-block" data-turnstile-error-message>@lang('registration.turnstile_validation')</div>
+                            @endif
+                            <small class="form-text text-muted">@lang('registration.turnstile_hint')</small>
+                        </div>
+                    @endif
                     <input data-target="" id="register-form-submit" type="submit" value="@lang('registration.complete-profile')" class="btn btn-primary"/>
                 </div>
             </div>
