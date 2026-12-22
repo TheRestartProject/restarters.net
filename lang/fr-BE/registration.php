@@ -29,6 +29,7 @@ dont nous utilisons les données de réparation <a href="https://therestartproje
   'reg-step-4-label3' => '<strong>Historical Repair Data</strong>. I give a perpetual royalty-free license to any of my previous repair data contributions to The Restart Project. The license allows Restart to distribute the data under any open license and to retain any non-personal data even in case I request deletion of my personal profile on the Fixometer. (<i>Read more about how we use repair data <a href="https://therestartproject.org/fixometer/why-we-collect-repair-data/" rel="noopener noreferrer" target="_blank">here</a></i>.)',
   'next-step' => 'Étape suivante',
   'complete-profile' => 'Compléter mon profil',
+  'create-account' => 'Créer un compte',
   'previous-step' => 'Étape précédente',
   'step-1' => 'Étape 1 sur 4',
   'step-2' => 'Étape 2 sur 4',
@@ -36,5 +37,6 @@ dont nous utilisons les données de réparation <a href="https://therestartproje
   'step-4' => 'Étape 4 sur 4',
   'reg-step-3-2b' => 'Après votre enregistrement, vous recevrez quelques e-mails. Vous pouvez aussi opter pour d\'autres moyens de communication ci-dessous.',
   'turnstile_validation' => 'Désolé, la vérification anti-robot (CAPTCHA) a échoué. Veuillez réessayer.',
-  'turnstile_hint' => 'Cela nous aide à lutter contre le spam. La plupart du temps, la vérification se fait silencieusement.',
+  'turnstile_label' => 'Vérification de sécurité',
+  'turnstile_hint' => 'Cela nous aide à lutter contre le spam. La vérification se fait généralement automatiquement ; il se peut que l\'on vous demande parfois de confirmer que vous êtes humain.',
 ];

@@ -48,9 +48,14 @@ class TurnstileTest extends TestCase
         $this->assertStringContainsString('https://challenges.cloudflare.com/turnstile/v0/api.js', $response->getContent());
         $this->assertStringContainsString('cf-turnstile', $response->getContent());
         $this->assertStringContainsString(self::SITEKEY, $response->getContent());
-        // The widget sits right above the submit button, with a hint under it.
+        // The widget sits to the left of the submit button, with a label and hint.
+        $this->assertStringContainsString(__('registration.turnstile_label'), $response->getContent());
         $this->assertStringContainsString(__('registration.turnstile_hint'), $response->getContent());
         $this->assertStringContainsString('registration__turnstile', $response->getContent());
+        // Guests are creating an account; the logged-in consent flow keeps the
+        // "Complete my profile" label.
+        $this->assertStringContainsString(__('registration.create-account'), $response->getContent());
+        $this->assertStringNotContainsString(__('registration.complete-profile'), $response->getContent());
     }
 
     public function testRegisterPageMarksTurnstileErrorOnFailedVerification(): void

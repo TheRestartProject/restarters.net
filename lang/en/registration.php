@@ -9,6 +9,7 @@ return [
   'reg-step-4-label2' => '<strong>Repair Data</strong>.  By contributing repair data to the Fixometer, I give The Restart Project a perpetual royalty-free license to use it. The license allows Restart to distribute the data under any open license and to retain any non-personal data even in case I request deletion of my personal profile on the Fixometer. (<i>Read more about how we use repair data <a href="https://therestartproject.org/fixometer/why-we-collect-repair-data/" rel="noopener noreferrer" target="_blank">here</a></i>.)',
   'reg-step-4-label3' => '<strong>Historical Repair Data</strong>. I give a perpetual royalty-free license to any of my previous repair data contributions to The Restart Project. The license allows Restart to distribute the data under any open license and to retain any non-personal data even in case I request deletion of my personal profile on the Fixometer. (<i>Read more about how we use repair data <a href="https://therestartproject.org/fixometer/why-we-collect-repair-data/" rel="noopener noreferrer" target="_blank">here</a></i>.)',
   'complete-profile' => 'Complete my profile',
+  'create-account' => 'Create account',
   'age' => 'Year of birth',
   'age_help' => 'To help spread community repair, we need greater insights into intergenerational dynamics.',
   'age_validation' => 'Please add your year of birth.',
@@ -35,5 +36,6 @@ return [
   'step-3' => 'Step 3 of 4',
   'step-4' => 'Step 4 of 4',
   'turnstile_validation' => 'Sorry, the CAPTCHA verification failed. Please try again.',
-  'turnstile_hint' => 'This helps us stop spam.',
+  'turnstile_label' => 'Security check',
+  'turnstile_hint' => 'This helps us keep spam out of Restarters. It usually runs on its own — you may occasionally be asked to confirm you\'re human.',
 ];

@@ -241,27 +241,28 @@
                 @endif
             </fieldset>
 
-            <div class="button-group row">
-                <div class="col-6 d-flex align-items-center justify-content-start">
-                    <button data-target="step-3" class="registration__prev" aria-expanded="false" aria-controls="step-3">@lang('registration.previous-step')</button>
-                </div>
-                <div class="col-6 d-flex flex-column justify-content-end align-items-end">
-                    @if( !Auth::check() && config('services.turnstile.sitekey') )
-                        <div class="registration__turnstile">
+            <div class="button-group d-flex justify-content-between align-items-center flex-wrap">
+                <button data-target="step-3" class="registration__prev" aria-expanded="false" aria-controls="step-3">@lang('registration.previous-step')</button>
+
+                @if( !Auth::check() && config('services.turnstile.sitekey') )
+                    <div class="registration__turnstile">
+                        <div class="registration__turnstile-label">@lang('registration.turnstile_label')</div>
+                        <div class="d-flex flex-column flex-md-row align-items-md-center">
                             <div class="cf-turnstile" id="register-turnstile"
                                  data-sitekey="{{ config('services.turnstile.sitekey') }}"
                                  data-action="register"
                                  data-theme="light"
                                  @if($errors->has('cf-turnstile-response')) data-turnstile-error="1" @endif>
                             </div>
-                            @if($errors->has('cf-turnstile-response'))
-                                <div class="invalid-feedback d-block" data-turnstile-error-message>@lang('registration.turnstile_validation')</div>
-                            @endif
-                            <small class="form-text text-muted">@lang('registration.turnstile_hint')</small>
+                            <small class="form-text text-muted registration__turnstile-hint">@lang('registration.turnstile_hint')</small>
                         </div>
-                    @endif
-                    <input data-target="" id="register-form-submit" type="submit" value="@lang('registration.complete-profile')" class="btn btn-primary"/>
-                </div>
+                        @if($errors->has('cf-turnstile-response'))
+                            <div class="invalid-feedback d-block" data-turnstile-error-message>@lang('registration.turnstile_validation')</div>
+                        @endif
+                    </div>
+                @endif
+
+                <input data-target="" id="register-form-submit" type="submit" value="@lang(Auth::check() ? 'registration.complete-profile' : 'registration.create-account')" class="btn btn-primary"/>
             </div>
 
         </aside>
