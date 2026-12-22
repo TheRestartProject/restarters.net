@@ -585,6 +585,7 @@ function formProcess(e) {
     if (targetLabel) { targetLabel.scrollIntoView(500) }
   }
 
+  maybeRenderTurnstile();
 }
 
 function formProcessPrev(e) {
@@ -599,6 +600,22 @@ function formProcessPrev(e) {
 
   if (targetLabel) { console.log(targetLabel); targetLabel.scrollIntoView(500) }
 
+  maybeRenderTurnstile();
+}
+
+// Render the Cloudflare Turnstile widget on the signup form once step 4
+// becomes visible. The script is loaded with render=explicit (see
+// auth/register-new.blade.php) and calls this when it finishes loading.
+function maybeRenderTurnstile() {
+  var el = document.getElementById('register-turnstile');
+  if (!el || el.dataset.turnstileRendered || typeof window.turnstile === 'undefined') {
+    return;
+  }
+  if (window.jQuery('#step-4.registration__step--active').length === 0) {
+    return;
+  }
+  el.dataset.turnstileRendered = 'true';
+  window.turnstile.render(el, { sitekey: el.dataset.sitekey });
 }
 
 // jQuery event bindings moved to initializeJQuery() function at top of file

@@ -241,6 +241,16 @@
                 @endif
             </fieldset>
 
+            @if( !Auth::check() && config('services.turnstile.sitekey') )
+                <div class="registration__offset">
+                    <div class="cf-turnstile" id="register-turnstile"
+                         data-sitekey="{{ config('services.turnstile.sitekey') }}"
+                         data-action="register"
+                         data-theme="light">
+                    </div>
+                </div>
+            @endif
+
             <div class="button-group row">
                 <div class="col-6 d-flex align-items-center justify-content-start">
                     <button data-target="step-3" class="registration__prev" aria-expanded="false" aria-controls="step-3">@lang('registration.previous-step')</button>
@@ -257,4 +267,23 @@
 </section>
 
 @include('partials.languages')
+
+@if( !Auth::check() && config('services.turnstile.sitekey') )
+{{-- Explicit rendering: the widget lives on a hidden step, so we render it
+     ourselves when step 4 becomes visible (see maybeRenderTurnstile in app.js). --}}
+<script>
+    window.turnstileOnload = function () {
+        var tries = 0;
+        (function attempt() {
+            if (window.maybeRenderTurnstile) {
+                window.maybeRenderTurnstile();
+            } else if (tries++ < 50) {
+                setTimeout(attempt, 100);
+            }
+        })();
+    };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=turnstileOnload" async defer></script>
+@endif
+
 @include('layouts.footer')

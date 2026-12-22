@@ -25,6 +25,7 @@ use App\Party;
 use App\Permissions;
 use App\Preferences;
 use App\Role;
+use App\Rules\Turnstile;
 use App\RolePermissions;
 use App\Skills;
 use App\User;
@@ -924,6 +925,7 @@ class UserController extends Controller
             'my_time'             => 'required|honeytime:5',
             'consent_gdpr'        => 'required',
             'consent_future_data' => 'required',
+            'cf-turnstile-response' => [ new Turnstile() ],
             ];
         }
 
