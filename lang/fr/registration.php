@@ -35,4 +35,6 @@ dont nous utilisons les données de réparation <a href="https://therestartproje
   'step-3' => 'Étape 3 sur 4',
   'step-4' => 'Étape 4 sur 4',
   'reg-step-3-2b' => 'Après votre enregistrement, vous recevrez quelques e-mails. Vous pouvez aussi opter pour d\'autres moyens de communication ci-dessous.',
+  'turnstile_validation' => 'Désolé, la vérification anti-robot (CAPTCHA) a échoué. Veuillez réessayer.',
+  'turnstile_hint' => 'Cela nous aide à lutter contre le spam. La plupart du temps, la vérification se fait silencieusement.',
 ];
