@@ -37,5 +37,5 @@ return [
   'step-4' => 'Step 4 of 4',
   'turnstile_validation' => 'Sorry, the CAPTCHA verification failed. Please try again.',
   'turnstile_label' => 'Security check',
-  'turnstile_hint' => 'This helps us keep spam out of Restarters. It usually runs on its own — you may occasionally be asked to confirm you\'re human.',
+  'turnstile_hint' => 'This check helps us to keep spam out of Restarters.',
 ];
