@@ -37,5 +37,9 @@
     <env name="AUDIT_CONSOLE_EVENTS" value="true"/>
     <env name="CALENDAR_HASH" value="somehash"/>
     <env name="FEATURE__DISCOURSE_INTEGRATION" value="false"/>
+    <!-- Turnstile must be off by default in tests; suites that need it set the
+         service config explicitly (see tests/Feature/Users/Registration/TurnstileTest.php). -->
+    <env name="TURNSTILE_SITEKEY" value="" force="true"/>
+    <env name="TURNSTILE_SECRET" value="" force="true"/>
   </php>
 </phpunit>

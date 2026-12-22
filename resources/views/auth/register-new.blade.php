@@ -241,13 +241,28 @@
                 @endif
             </fieldset>
 
-            <div class="button-group row">
-                <div class="col-6 d-flex align-items-center justify-content-start">
-                    <button data-target="step-3" class="registration__prev" aria-expanded="false" aria-controls="step-3">@lang('registration.previous-step')</button>
-                </div>
-                <div class="col-6 d-flex align-items-center justify-content-end">
-                    <input data-target="" id="register-form-submit" type="submit" value="@lang('registration.complete-profile')" class="btn btn-primary"/>
-                </div>
+            <div class="button-group d-flex justify-content-between align-items-center flex-wrap">
+                <button data-target="step-3" class="registration__prev" aria-expanded="false" aria-controls="step-3">@lang('registration.previous-step')</button>
+
+                @if( !Auth::check() && config('services.turnstile.sitekey') )
+                    <div class="registration__turnstile">
+                        <div class="registration__turnstile-label">@lang('registration.turnstile_label')</div>
+                        <div class="d-flex flex-column flex-md-row align-items-md-center">
+                            <div class="cf-turnstile" id="register-turnstile"
+                                 data-sitekey="{{ config('services.turnstile.sitekey') }}"
+                                 data-action="register"
+                                 data-theme="light"
+                                 @if($errors->has('cf-turnstile-response')) data-turnstile-error="1" @endif>
+                            </div>
+                            <small class="form-text text-muted registration__turnstile-hint">@lang('registration.turnstile_hint')</small>
+                        </div>
+                        @if($errors->has('cf-turnstile-response'))
+                            <div class="invalid-feedback d-block" data-turnstile-error-message>@lang('registration.turnstile_validation')</div>
+                        @endif
+                    </div>
+                @endif
+
+                <input data-target="" id="register-form-submit" type="submit" value="@lang(Auth::check() ? 'registration.complete-profile' : 'registration.create-account')" class="btn btn-primary"/>
             </div>
 
         </aside>
@@ -257,4 +272,23 @@
 </section>
 
 @include('partials.languages')
+
+@if( !Auth::check() && config('services.turnstile.sitekey') )
+{{-- Explicit rendering: the widget lives on a hidden step, so we render it
+     ourselves when step 4 becomes visible (see maybeRenderTurnstile in app.js). --}}
+<script>
+    window.turnstileOnload = function () {
+        var tries = 0;
+        (function attempt() {
+            if (window.maybeRenderTurnstile) {
+                window.maybeRenderTurnstile();
+            } else if (tries++ < 50) {
+                setTimeout(attempt, 100);
+            }
+        })();
+    };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=turnstileOnload" async defer></script>
+@endif
+
 @include('layouts.footer')

@@ -31,6 +31,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Cloudflare Turnstile (CAPTCHA) on the signup form. When the keys are not
+    // set the check is skipped entirely (e.g. local dev, tests). Cloudflare's
+    // always-passing TEST keys:
+    // sitekey 1x00000000000000000000AA (22 chars),
+    // secret 1x0000000000000000000000000000000AA (33 chars).
+    'turnstile' => [
+        'sitekey' => env('TURNSTILE_SITEKEY'),
+        'secret'  => env('TURNSTILE_SECRET'),
+    ],
+
     'discourse' => [
         // The route's URI that acts as the entrypoint for Discourse to start the SSO process.
         // Used by Discourse to route incoming logins.
