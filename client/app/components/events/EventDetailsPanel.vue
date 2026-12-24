@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventComputed } from '~/composables/useEventComputed.js'
 import { useCalendarLinks } from '~/composables/useCalendarLinks.js'
@@ -30,7 +30,22 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
-const { upcoming, date, start, end, timezone } = useEventComputed(() => props.event)
+const { upcoming, finished, date, start, end, timezone } = useEventComputed(() => props.event)
+
+// Phones only, unlike live: a finished event's map starts folded behind
+// "View map". Tapping it shows the map in place and the usual outside-map link
+// takes its place. Wider screens always show both, as live does.
+const mapFolded = ref(true)
+const mapFoldedOnPhone = computed(() => finished.value && mapFolded.value)
+const outsideMap = ref(null)
+
+// The button goes as the map opens; the link in its place takes the focus.
+async function showMap() {
+  mapFolded.value = false
+  await nextTick()
+  outsideMap.value?.focus()
+}
+
 const calendarLinks = useCalendarLinks(() => props.event)
 
 // Gap 11: EventDetails.vue's "Talk thread" row (talk_ico.svg link) -
@@ -114,8 +129,21 @@ const discourseThread = computed(() => {
         <img src="/icons/map_marker_ico.svg" alt="" class="detail-icon me-2">
         <div>{{ event.location }}</div>
       </div>
+      <button
+        v-if="event.lat && event.lng && mapFoldedOnPhone"
+        type="button"
+        class="btn btn-link p-0 text-nowrap map-toggle d-md-none"
+        aria-expanded="false"
+        aria-controls="event-venue-map-wrap"
+        data-testid="event-view-map-toggle"
+        @click="showMap"
+      >
+        {{ t('events.view_map') }}
+      </button>
       <a
         v-if="event.lat && event.lng"
+        ref="outsideMap"
+        :class="{ 'd-none d-md-inline': mapFoldedOnPhone }"
         :href="`https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=20/${event.lat}/${event.lng}`"
         target="_blank"
         rel="noopener"
@@ -125,12 +153,20 @@ const discourseThread = computed(() => {
       </a>
     </div>
 
-    <EventVenueMap
+    <!-- Keyed on the fold so the map is built again once it is visible:
+         Leaflet sizes itself wrongly inside a hidden element. -->
+    <div
       v-if="!event.online && event.lat && event.lng"
-      :lat="event.lat"
-      :lng="event.lng"
-      class="mt-2"
-    />
+      id="event-venue-map-wrap"
+      :class="{ 'd-none d-md-block': mapFoldedOnPhone }"
+    >
+      <EventVenueMap
+        :key="mapFoldedOnPhone ? 'folded' : 'open'"
+        :lat="event.lat"
+        :lng="event.lng"
+        class="mt-2"
+      />
+    </div>
   </EventCollapsibleSection>
 </template>
 
@@ -146,5 +182,10 @@ const discourseThread = computed(() => {
 .detail-icon {
   width: 24px;
   height: 24px;
+}
+
+.map-toggle {
+  min-height: 44px;
+  margin: -10px 0;
 }
 </style>

@@ -107,6 +107,26 @@ describe('components/profile/ProfileTabs', () => {
       // Still in the DOM (v-show, not v-if) - switching back doesn't refetch.
       expect(wrapper.find('[data-testid="profile-tab-panel-profile"]').exists()).toBe(true)
     })
+
+    // Phones fold the menu behind one button that names the open section.
+    it('folds the menu behind a button naming the open section, which closes again after a choice', async () => {
+      const wrapper = mountComponent({ isOwnProfile: true, isAdmin: false })
+      const toggle = wrapper.find('[data-testid="profile-tabs-menu-toggle"]')
+      const nav = wrapper.find('[data-testid="profile-tabs-nav"]')
+
+      expect(toggle.text()).toBe('Profile')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(toggle.attributes('aria-controls')).toBe(nav.attributes('id'))
+      expect(nav.classes()).toContain('settings-menu--closed')
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(nav.classes()).not.toContain('settings-menu--closed')
+
+      await wrapper.find('[data-testid="profile-tab-nav-account"]').trigger('click')
+      expect(toggle.text()).toBe('Account')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+    })
   })
 
   describe('an Administrator editing someone else\'s profile', () => {

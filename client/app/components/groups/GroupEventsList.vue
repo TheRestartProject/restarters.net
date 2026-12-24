@@ -226,3 +226,19 @@ function openCalendar() {
     </BModal>
   </div>
 </template>
+
+<style scoped>
+/* Phones: tabs sized to their labels, with a little less padding, so
+   "Upcoming & Active (6)" fits on one line beside "Past". */
+@media (max-width: 767.98px) {
+  .events-tabs .nav-item {
+    flex: 1 1 auto;
+  }
+
+  .events-tabs .nav-link {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+</style>

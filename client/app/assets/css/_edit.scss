@@ -76,3 +76,28 @@
 .col-bottom {
   margin-bottom: 30px;
 }
+
+// Phones depart from live: the settings menu on the profile and notifications
+// pages folds behind one button naming the open section (ProfileTabs.vue,
+// pages/notifications.vue), instead of a 245px stack above the form.
+@media (max-width: 767.98px) {
+  .settings-menu--closed {
+    display: none !important;
+  }
+
+  .settings-menu-toggle {
+    min-height: 44px;
+    margin-bottom: 1rem;
+  }
+
+  .settings-menu-toggle[aria-expanded='true'] {
+    margin-bottom: 0.5rem;
+  }
+
+  // The page heading drops from two lines to one beside "View profile".
+  .settings-page-title {
+    // !important to beat _type.scss's h1 size.
+    font-size: 1.5rem !important;
+    line-height: 1.2;
+  }
+}

@@ -640,6 +640,15 @@ defineExpose({ submit })
 .group-form-locationmap {
   grid-row: 8 / 9;
   grid-column: 1 / 2;
+  // As in GroupMap.vue: the map's buttons must not cover the bottom tabs.
+  isolation: isolate;
+}
+
+// Phones: a shorter preview map; the marker can still be dragged.
+@media (max-width: 767.98px) {
+  .group-form-locationmap :deep(.leaflet-container) {
+    height: 150px !important;
+  }
 }
 
 .group-form-timezone {

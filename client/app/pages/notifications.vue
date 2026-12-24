@@ -6,6 +6,7 @@ import { useNotificationsStore } from '~/stores/notifications.js'
 import { useProfileStore } from '~/stores/profile.js'
 import { useAuth } from '~/composables/useAuth.js'
 import NotificationCard from '~/components/NotificationCard.vue'
+import { useSettingsMenu } from '~/composables/useSettingsMenu.js'
 
 // /notifications - the old /profile/notifications page
 // (UserController::getNotifications + resources/views/user/notifications.blade
@@ -39,6 +40,9 @@ const repairDirectoryVisible = computed(() => profileStore.repairDirectoryVisibl
 
 const NOTIFICATIONS_PER_PAGE = 20
 
+// Phones: the settings menu folds behind one button, as on /profile/edit.
+const { menuOpen, menuToggle, closeMenu } = useSettingsMenu()
+
 function load(page = 1) {
   store.fetchList(page).catch(() => {})
 }
@@ -63,15 +67,26 @@ async function markOne(id) {
 <template>
   <div class="container py-4" data-testid="notifications-page">
     <div class="d-flex align-items-center mb-4">
-      <h1 class="mb-0 me-3">{{ t('profile.page_title') }}</h1>
+      <h1 class="mb-0 me-3 settings-page-title">{{ t('profile.page_title') }}</h1>
       <NuxtLink to="/profile" class="btn btn-primary ms-auto" data-testid="notifications-view-profile">
         {{ t('profile.view_profile') }}
       </NuxtLink>
     </div>
 
     <div class="row justify-content-center">
-      <div class="col-lg-4 offset-lg-sidebar">
-        <div class="list-group" data-testid="notifications-sidebar">
+      <div class="col-lg-4 offset-lg-sidebar" @keydown.esc="closeMenu">
+        <button
+          ref="menuToggle"
+          type="button"
+          class="form-select text-start settings-menu-toggle d-md-none"
+          :aria-expanded="menuOpen"
+          aria-controls="notifications-sidebar"
+          data-testid="notifications-sidebar-toggle"
+          @click="menuOpen = !menuOpen"
+        >
+          {{ t('profile.notifications') }}
+        </button>
+        <div id="notifications-sidebar" class="list-group" :class="{ 'settings-menu--closed': !menuOpen }" data-testid="notifications-sidebar">
           <NuxtLink to="/profile/edit" class="list-group-item list-group-item-action" data-testid="notifications-sidebar-profile">
             {{ t('profile.profile') }}
           </NuxtLink>
@@ -98,14 +113,16 @@ async function markOne(id) {
 
       <div class="col-lg-8">
         <div class="edit-panel notifications-page">
-          <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-3 mark-all-row">
             <h3 class="mb-0">{{ t('notifications.notifications') }}</h3>
             <!-- notifications.blade.php:48 renders this unconditionally; ours
                  hid it whenever nothing was unread, so the action vanished
                  exactly when a user might go looking to confirm it had
                  worked. -->
+            <!-- Phones: smaller, see the scoped style. -->
             <BButton
               variant="outline-primary"
+              class="mark-all-button"
               data-testid="notifications-mark-all"
               @click="markAll"
             >
@@ -144,3 +161,22 @@ async function markOne(id) {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Phones depart from live: the button kept on purpose (see above) is smaller
+   and moves under the heading when they do not fit on one line; it keeps a
+   44px target. */
+@media (max-width: 767.98px) {
+  .mark-all-row {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .mark-all-button {
+    font-size: 0.8125rem;
+    min-height: 44px;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+}
+</style>

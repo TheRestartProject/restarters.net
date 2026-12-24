@@ -129,7 +129,8 @@ function onUpdated() {
         <!-- group/edit.blade.php:7-16. Both labels are hardcoded English in
              develop too (no lang keys exist for them), so they are left as-is
              here rather than inventing translations develop doesn't have. -->
-        <ul class="nav nav-tabs" data-testid="group-edit-tabs">
+        <!-- On phones a lone tab is hidden: it offers nothing to switch to. -->
+        <ul class="nav nav-tabs" :class="{ 'd-none d-md-flex': !isAdmin }" data-testid="group-edit-tabs">
           <li class="nav-item">
             <button
               type="button"
@@ -189,11 +190,11 @@ function onUpdated() {
              group-forms.md #3): white bg, bordered, hard offset
              drop-shadow, and bold/16px form labels within it. -->
         <div v-show="activeTab === 'details'" class="group-edit-panel">
-          <h1>
+          <h1 class="group-edit-heading">
             {{ t('groups.editing') }}
             <NuxtLink :to="`/group/view/${id}`" class="headlink" data-testid="group-edit-view-link">{{ group.name }}</NuxtLink>
           </h1>
-          <p>{{ t('groups.edit_group_text') }}</p>
+          <p class="d-none d-md-block">{{ t('groups.edit_group_text') }}</p>
 
           <BAlert v-if="updatedMessage" :model-value="true" variant="success" dismissible data-testid="group-edit-success" @dismissed="updatedMessage = ''">
             {{ updatedMessage }}
@@ -224,6 +225,14 @@ function onUpdated() {
 @media (min-width: 992px) {
   .group-edit-panel {
     padding: 30px;
+  }
+}
+
+/* Phones: a smaller heading, so the form starts sooner. */
+@media (max-width: 767.98px) {
+  /* !important: so is the size it overrides (_type.scss). */
+  .group-edit-heading {
+    font-size: 1.5rem !important;
   }
 }
 

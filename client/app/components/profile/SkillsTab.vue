@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProfileStore } from '~/stores/profile.js'
+import CollapsibleSection from '~/components/CollapsibleSection.vue'
 
 // GET/PATCH /api/v2/users/me/skills (own profile) or GET/PATCH
 // /api/v2/users/{id}/skills (gap 5 - an Administrator editing someone
@@ -71,31 +72,37 @@ async function save() {
 
 <template>
   <div class="edit-panel" data-testid="skills-tab">
-    <h4>{{ t('general.repair_skills') }}</h4>
-    <p>{{ t('general.repair_skills_content') }}</p>
+    <!-- Phones depart from live: the panel starts folded under its heading,
+         one tap away, so the form above is not followed by a 250px list. -->
+    <CollapsibleSection collapsed-on-mobile data-testid="skills-collapsible">
+      <template #title>
+        <h4>{{ t('general.repair_skills') }}</h4>
+      </template>
+      <p>{{ t('general.repair_skills_content') }}</p>
 
-    <BAlert v-if="feedback" :model-value="true" :variant="feedbackVariant" dismissible data-testid="skills-feedback" @dismissed="feedback = ''">
-      {{ feedback }}
-    </BAlert>
+      <BAlert v-if="feedback" :model-value="true" :variant="feedbackVariant" dismissible data-testid="skills-feedback" @dismissed="feedback = ''">
+        {{ feedback }}
+      </BAlert>
 
-    <BAlert v-if="source.error" :model-value="true" variant="danger" data-testid="skills-error">
-      {{ t('client.profile.load_error') }}
-    </BAlert>
+      <BAlert v-if="source.error" :model-value="true" variant="danger" data-testid="skills-error">
+        {{ t('client.profile.load_error') }}
+      </BAlert>
 
-    <BForm v-else-if="!loading" data-testid="skills-form" @submit.prevent="save">
-      <BFormGroup :label="`${t('general.your_repair_skills')}:`" label-for="skills-select">
-        <select id="skills-select" v-model="selected" :aria-label="`${t('general.your_repair_skills')}`" class="form-control" multiple size="10" data-testid="skills-select">
-          <optgroup v-for="cat in source.data?.categories || []" :key="cat.id" :label="t(cat.label)">
-            <option v-for="skill in cat.skills" :key="skill.id" :value="skill.id">{{ t(skill.name) }}</option>
-          </optgroup>
-        </select>
-      </BFormGroup>
+      <BForm v-else-if="!loading" data-testid="skills-form" @submit.prevent="save">
+        <BFormGroup :label="`${t('general.your_repair_skills')}:`" label-for="skills-select">
+          <select id="skills-select" v-model="selected" :aria-label="`${t('general.your_repair_skills')}`" class="form-control" multiple size="10" data-testid="skills-select">
+            <optgroup v-for="cat in source.data?.categories || []" :key="cat.id" :label="t(cat.label)">
+              <option v-for="skill in cat.skills" :key="skill.id" :value="skill.id">{{ t(skill.name) }}</option>
+            </optgroup>
+          </select>
+        </BFormGroup>
 
-      <div class="d-flex justify-content-end">
-        <BButton type="submit" variant="primary" :disabled="saving" data-testid="skills-save">
-          {{ t('general.save_repair_skills') }}
-        </BButton>
-      </div>
-    </BForm>
+        <div class="d-flex justify-content-end">
+          <BButton type="submit" variant="primary" :disabled="saving" data-testid="skills-save">
+            {{ t('general.save_repair_skills') }}
+          </BButton>
+        </div>
+      </BForm>
+    </CollapsibleSection>
   </div>
 </template>

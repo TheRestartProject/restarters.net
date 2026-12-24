@@ -212,4 +212,9 @@
 // 65px is the body's padding-bottom (_navigation-bar.scss), so subtract it.
 .plain-layout {
   min-height: calc(100vh - 65px);
+
+  // Phones: the language bar is not pinned there (_navigation-bar.scss).
+  @media (max-width: 767.98px) {
+    min-height: 100vh;
+  }
 }

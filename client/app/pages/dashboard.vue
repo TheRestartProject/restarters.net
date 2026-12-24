@@ -84,7 +84,10 @@ onMounted(() => {
 
     <template v-else>
       <div class="dashboard-grid mt-4" data-testid="dashboard-content">
-        <DashboardRightSidebar class="dashboard-grid__sidebar" />
+        <!-- Phones depart from live: Getting started starts folded for
+             anyone who already has a group, so their groups and events come
+             first. People with no group still see it open. -->
+        <DashboardRightSidebar class="dashboard-grid__sidebar" :collapsed-on-mobile="yourGroups.length > 0" />
 
         <div class="panel dashboard-grid__yourgroups" data-testid="dashboard-yourgroups-panel">
           <DashboardYourGroups
@@ -105,6 +108,15 @@ onMounted(() => {
 </template>
 
 <style scoped lang="scss">
+/* Phones depart from live: one line at 24px instead of two at 40px. */
+@media (max-width: 767.98px) {
+  [data-testid='dashboard-welcome'] {
+    // !important to beat _type.scss's h1 size.
+    font-size: 1.5rem !important;
+    line-height: 1.2;
+  }
+}
+
 .doodle--arrows {
   width: 44px;
   height: auto;

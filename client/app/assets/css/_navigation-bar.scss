@@ -138,6 +138,14 @@
   padding-top: 31px;
   padding-bottom: 35px;
 
+  // Phones depart from live here: its desktop padding left a 126px bar around
+  // a 49px logo. The active-tab marker below 992px sits on the fixed bottom
+  // bar, so it does not depend on this padding.
+  @media (max-width: 767.98px) {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
   .icon-brand {
     margin-right: 43px;
     margin-left: 11px;
@@ -765,4 +773,24 @@
 
 body:has([data-testid='plain-language-bar']) {
   padding-bottom: 65px;
+}
+
+// Phones depart from live: the pinned bar took 65px of every signed-out screen,
+// so it sits at the end of the page instead. .plain-layout fills the viewport,
+// so on a short page such as login it still ends up at the bottom, and its menu
+// still opens upwards on screen. On signed-in pages the fixed bottom tab bar
+// (60px) covered the language bar at the end of the page, so leave room for it.
+@media (max-width: 767.98px) {
+  [data-testid='plain-language-bar'] .language-bar {
+    position: relative !important;
+    z-index: 1 !important;
+  }
+
+  body:has([data-testid='plain-language-bar']) {
+    padding-bottom: 0;
+  }
+
+  [data-testid='app-language-bar'] {
+    padding-bottom: 60px;
+  }
 }

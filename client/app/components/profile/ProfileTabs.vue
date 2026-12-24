@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProfileStore } from '~/stores/profile.js'
+import { useSettingsMenu } from '~/composables/useSettingsMenu.js'
 import ProfileInfoTab from './ProfileInfoTab.vue'
 import SkillsTab from './SkillsTab.vue'
 import ProfilePhotoTab from './ProfilePhotoTab.vue'
@@ -71,6 +72,25 @@ const visibleTabIds = computed(() => {
 
 const activeTab = ref(null)
 
+// Phones depart from live: the stacked menu took about 245px above the form, so
+// it folds behind one button that names the open section.
+const { menuOpen, menuToggle, closeMenu } = useSettingsMenu()
+
+const TAB_LABEL_KEYS = {
+  profile: 'profile.profile',
+  account: 'profile.account',
+  email: 'profile.email_preferences',
+  calendars: 'profile.calendars.title',
+  'repair-directory': 'profile.repair_directory',
+}
+
+const activeTabLabel = computed(() => (activeTab.value ? t(TAB_LABEL_KEYS[activeTab.value]) : ''))
+
+function choose(id) {
+  activeTab.value = id
+  closeMenu()
+}
+
 // Keeps activeTab pointed at a tab that's actually visible - handles both
 // the synchronous case (isOwnProfile/isAdmin known immediately) and the
 // async one (repairDirectoryVisible only resolves once the GET .../
@@ -102,15 +122,26 @@ watch(
 
 <template>
   <div class="row" data-testid="profile-tabs">
-    <div class="col-lg-4 col-xl-3">
-      <div class="list-group" data-testid="profile-tabs-nav">
+    <div class="col-lg-4 col-xl-3" @keydown.esc="closeMenu">
+      <button
+        ref="menuToggle"
+        type="button"
+        class="form-select text-start settings-menu-toggle d-md-none"
+        :aria-expanded="menuOpen"
+        aria-controls="profile-tabs-nav"
+        data-testid="profile-tabs-menu-toggle"
+        @click="menuOpen = !menuOpen"
+      >
+        {{ activeTabLabel }}
+      </button>
+      <div id="profile-tabs-nav" class="list-group" :class="{ 'settings-menu--closed': !menuOpen }" data-testid="profile-tabs-nav">
         <button
           v-if="showProfileTab"
           type="button"
           class="list-group-item list-group-item-action"
           :class="{ active: activeTab === 'profile' }"
           data-testid="profile-tab-nav-profile"
-          @click="activeTab = 'profile'"
+          @click="choose('profile')"
         >
           {{ t('profile.profile') }}
         </button>
@@ -120,7 +151,7 @@ watch(
           class="list-group-item list-group-item-action"
           :class="{ active: activeTab === 'account' }"
           data-testid="profile-tab-nav-account"
-          @click="activeTab = 'account'"
+          @click="choose('account')"
         >
           {{ t('profile.account') }}
         </button>
@@ -130,7 +161,7 @@ watch(
           class="list-group-item list-group-item-action"
           :class="{ active: activeTab === 'email' }"
           data-testid="profile-tab-nav-email"
-          @click="activeTab = 'email'"
+          @click="choose('email')"
         >
           {{ t('profile.email_preferences') }}
         </button>
@@ -140,7 +171,7 @@ watch(
           class="list-group-item list-group-item-action"
           :class="{ active: activeTab === 'calendars' }"
           data-testid="profile-tab-nav-calendars"
-          @click="activeTab = 'calendars'"
+          @click="choose('calendars')"
         >
           {{ t('profile.calendars.title') }}
         </button>
@@ -153,7 +184,7 @@ watch(
           class="list-group-item list-group-item-action"
           :class="{ active: activeTab === 'repair-directory' }"
           data-testid="profile-tab-nav-repair-directory"
-          @click="activeTab = 'repair-directory'"
+          @click="choose('repair-directory')"
         >
           {{ t('profile.repair_directory') }}
         </button>

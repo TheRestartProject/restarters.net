@@ -59,7 +59,9 @@ const amAHost = computed(() => props.groups.some((g) => g.role === HOST_ROLE))
       <div class="d-flex justify-content-between flex-wrap align-items-center">
         <div class="d-flex align-items-center">
           <h2 class="mb-0">{{ t('dashboard.your_groups_heading') }}</h2>
-          <img src="/images/group_doodle_ico.svg" alt="" class="ms-3">
+          <!-- Phones depart from live: the doodle, the "Groups" sub-heading
+               and the catch-up line only repeat the panel's own heading. -->
+          <img src="/images/group_doodle_ico.svg" alt="" class="ms-3 d-none d-md-inline">
         </div>
         <NuxtLink
           v-if="newNearbyGroups.length"
@@ -80,8 +82,8 @@ const amAHost = computed(() => props.groups.some((g) => g.role === HOST_ROLE))
 
       <div v-else class="dyg-layout">
         <div class="dyg-layout__groups">
-          <h3>{{ t('dashboard.groups_heading') }}</h3>
-          <p>{{ t('dashboard.catch_up') }}</p>
+          <h3 class="d-none d-md-block">{{ t('dashboard.groups_heading') }}</h3>
+          <p class="d-none d-md-block">{{ t('dashboard.catch_up') }}</p>
 
           <ul class="list-unstyled" data-testid="your-groups-list">
             <li
@@ -185,6 +187,13 @@ h2 {
 
   &:hover {
     color: #fff;
+  }
+
+  /* Phones: when the label wraps, two 2.5rem lines made a 90px block. */
+  @media (max-width: 767.98px) {
+    line-height: 1.4;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
   }
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup>
 import LoadingPlaceholder from '~/components/LoadingPlaceholder.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUploadedImageUrl } from '../../composables/useUploadedImageUrl.js'
 import { useEventsStore } from '../../stores/events.js'
@@ -80,6 +80,8 @@ const activeTab = ref('confirmed')
 // attendee is pending removal (same pattern as
 // components/devices/DeviceRow.vue's delete-confirm modal).
 const removeTarget = ref(null)
+
+const canInvite = computed(() => props.canedit && props.upcoming && props.approved)
 
 function displayName(attendee) {
   return attendee.volunteer ? attendee.volunteer.name : attendee.fullName
@@ -187,7 +189,9 @@ async function confirmRemove() {
                 <b>{{ t('events.confirmed') }}</b> ({{ confirmed.length }})
               </button>
             </li>
-            <li class="nav-item">
+            <!-- Phones only, unlike live: an empty Invited tab is hidden unless it
+                 holds the "Invite to join" link. -->
+            <li class="nav-item" :class="{ 'd-none d-md-block': !invited.length && !canInvite }">
               <button
                 type="button"
                 class="nav-link"
@@ -229,7 +233,8 @@ async function confirmRemove() {
                     >
                       {{ t('partials.host') }}
                     </span>
-                    <div :id="`event-attendee-skills-${attendee.id}`" class="small text-muted skill-count">
+                    <!-- Phones only, unlike live: "0 skills" is hidden. -->
+                    <div :id="`event-attendee-skills-${attendee.id}`" class="small text-muted skill-count" :class="{ 'd-none d-md-block': !skillCount(attendee) }">
                       {{ skillCount(attendee) }} {{ t('partials.skills', skillCount(attendee)) }}
                     </div>
                     <BPopover
@@ -286,7 +291,7 @@ async function confirmRemove() {
               </li>
             </ul>
 
-            <div v-if="canedit && upcoming && approved" class="text-end">
+            <div v-if="canInvite" class="text-end">
               <a href="#" data-testid="event-attendees-invite-link" @click.prevent="emit('invite')">
                 {{ t('events.invite_to_join') }}
               </a>
@@ -375,5 +380,28 @@ async function confirmRemove() {
   border: 0;
   background: none;
   padding: 0;
+}
+
+/* Phones only, unlike live: the tab box and list grow with their content
+   instead of keeping a fixed height, and rows are tighter. */
+@media (max-width: 767.98px) {
+  .attendance-tabs {
+    height: auto;
+  }
+
+  .maxheight {
+    min-height: 0;
+  }
+
+  .attendee-row {
+    min-height: 48px;
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+  }
+
+  .attendee-remove-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 </style>

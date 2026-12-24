@@ -196,6 +196,18 @@ describe('pages/group/edit/[id]', () => {
     expect(wrapper.find('[data-testid="group-edit-tabs"]').text()).toContain('Group details')
   })
 
+  // On phones the lone tab is hidden; an administrator's two tabs stay.
+  it('hides the tab strip on phones only when there is a single tab', async () => {
+    groupsStore.current.data = BASE_GROUP
+    sessionStore.user = { role: 4 }
+    let wrapper = await mountPage()
+    expect(wrapper.find('[data-testid="group-edit-tabs"]').classes()).toEqual(expect.arrayContaining(['d-none', 'd-md-flex']))
+
+    sessionStore.user = { role: 2 }
+    wrapper = await mountPage()
+    expect(wrapper.find('[data-testid="group-edit-tabs"]').classes()).not.toContain('d-none')
+  })
+
   // Matches legacy GroupAddEdit.vue exactly: no archive control on this
   // page, regardless of can_perform_archive - archiving is only reachable
   // from the group VIEW page's Group Actions dropdown (see

@@ -92,7 +92,8 @@ async function confirmRemove() {
     <template #title>
       <h2 class="mb-0">
         {{ t('groups.volunteers') }}
-        <span v-if="volunteers.length" class="fw-normal">({{ volunteers.length }})</span>
+        <!-- On phones the count shows once, as the section's pill. -->
+        <span v-if="volunteers.length" class="fw-normal d-none d-md-inline">({{ volunteers.length }})</span>
       </h2>
     </template>
 

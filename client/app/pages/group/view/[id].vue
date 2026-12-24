@@ -592,6 +592,22 @@ onMounted(() => {
   overflow-wrap: anywhere;
 }
 
+/* Phones: a smaller name and less padding, so About starts sooner. */
+@media (max-width: 767.98px) {
+  .group-header {
+    padding: 1rem 0;
+    margin-bottom: 1rem;
+  }
+
+  .group-header__left h1 {
+    font-size: 1.75rem;
+  }
+
+  .group-header .groupImage {
+    margin-bottom: 0.5rem !important;
+  }
+}
+
 @media (min-width: 768px) {
   .group-header__left,
   .group-header__right {

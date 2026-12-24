@@ -278,6 +278,7 @@
     },
     "common": {
       "more_information": "More information",
+      "sort_by": "Sort by",
       "sort_ascending": "(Click to sort ascending)",
       "sort_descending": "(Click to sort descending)",
       "expand": "Expand",

@@ -194,6 +194,31 @@ describe('components/events/EventCard', () => {
 
   // Gap 17: a full-row highlight for events you're attending, in addition
   // to the badge (GroupEventScrollTable.vue's rowClass()/.attending).
+  describe('the line a phone shows in place of the date and number columns', () => {
+    const facts = (props) => mountComponent(props).find('[data-testid^="event-card-phone-"]')
+
+    it('names both counts of an upcoming event', () => {
+      const line = facts({ event: { ...baseEvent(), stats: { invited: 5, volunteers: 3 } } })
+
+      expect(line.findAll('img').map((img) => [img.attributes('alt'), img.element.parentElement.textContent.trim()])).toEqual([
+        [en.groups.volunteers_confirmed, '3'],
+        [en.groups.volunteers_invited, '5'],
+      ])
+    })
+
+    it('leaves the counts of a past event to its columns', () => {
+      expect(facts({ event: { ...baseEvent(), stats: { volunteers: 3 } }, past: true }).findAll('img')).toHaveLength(0)
+    })
+
+    it('gives the time zone only when it is not the viewer\'s own', () => {
+      const here = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const elsewhere = here === 'Asia/Tokyo' ? 'Europe/Paris' : 'Asia/Tokyo'
+
+      expect(facts({ event: { ...baseEvent(), timezone: here } }).text()).not.toContain(here)
+      expect(facts({ event: { ...baseEvent(), timezone: elsewhere } }).text()).toContain(elsewhere)
+    })
+  })
+
   it('adds an "attending" row class when attending, not otherwise', () => {
     expect(mountComponent({ event: baseEvent({ attending: true }) }).classes()).toContain('attending')
     expect(mountComponent({ event: baseEvent({ attending: false }) }).classes()).not.toContain('attending')
