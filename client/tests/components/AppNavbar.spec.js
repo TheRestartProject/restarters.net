@@ -72,6 +72,18 @@ describe('AppNavbar', () => {
     expect(offline.sheetOpen).toBe(true)
   })
 
+  it('"Saved on this phone" is announced as a button, so Space opens it too', async () => {
+    const { useOfflineStore } = await import('../../app/stores/offline.js')
+    setLoggedInUser({ id: 5, name: 'Jane', role_name: 'Restarter', networks: [] })
+    const offline = useOfflineStore()
+    offline.enabled = true
+
+    const wrapper = mountNavbar()
+
+    await wrapper.find('[data-testid="nav-saved-on-phone"]').trigger('keydown', { key: ' ' })
+    expect(offline.sheetOpen).toBe(true)
+  })
+
   it('on the website, with the layer off, the account menu has no such entry', () => {
     setLoggedInUser({ id: 5, name: 'Jane', role_name: 'Restarter', networks: [] })
 

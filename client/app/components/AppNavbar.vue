@@ -320,8 +320,15 @@ onUnmounted(() => {
                          saved for use without signal, and what is waiting. The
                          status bar opens the same sheet, but it is hidden when
                          all is well, which is when a host checks before a
-                         session. A link like its siblings, as "Logout" is. -->
-                    <a href="#" role="button" data-testid="nav-saved-on-phone" @click.prevent="openSaved">
+                         session. A link like its siblings, as "Logout" is; a
+                         link answers Enter by itself, a button also Space. -->
+                    <a
+                      href="#"
+                      role="button"
+                      data-testid="nav-saved-on-phone"
+                      @click.prevent="openSaved"
+                      @keydown.space.prevent="openSaved"
+                    >
                       {{ t('client.offline.sheet.title') }}
                     </a>
                   </li>
