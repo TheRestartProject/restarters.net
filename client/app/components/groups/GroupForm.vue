@@ -642,6 +642,13 @@ defineExpose({ submit })
   grid-column: 1 / 2;
 }
 
+// Phones: a shorter preview map; the marker can still be dragged.
+@media (max-width: 767.98px) {
+  .group-form-locationmap :deep(.leaflet-container) {
+    height: 150px !important;
+  }
+}
+
 .group-form-timezone {
   grid-row: 9 / 10;
   grid-column: 1 / 2;

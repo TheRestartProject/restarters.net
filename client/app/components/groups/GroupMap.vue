@@ -470,6 +470,14 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
+// Phones: a shorter map, so the first groups in the list show without
+// scrolling. It still pans and zooms to filter the list.
+@media (max-width: 767.98px) {
+  .group-map :deep(.leaflet-container) {
+    height: min(40vh, 280px) !important;
+  }
+}
+
 :deep(.leaflet-control-geocoder) {
   right: 30px;
 }
