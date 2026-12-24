@@ -123,6 +123,27 @@ class TusPurgeCommandTest extends TestCase
         $this->assertNull(Tus::buildCache()->get('orphan', true));
     }
 
+    public function testNobodyElseCanWriteTheCacheWhileOldEntriesAreRemoved(): void
+    {
+        // An upload in progress records how far it has got in the same file; a write in the middle would be lost.
+        $this->upload('old-one', 30);
+        $this->upload('fresh-one', 2);
+        $locked = null;
+
+        $removed = Tus::forgetUploads(function ($meta) use (&$locked) {
+            $other = fopen(Tus::buildCache()->getCacheFile(), 'r+b');
+            $locked = ! flock($other, LOCK_EX | LOCK_NB);
+            fclose($other);
+
+            return $meta['name'] === 'old-one';
+        });
+
+        $this->assertTrue($locked);
+        $this->assertEquals(1, $removed);
+        $this->assertNull(Tus::buildCache()->get('old-one', true));
+        $this->assertEquals('fresh-one', Tus::buildCache()->get('fresh-one', true)['name']);
+    }
+
     public function testCopesWithMissingFolders(): void
     {
         $this->assertDirectoryDoesNotExist(Tus::uploadDir());

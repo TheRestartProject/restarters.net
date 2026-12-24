@@ -39,26 +39,23 @@ class PurgeTusUploads extends Command
 
         // The cache is read directly and never created here, so a machine that has had no uploads is left alone.
         if (is_dir(Tus::cacheDir())) {
-            $cache = Tus::buildCache();
-
-            foreach ($cache->keys() as $key) {
-                $meta = $cache->get($key, true);
-                $created = $this->createdAt($meta);
-                $path = $meta['file_path'] ?? null;
-                $modified = $path && is_file($path) ? filemtime($path) : null;
-
-                // An entry whose age cannot be told is kept.
-                $lastActivity = max($created ?? 0, $modified ?? 0);
-
-                if ($lastActivity > 0 && $lastActivity < $cutoff && $cache->delete($key)) {
-                    $entries++;
-                }
-            }
+            $entries = Tus::forgetUploads(fn ($meta) => $this->isStale($meta, $cutoff));
         }
 
         $this->info("Removed $files upload file(s) and $entries cache entr".($entries === 1 ? 'y' : 'ies').'.');
 
         return self::SUCCESS;
+    }
+
+    private function isStale($meta, int $cutoff): bool
+    {
+        $path = $meta['file_path'] ?? null;
+        $modified = $path && is_file($path) ? filemtime($path) : null;
+
+        // An entry whose age cannot be told is kept.
+        $lastActivity = max($this->createdAt($meta) ?? 0, $modified ?? 0);
+
+        return $lastActivity > 0 && $lastActivity < $cutoff;
     }
 
     private function createdAt($meta): ?int
