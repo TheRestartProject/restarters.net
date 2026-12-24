@@ -100,6 +100,7 @@ if $DOCKER; then
     -e IN_ANDROID_BUILD_CONTAINER=1 -e HOST_OWNER="$(id -u):$(id -g)" \
     -e ANDROID_VERSION_CODE -e ANDROID_VERSION_NAME \
     -e ANDROID_KEYSTORE_PASSWORD -e ANDROID_KEY_ALIAS -e ANDROID_KEY_PASSWORD \
+    -e NUXT_PUBLIC_CARTO_API_KEY -e NUXT_PUBLIC_SENTRY_ENVIRONMENT \
     ${keystore[@]+"${keystore[@]}"} \
     -v "$CACHE:/tmp/home" \
     -v "$REPO:/repo" \
