@@ -182,7 +182,7 @@ async function removeImage(image) {
            link underneath. i18n-t keeps the interpolation translatable - the
            name's position inside "Editing :event" differs by locale, so
            concatenating around it would break fr/fr-BE. -->
-      <h1>
+      <h1 class="event-edit-heading">
         <i18n-t keypath="events.editing" tag="span" scope="global">
           <template #event>
             <NuxtLink :to="`/party/view/${id}`" class="event-edit-title-link" data-testid="event-edit-view-link">
@@ -328,5 +328,15 @@ async function removeImage(image) {
 .event-edit-title-link {
   color: #000;
   text-decoration: underline;
+}
+
+/* Phones only, unlike live: a smaller heading, so the form starts sooner.
+   The name and its link stay. */
+@media (max-width: 767.98px) {
+  /* !important to beat the global h1 size, which is itself !important. */
+  .event-edit-heading {
+    font-size: 1.375rem !important;
+    line-height: 1.75rem;
+  }
 }
 </style>

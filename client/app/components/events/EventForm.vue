@@ -528,18 +528,6 @@ defineExpose({ submit })
       </div>
 
 
-      <BFormGroup class="event-form-description" :label="`${t('events.field_event_desc')}:`" label-for="event-form-description">
-        <RichTextEditor
-          v-model="form.description"
-          testid="event-form-description"
-          :has-error="!!fieldError('description')"
-        />
-        <div v-if="fieldError('description')" class="invalid-feedback d-block" data-testid="event-form-description-error">
-          {{ fieldError('description') }}
-        </div>
-        <small v-else class="form-text text-muted">{{ t('events.endof10_helper') }}</small>
-      </BFormGroup>
-
       <BFormGroup class="event-form-date" :label="`${t('events.field_event_date')}:`" label-for="event-form-date">
         <!-- ssr:false (nuxt.config.ts) - no hydration mismatch risk, so this
              renders unwrapped (no <ClientOnly>) unlike a typical Nuxt app.
@@ -631,6 +619,21 @@ defineExpose({ submit })
           </BButton>
         </div>
       </div>
+
+      <!-- After date, time and address in the markup so that on a phone the
+           reading order matches what is seen there (date first, unlike live).
+           Wider screens put it back in row 4 with the grid below. -->
+      <BFormGroup class="event-form-description" :label="`${t('events.field_event_desc')}:`" label-for="event-form-description">
+        <RichTextEditor
+          v-model="form.description"
+          testid="event-form-description"
+          :has-error="!!fieldError('description')"
+        />
+        <div v-if="fieldError('description')" class="invalid-feedback d-block" data-testid="event-form-description-error">
+          {{ fieldError('description') }}
+        </div>
+        <small v-else class="form-text text-muted">{{ t('events.endof10_helper') }}</small>
+      </BFormGroup>
 
       <BCard v-if="showAdminOnly" no-body class="event-form-admin" data-testid="event-form-admin">
         <BCardHeader class="d-flex align-items-center gap-2">
@@ -889,6 +892,42 @@ defineExpose({ submit })
 .event-form-buttons {
   grid-row: 11 / 12;
   grid-column: 1 / 2;
+}
+
+// Phones only, unlike live: date, time and address come before the
+// description, and the submit notice sits above full-width buttons.
+@media (max-width: 767.98px) {
+  .event-form-date {
+    grid-row: 4 / 5;
+  }
+
+  .event-form-time {
+    grid-row: 5 / 6;
+  }
+
+  .event-form-address {
+    grid-row: 6 / 7;
+  }
+
+  .event-form-description {
+    grid-row: 7 / 8;
+  }
+
+  .event-form-buttons {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.75rem;
+
+    > div:first-child {
+      padding-right: 0 !important;
+      text-align: start !important;
+    }
+
+    > div:last-child {
+      flex-direction: column;
+      align-items: stretch !important;
+    }
+  }
 }
 
 @media (min-width: 992px) {

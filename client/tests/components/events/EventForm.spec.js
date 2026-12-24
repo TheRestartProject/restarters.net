@@ -717,4 +717,15 @@ describe('components/events/EventForm', () => {
       expect(store.createEvent).toHaveBeenCalledTimes(1)
     })
   })
+
+  // Phone layout: date, time and address come before the description in the
+  // markup, so the reading order on a phone matches what is seen there.
+  it('puts date, time and address before the description in the markup', () => {
+    const wrapper = mountForm({ groups: [{ id: 9, name: 'Acme Restarters' }] })
+    const order = ['.event-form-date', '.event-form-time', '.event-form-address', '.event-form-description']
+      .map((sel) => wrapper.find(sel).element)
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
 })
