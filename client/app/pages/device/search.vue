@@ -14,7 +14,8 @@ useHead({ title: t('devices.repair_records') })
 <template>
   <div class="container py-4" data-testid="device-search-page">
     <h1>{{ t('devices.repair_records') }}</h1>
-    <p>{{ t('devices.search_text') }}</p>
+    <!-- Hidden on phones: the heading says enough, and the records start sooner. -->
+    <p class="d-none d-md-block">{{ t('devices.search_text') }}</p>
 
     <DevicesSearchTable />
   </div>

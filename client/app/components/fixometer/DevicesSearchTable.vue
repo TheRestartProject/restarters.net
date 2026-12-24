@@ -126,6 +126,8 @@ const initial = readQuery(route.query)
 const filters = reactive(initial.filters)
 const itemInfoExpanded = ref(initial.items)
 const eventInfoExpanded = ref(initial.events)
+// Phones fold both filter sections under one bar, open from the start when the address already filters.
+const phoneFiltersOpen = ref(initial.items || initial.events)
 
 const page = ref(1)
 
@@ -356,7 +358,29 @@ function isPowered(device) {
 <template>
   <div data-testid="devices-search-table">
     <div class="device-search-layout">
-      <div class="device-search-layout__filters">
+      <div class="device-search-section d-md-none" data-testid="device-search-phone-filters">
+        <button
+          type="button"
+          class="device-search-section__header"
+          aria-controls="device-search-filter-rail"
+          :aria-expanded="phoneFiltersOpen"
+          data-testid="device-search-phone-filters-toggle"
+          @click="phoneFiltersOpen = !phoneFiltersOpen"
+        >
+          <span class="device-search-section__title">{{ phoneFiltersOpen ? t('groups.hide_filters') : t('groups.show_filters') }}</span>
+          <img
+            class="device-search-section__toggle"
+            :src="phoneFiltersOpen ? '/images/minus-icon-brand.svg' : '/images/add-icon-brand.svg'"
+            alt=""
+          >
+        </button>
+      </div>
+      <div
+        id="device-search-filter-rail"
+        class="device-search-layout__filters"
+        :class="{ 'd-none d-md-block': !phoneFiltersOpen }"
+        data-testid="device-search-filter-rail"
+      >
         <div class="device-search-section mb-3" data-testid="device-search-item-info">
           <button
             type="button"
@@ -780,6 +804,19 @@ function isPowered(device) {
   }
 }
 
+// Phones: the drawn circle stays small, but the tap target is 44px.
+@media (max-width: 767.98px) {
+  .device-search-info {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+  }
+}
+
 .device-search-info__icon {
   width: 1.1rem;
   height: 1.1rem;
@@ -814,9 +851,10 @@ function isPowered(device) {
 // Below md the hidden columns drop out and each row, header included, reflows into a compact 2-column grid
 // instead of a horizontally scrolling table.
 @media (max-width: 767.98px) {
+  // The info button takes a narrow third column beside the first two lines, not a line of its own.
   .device-search-table :deep(tr:not(.device-search-details)) {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 44px;
     padding-bottom: 0.3rem;
     border-bottom: 1px solid #222;
   }
@@ -826,6 +864,14 @@ function isPowered(device) {
     width: 100%;
     border-bottom: none !important;
     padding: 0.2rem 0;
+  }
+
+  .device-search-table :deep(tr:not(.device-search-details) > :last-child:not([colspan])) {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 </style>

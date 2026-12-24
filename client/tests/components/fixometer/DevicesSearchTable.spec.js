@@ -606,6 +606,37 @@ describe('components/fixometer/DevicesSearchTable', () => {
     })
   })
 
+  // Phones fold both filter sections under one bar.
+  describe('the phone filters bar', () => {
+    it('starts folded when the address holds no filters, and opens both sections in one tap', async () => {
+      const wrapper = mountComponent()
+      await flushPromises()
+
+      const toggle = wrapper.find('[data-testid="device-search-phone-filters-toggle"]')
+      const rail = wrapper.find('[data-testid="device-search-filter-rail"]')
+      expect(toggle.text()).toBe('Show filters')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(rail.classes()).toContain('d-none')
+      expect(rail.classes()).toContain('d-md-block')
+
+      await toggle.trigger('click')
+      expect(toggle.text()).toBe('Hide filters')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(rail.classes()).not.toContain('d-none')
+      expect(rail.find('[data-testid="device-search-item-info-toggle"]').exists()).toBe(true)
+      expect(rail.find('[data-testid="device-search-event-info-toggle"]').exists()).toBe(true)
+    })
+
+    it('starts open when the address already filters', async () => {
+      routeQuery = { group: 'Chiswick' }
+      const wrapper = mountComponent()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="device-search-phone-filters-toggle"]').attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('[data-testid="device-search-filter-rail"]').classes()).not.toContain('d-none')
+    })
+  })
+
   describe('the query string', () => {
     it('reads the filters from the query and opens the sections that hold them', async () => {
       routeQuery = { powered: 'false', category: '20', status: 'Fixed', brand: 'Acme', model: 'M1', item_type: 'Bike', comments: 'chain', group: 'Chiswick', from_date: '2026-01-01', to_date: '2026-02-01' }
