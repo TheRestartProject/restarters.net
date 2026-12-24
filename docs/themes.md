@@ -76,7 +76,7 @@ Both take JSON; a null value removes a setting; any other key is refused, becaus
 
 ### How the client makes the colours readable
 
-`deriveTheme()` in `themeColours.js` turns the one or two colours into every derived `--rs-*` property, as plain hex and comma-separated channels. The link colour is the accent darkened in 6% steps until it reaches 4.5:1 on the page and paper of both looks; hover is one step further. The soft, wash, edge and deep variants are mixes of the accent with paper or ink, and text on a fill is white or the ink, whichever reads better. The highlight gets its wash and tint the same way. In the modern look the hard accent shadows and the focus ring are left out, because modern draws those itself.
+`deriveTheme()` in `themeColours.js` turns the one or two colours into every derived `--rs-*` property, as plain hex and comma-separated channels. The link colour is the accent darkened in 6% steps until it reaches 4.5:1 on the page and paper of both looks; hover is one step further. The soft, wash, edge and deep variants are mixes of the accent with paper or ink, and text on a fill is white or the ink, whichever reads better; the soft accent is lighter than the accent, so it has a text colour of its own (`--rs-accent-soft-on`). The highlight gets its wash and tint the same way. In the modern look the hard accent shadows and the focus ring are left out, because modern draws those itself.
 
 The derived properties are set inline on `<html>`, together with `data-rs-custom`, only while custom colours apply; they win over the stylesheet. No token such as the status pairs is derived: they stay as the look defines them.
 

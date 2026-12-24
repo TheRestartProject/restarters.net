@@ -69,8 +69,9 @@
   --rs-accent-on: #222;
   // Teal text that is not a link: big numbers, active sort arrows, labels.
   --rs-accent-text: #0394a6;
-  // The lighter teal: card fills, borders, and its text twin.
+  // The lighter teal: card fills, borders, the text on it, and its text twin.
   --rs-accent-soft: #4aaebc;
+  --rs-accent-soft-on: #222;
   --rs-accent-soft-text: #4aaebc;
   // Pale teal behind a selected thing, the focus-edge teal, and the two
   // teal variants the pagination uses.

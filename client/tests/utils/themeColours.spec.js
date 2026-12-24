@@ -96,8 +96,9 @@ describe('utils/themeColours', () => {
       expect(lum(theme['--rs-link-hover'])).toBeLessThanOrEqual(lum(theme['--rs-link']))
     })
 
-    it('puts the better of white and ink on the accent and on the highlight', () => {
+    it('puts the better of white and ink on the accent, the soft accent and the highlight', () => {
       expectBestText(theme['--rs-accent-on'], theme['--rs-accent'], CLASSIC.ink)
+      expectBestText(theme['--rs-accent-soft-on'], theme['--rs-accent-soft'], CLASSIC.ink)
       expectBestText(theme['--rs-highlight-on'], theme['--rs-highlight'], CLASSIC.ink)
     })
 
@@ -133,6 +134,13 @@ describe('utils/themeColours', () => {
         }
       }
     })
+  })
+
+  it('text on the soft accent is chosen for the soft accent, not copied from the accent', () => {
+    const theme = deriveTheme({ accent: '#7d7d96' }, CLASSIC)
+
+    expect(theme['--rs-accent-on']).toBe('#ffffff')
+    expect(theme['--rs-accent-soft-on']).toBe('#222222')
   })
 
   describe('the modern look', () => {

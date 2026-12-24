@@ -105,7 +105,7 @@ const groupImageUrl = computed(() => uploadedImageUrl(props.latestData?.group?.i
   height: 100%;
   padding: 1rem;
   background-color: var(--rs-accent-soft);
-  color: var(--rs-accent-on);
+  color: var(--rs-accent-soft-on);
   // $shadow (assets/css/_variables.scss) is 5px.
   border: 1px solid var(--rs-edge);
   box-shadow: var(--rs-shadow-box);
@@ -134,7 +134,7 @@ const groupImageUrl = computed(() => uploadedImageUrl(props.latestData?.group?.i
 }
 
 .latest-repairs__description :deep(a) {
-  color: var(--rs-accent-on);
+  color: var(--rs-accent-soft-on);
   text-decoration: underline;
 }
 </style>

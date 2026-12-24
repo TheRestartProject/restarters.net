@@ -159,6 +159,8 @@ export function deriveTheme({ accent, highlight } = {}, { page, paper, ink } = S
     // Teal text that is not a link has to be as readable as a link is.
     out['--rs-accent-text'] = toHex(link)
     out['--rs-accent-soft'] = toHex(soft)
+    // The soft teal is lighter than the accent, so what reads on one may not on the other.
+    out['--rs-accent-soft-on'] = textOn(soft, ink)
     out['--rs-accent-soft-text'] = toHex(link)
     out['--rs-accent-wash'] = toHex(mix(accentRgb, paperRgb, 0.8))
     out['--rs-accent-edge'] = toHex(mix(accentRgb, paperRgb, 0.5))

@@ -94,11 +94,11 @@ html[data-rs-custom] {
     --bs-btn-color: var(--rs-accent-on);
     --bs-btn-bg: var(--rs-accent);
     --bs-btn-border-color: var(--rs-accent);
-    --bs-btn-hover-color: var(--rs-accent-on);
+    --bs-btn-hover-color: var(--rs-accent-soft-on);
     --bs-btn-hover-bg: var(--rs-accent-soft);
     --bs-btn-hover-border-color: var(--rs-accent-soft);
     --bs-btn-focus-shadow-rgb: var(--rs-accent-rgb);
-    --bs-btn-active-color: var(--rs-accent-on);
+    --bs-btn-active-color: var(--rs-accent-soft-on);
     --bs-btn-active-bg: var(--rs-accent-soft);
     --bs-btn-active-border-color: var(--rs-accent-soft);
     --bs-btn-disabled-color: var(--rs-accent-on);
@@ -116,6 +116,18 @@ html[data-rs-custom] {
     --bs-btn-active-color: var(--rs-accent-on);
     --bs-btn-active-bg: var(--rs-accent);
     --bs-btn-active-border-color: var(--rs-accent);
+  }
+
+  // Panels and cards filled with the soft accent: the "add an item" form, a
+  // section of the front page, and the first statistics card. Modern fills
+  // them with the wash instead, which its ink reads on.
+  &:not([data-rs-theme='modern']) {
+    .device-form.add-device,
+    .has-background-teal,
+    .stat-card--primary .stat-card__count,
+    .stat-card--primary .stat-card__label {
+      color: var(--rs-accent-soft-on);
+    }
   }
 
   .text-bg-primary {

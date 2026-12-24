@@ -30,7 +30,7 @@ export const themeBootScript = `(function () {
       '--rs-shadow-box-accent-soft': /^5px 5px 0 0 #[0-9a-f]{6}$/i,
       '--rs-shadow-focus': /^0 0 0 0\\.25rem rgba\\(\\d{1,3}, \\d{1,3}, \\d{1,3}, 0\\.25\\)$/
     };
-    var known = /^--rs-(accent(-rgb|-on|-text|-soft|-soft-text|-wash|-edge|-deep|-bright)?|link(-rgb|-hover|-hover-rgb)?|highlight(-rgb|-on|-wash|-tint)?)$/;
+    var known = /^--rs-(accent(-rgb|-on|-text|-soft|-soft-on|-soft-text|-wash|-edge|-deep|-bright)?|link(-rgb|-hover|-hover-rgb)?|highlight(-rgb|-on|-wash|-tint)?)$/;
 
     if (props && typeof props === 'object') {
       for (var name in props) {
