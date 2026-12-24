@@ -5,8 +5,10 @@ import ToastContainer from '../../app/components/ToastContainer.vue'
 import { useToastStore } from '../../app/stores/toast.js'
 
 function setPhone(matches) {
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches })))
-  window.matchMedia = globalThis.matchMedia
+  const media = { matches, addEventListener: vi.fn((_, fn) => (media.changed = fn)), removeEventListener: vi.fn() }
+  vi.stubGlobal('matchMedia', vi.fn(() => media))
+
+  return media
 }
 
 function mountContainer() {
@@ -33,11 +35,25 @@ describe('components/ToastContainer', () => {
     store.error('Could not save.')
     await Promise.resolve()
 
-    vi.advanceTimersByTime(5900)
+    vi.advanceTimersByTime(4900)
     expect(store.toasts).toHaveLength(2)
 
     vi.advanceTimersByTime(200)
     expect(store.toasts.map((t) => t.variant)).toEqual(['danger'])
+  })
+
+  it('closes a confirmation that was already showing when the phone is turned upright', async () => {
+    const media = setPhone(false)
+    const store = useToastStore()
+    mountContainer()
+    store.success('Event saved.')
+    await Promise.resolve()
+
+    media.matches = true
+    media.changed()
+    vi.advanceTimersByTime(5100)
+
+    expect(store.toasts).toHaveLength(0)
   })
 
   it('keeps every message until closed on wider screens', async () => {

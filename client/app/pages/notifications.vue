@@ -1,11 +1,12 @@
 <script setup>
 import LoadingPlaceholder from '~/components/LoadingPlaceholder.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNotificationsStore } from '~/stores/notifications.js'
 import { useProfileStore } from '~/stores/profile.js'
 import { useAuth } from '~/composables/useAuth.js'
 import NotificationCard from '~/components/NotificationCard.vue'
+import { useSettingsMenu } from '~/composables/useSettingsMenu.js'
 
 // /notifications - the old /profile/notifications page
 // (UserController::getNotifications + resources/views/user/notifications.blade
@@ -40,7 +41,7 @@ const repairDirectoryVisible = computed(() => profileStore.repairDirectoryVisibl
 const NOTIFICATIONS_PER_PAGE = 20
 
 // Phones: the settings menu folds behind one button, as on /profile/edit.
-const menuOpen = ref(false)
+const { menuOpen, menuToggle, closeMenu } = useSettingsMenu()
 
 function load(page = 1) {
   store.fetchList(page).catch(() => {})
@@ -73,8 +74,9 @@ async function markOne(id) {
     </div>
 
     <div class="row justify-content-center">
-      <div class="col-lg-4 offset-lg-sidebar">
+      <div class="col-lg-4 offset-lg-sidebar" @keydown.esc="closeMenu">
         <button
+          ref="menuToggle"
           type="button"
           class="form-select text-start settings-menu-toggle d-md-none"
           :aria-expanded="menuOpen"

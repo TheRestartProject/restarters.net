@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventComputed } from '~/composables/useEventComputed.js'
 import { useCalendarLinks } from '~/composables/useCalendarLinks.js'
@@ -37,6 +37,15 @@ const { upcoming, finished, date, start, end, timezone } = useEventComputed(() =
 // takes its place. Wider screens always show both, as live does.
 const mapFolded = ref(true)
 const mapFoldedOnPhone = computed(() => finished.value && mapFolded.value)
+const outsideMap = ref(null)
+
+// The button goes as the map opens; the link in its place takes the focus.
+async function showMap() {
+  mapFolded.value = false
+  await nextTick()
+  outsideMap.value?.focus()
+}
+
 const calendarLinks = useCalendarLinks(() => props.event)
 
 // Gap 11: EventDetails.vue's "Talk thread" row (talk_ico.svg link) -
@@ -127,12 +136,13 @@ const discourseThread = computed(() => {
         aria-expanded="false"
         aria-controls="event-venue-map-wrap"
         data-testid="event-view-map-toggle"
-        @click="mapFolded = false"
+        @click="showMap"
       >
         {{ t('events.view_map') }}
       </button>
       <a
         v-if="event.lat && event.lng"
+        ref="outsideMap"
         :class="{ 'd-none d-md-inline': mapFoldedOnPhone }"
         :href="`https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=20/${event.lat}/${event.lng}`"
         target="_blank"

@@ -199,7 +199,13 @@ const phoneSortId = useId()
     <!-- Not in develop: its table squeezed four columns onto a phone. -->
     <div v-if="sortable && !loading && events.length" class="phone-sort d-flex d-md-none align-items-center" data-testid="events-list-phone-sort">
       <label :for="phoneSortId" class="text-nowrap me-2">{{ t('client.common.sort_by') }}</label>
-      <select :id="phoneSortId" v-model="sortKey" class="form-select" data-testid="events-list-phone-sort-key">
+      <select
+        :id="phoneSortId"
+        :value="sortKey"
+        class="form-select"
+        data-testid="events-list-phone-sort-key"
+        @change="toggleSort($event.target.value)"
+      >
         <option v-for="option in sortOptions" :key="option.key" :value="option.key">{{ option.title }}</option>
       </select>
       <button

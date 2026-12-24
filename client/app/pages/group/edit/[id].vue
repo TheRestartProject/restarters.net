@@ -230,8 +230,9 @@ function onUpdated() {
 
 /* Phones: a smaller heading, so the form starts sooner. */
 @media (max-width: 767.98px) {
+  /* !important: so is the size it overrides (_type.scss). */
   .group-edit-heading {
-    font-size: 1.5rem;
+    font-size: 1.5rem !important;
   }
 }
 

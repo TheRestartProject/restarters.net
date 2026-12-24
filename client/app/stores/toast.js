@@ -16,7 +16,7 @@ export const useToastStore = defineStore('toast', {
   }),
 
   actions: {
-    push({ message, variant = 'info', timeout = 6000 }) {
+    push({ message, variant = 'info', timeout = 5000 }) {
       const id = nextId++
       this.toasts.push({ id, message, variant, timeout })
       return id

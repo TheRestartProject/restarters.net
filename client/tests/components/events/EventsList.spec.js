@@ -163,6 +163,18 @@ describe('components/events/EventsList', () => {
         expect(order(wrapper)).toEqual(['event-card-2', 'event-card-1'])
       })
 
+      it('starts a newly chosen column in ascending order, as its header does', async () => {
+        const events = [
+          { ...EVENTS[0], title: 'Aardvark' },
+          { ...EVENTS[1], title: 'Zebra' },
+        ]
+        const wrapper = mountComponent({ events, sortable: true, past: true })
+
+        await wrapper.find('[data-testid="events-list-phone-sort-key"]').setValue('title')
+
+        expect(order(wrapper)).toEqual(['event-card-1', 'event-card-2'])
+      })
+
       it('is there only for a list that can be sorted and has something in it', () => {
         const shown = (props) => mountComponent(props).find('[data-testid="events-list-phone-sort"]').exists()
 

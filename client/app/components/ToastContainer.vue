@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, watch } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useToastStore } from '~/stores/toast.js'
 
 // Renders the toast queue (stores/toast.js) as bootstrap-vue-next BToasts.
@@ -15,31 +15,35 @@ const PHONE_QUERY = '(max-width: 767.98px)'
 const VARIANTS_THAT_STAY = ['danger', 'warning']
 const timers = new Map()
 
-function onPhone() {
-  return typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_QUERY).matches
+const phone = globalThis.matchMedia?.(PHONE_QUERY)
+
+function closeConfirmationsInTime() {
+  if (!phone?.matches) {
+    return
+  }
+
+  for (const toast of toastStore.toasts) {
+    if (timers.has(toast.id) || VARIANTS_THAT_STAY.includes(toast.variant)) {
+      continue
+    }
+
+    timers.set(
+      toast.id,
+      setTimeout(() => {
+        timers.delete(toast.id)
+        toastStore.dismiss(toast.id)
+      }, toast.timeout),
+    )
+  }
 }
 
-watch(
-  () => toastStore.toasts.map((toast) => toast.id),
-  () => {
-    for (const toast of toastStore.toasts) {
-      if (timers.has(toast.id) || VARIANTS_THAT_STAY.includes(toast.variant) || !onPhone()) {
-        continue
-      }
+watch(() => toastStore.toasts.map((toast) => toast.id), closeConfirmationsInTime, { immediate: true })
 
-      timers.set(
-        toast.id,
-        setTimeout(() => {
-          timers.delete(toast.id)
-          toastStore.dismiss(toast.id)
-        }, toast.timeout),
-      )
-    }
-  },
-  { immediate: true },
-)
+// Turned upright with a message showing: it is on a phone screen now.
+onMounted(() => phone?.addEventListener?.('change', closeConfirmationsInTime))
 
 onBeforeUnmount(() => {
+  phone?.removeEventListener?.('change', closeConfirmationsInTime)
   timers.forEach((timer) => clearTimeout(timer))
   timers.clear()
 })

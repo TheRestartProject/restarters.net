@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProfileStore } from '~/stores/profile.js'
+import { useSettingsMenu } from '~/composables/useSettingsMenu.js'
 import ProfileInfoTab from './ProfileInfoTab.vue'
 import SkillsTab from './SkillsTab.vue'
 import ProfilePhotoTab from './ProfilePhotoTab.vue'
@@ -73,7 +74,7 @@ const activeTab = ref(null)
 
 // Phones depart from live: the stacked menu took about 245px above the form, so
 // it folds behind one button that names the open section.
-const menuOpen = ref(false)
+const { menuOpen, menuToggle, closeMenu } = useSettingsMenu()
 
 const TAB_LABEL_KEYS = {
   profile: 'profile.profile',
@@ -87,7 +88,7 @@ const activeTabLabel = computed(() => (activeTab.value ? t(TAB_LABEL_KEYS[active
 
 function choose(id) {
   activeTab.value = id
-  menuOpen.value = false
+  closeMenu()
 }
 
 // Keeps activeTab pointed at a tab that's actually visible - handles both
@@ -121,8 +122,9 @@ watch(
 
 <template>
   <div class="row" data-testid="profile-tabs">
-    <div class="col-lg-4 col-xl-3">
+    <div class="col-lg-4 col-xl-3" @keydown.esc="closeMenu">
       <button
+        ref="menuToggle"
         type="button"
         class="form-select text-start settings-menu-toggle d-md-none"
         :aria-expanded="menuOpen"
