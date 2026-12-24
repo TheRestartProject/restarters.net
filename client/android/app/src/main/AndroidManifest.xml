@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Without usesCleartextTraffic, Android 7 and 8 allow plain http. It is
+         "true" only in a build made for a local stack (see app/build.gradle). -->
     <application
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

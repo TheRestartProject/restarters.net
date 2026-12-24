@@ -116,7 +116,9 @@ export ANDROID_HOME
 echo "== Restarters Android $ANDROID_VERSION_NAME ($ANDROID_VERSION_CODE), API $API, SDK $ANDROID_HOME"
 
 echo "== 1/4 npm ci"
-npm ci --no-audit --no-fund
+# Packages' install scripts are not run: the signing passwords are in this
+# environment, and the build needs nothing from them.
+npm ci --no-audit --no-fund --ignore-scripts
 
 echo "== 2/4 nuxt generate"
 rm -rf .output
@@ -124,10 +126,11 @@ NUXT_PUBLIC_IS_APP=true \
 NUXT_PUBLIC_OFFLINE=on \
 NUXT_PUBLIC_API_BASE="$API" \
 NUXT_PUBLIC_SENTRY_ENVIRONMENT="${NUXT_PUBLIC_SENTRY_ENVIRONMENT:-}" \
-  npx nuxi generate
+  node_modules/.bin/nuxi generate
 
 echo "== 3/4 cap sync"
-CAP_CLEARTEXT=$CLEARTEXT npx cap sync android
+export CAP_CLEARTEXT=$CLEARTEXT
+node_modules/.bin/cap sync android
 
 echo "== 4/4 gradle"
 OUT="$CLIENT/dist-android"
