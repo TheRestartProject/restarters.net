@@ -496,6 +496,7 @@ function closeAddVolunteer() {
         <img :src="'/images/tv.svg'" alt="" class="me-2">
         {{ t('devices.title_items_at_event') }}
         <span class="fw-normal ms-1">({{ devicesStore.list(id).length }})</span>
+        <img :src="'/images/dropdown-arrow.svg'" alt="" class="jump-to-items__arrow ms-auto">
       </button>
 
       <!-- Gap 4: 2-column grid at md+ (details+description left, attendance
@@ -1059,6 +1060,10 @@ function closeAddVolunteer() {
 
   .jump-to-items img {
     width: 24px;
+  }
+
+  .jump-to-items .jump-to-items__arrow {
+    width: 16px;
   }
 }
 </style>

@@ -974,4 +974,11 @@ defineExpose({ submit })
     grid-column: 1 / 3;
   }
 }
+
+@media (max-width: 767.98px) {
+  /* The phone's own date field has a calendar icon already. */
+  :deep(.mx-icon-calendar) {
+    display: none;
+  }
+}
 </style>
