@@ -78,7 +78,7 @@ const { hasRole, loggedIn } = useAuth()
 const id = computed(() => Number(route.params.id))
 
 const event = computed(() => eventsStore.current.data)
-const { upcoming, finished, dayOfMonth, month } = useEventComputed(event)
+const { upcoming, finished, inProgress, dayOfMonth, month } = useEventComputed(event)
 const { hosts } = useEventAttendance(id)
 const { equivalentConsumer, popoverConsumer } = useCo2Equivalent()
 const { uploadedImageUrl } = useUploadedImageUrl()
@@ -176,6 +176,15 @@ const showFollowPrompt = ref(false)
 const nowFollowing = ref(false)
 const co2InfoButton = ref(null)
 const co2EquivalentInfoButton = ref(null)
+const devicesPanel = ref(null)
+
+// Phones only: during an event the items list sits far down the page, so
+// people who record items get a button under the header that opens it and
+// takes them there. The section itself stays where live has it.
+const showJumpToItems = computed(() => inProgress.value && canedit.value)
+function jumpToItems() {
+  devicesPanel.value?.reveal()
+}
 
 useHead({ title: computed(() => event.value?.title || t('events.events')) })
 
@@ -379,8 +388,8 @@ function closeAddVolunteer() {
 
     <template v-else-if="event">
       <!-- RSVP status banners (view.blade.php:17-58) -->
-      <BAlert v-if="isAttending && !finished" :model-value="true" variant="success" data-testid="event-view-rsvp-banner">
-        <div class="d-flex justify-content-between align-items-center flex-wrap">
+      <BAlert v-if="isAttending && !finished" :model-value="true" variant="success" class="rsvp-banner" data-testid="event-view-rsvp-banner">
+        <div class="rsvp-banner__row d-flex justify-content-between align-items-center flex-wrap">
           <span>{{ t('events.rsvp_message') }}</span>
           <BButton variant="secondary" :disabled="attendPending" data-testid="event-view-unattend" @click="onCancelRsvp">
             {{ t('events.rsvp_button') }}
@@ -428,7 +437,7 @@ function closeAddVolunteer() {
           </div>
 
           <div class="eh-right d-flex justify-content-between align-items-start flex-wrap gap-2">
-            <div v-if="event.group" class="d-flex align-items-center mb-1">
+            <div v-if="event.group" class="eh-group d-flex align-items-center mb-1">
               <img :src="groupImage" alt="" width="50" height="50" class="me-2 group-avatar">
               <span>
                 {{ t('events.organised_by', { group: '' }) }}
@@ -476,6 +485,18 @@ function closeAddVolunteer() {
           </div>
         </div>
       </header>
+
+      <button
+        v-if="showJumpToItems"
+        type="button"
+        class="jump-to-items d-md-none mb-4"
+        data-testid="event-view-jump-to-items"
+        @click="jumpToItems"
+      >
+        <img :src="'/images/tv.svg'" alt="" class="me-2">
+        {{ t('devices.title_items_at_event') }}
+        <span class="fw-normal ms-1">({{ devicesStore.list(id).length }})</span>
+      </button>
 
       <!-- Gap 4: 2-column grid at md+ (details+description left, attendance
            right), matching EventPage.vue's .ep-layout. -->
@@ -629,6 +650,7 @@ function closeAddVolunteer() {
 
       <!-- Devices (C5: add/edit/delete for canedit viewers, read-only rows for everyone else) -->
       <EventDevicesPanel
+        ref="devicesPanel"
         :event-id="id"
         :devices="devicesStore.list(id)"
         :loading="devicesStore.listLoading(id)"
@@ -925,5 +947,118 @@ function closeAddVolunteer() {
   padding: 0;
   margin-left: 0.35rem;
   vertical-align: middle;
+}
+
+/* Phones only, unlike live: a shorter header (smaller title, group and
+   actions on one row), a slimmer RSVP banner and compact stat cards, so the
+   page's content starts sooner. Nothing is removed. */
+@media (max-width: 767.98px) {
+  /* !important to beat the global h1 size, which is itself !important. */
+  .event-header h1 {
+    font-size: 1.5rem !important;
+    line-height: 1.875rem;
+  }
+
+  .eh-layout {
+    row-gap: 0.5rem;
+  }
+
+  /* The group link takes a narrow basis so it shares a row with the
+     actions button, and wraps under it when the button is long (French). */
+  .eh-group {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .group-avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .rsvp-banner {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .rsvp-banner__row {
+    flex-wrap: nowrap !important;
+    gap: 0.75rem;
+  }
+
+  .rsvp-banner__row .btn {
+    flex-shrink: 0;
+    max-width: 50%;
+    padding: 0.25rem 0.5rem;
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+
+  .stat-cards--impact {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+  }
+
+  .stat-cards--fixed {
+    column-gap: 12px;
+  }
+
+  .stat-card,
+  .stat-card--co2 {
+    grid-template-rows: auto;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.25rem;
+  }
+
+  .stat-card__icon {
+    height: 28px;
+    margin-top: 0;
+  }
+
+  .stat-card__count {
+    font-size: 24px;
+  }
+
+  .stat-card__label,
+  .stat-card__description {
+    font-size: 14px;
+  }
+
+  .stat-card__description {
+    width: calc(100% - 1rem);
+    margin: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .stat-card__share {
+    justify-self: center;
+    margin: 0;
+    min-height: 44px;
+  }
+
+  .stat-card.stat-card--primary {
+    height: 56px;
+  }
+
+  .statsborder {
+    margin-top: 0.75rem;
+  }
+
+  /* Reads as the items section's own heading. */
+  .jump-to-items {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    background: none;
+    font-size: 1.25rem;
+    font-weight: bold;
+    text-align: start;
+  }
+
+  .jump-to-items img {
+    width: 24px;
+  }
 }
 </style>

@@ -988,4 +988,71 @@ describe('pages/party/view/[id]', () => {
       expect(wrapper.find('[data-testid="event-view-impact-equivalent-info"]').exists()).toBe(true)
     })
   })
+
+  // Phone layout: a button under the header takes people who record items
+  // straight to them during an event, and a finished event's map starts
+  // folded behind "View map". Both are hidden from md up by class.
+  describe('phone shortcuts', () => {
+    const inProgressRange = {
+      start: new Date(Date.now() - 3600000).toISOString(),
+      end: new Date(Date.now() + 3600000).toISOString(),
+    }
+
+    it('offers the jump to items only during an event, and only to people who can edit', () => {
+      authStore.user = { role_name: 'Administrator' }
+      authStore.token = 'a-token'
+      eventsStore.current.data = baseEvent(inProgressRange)
+      const jump = mountPage().find('[data-testid="event-view-jump-to-items"]')
+      expect(jump.exists()).toBe(true)
+      expect(jump.classes()).toContain('d-md-none')
+
+      eventsStore.current.data = baseEvent()
+      expect(mountPage().find('[data-testid="event-view-jump-to-items"]').exists()).toBe(false)
+
+      authStore.user = { role_name: 'Restarter' }
+      groupsStore.memberships = []
+      eventsStore.current.data = baseEvent(inProgressRange)
+      expect(mountPage().find('[data-testid="event-view-jump-to-items"]').exists()).toBe(false)
+    })
+
+    it('opens the items section and moves focus to its heading', async () => {
+      authStore.user = { role_name: 'Administrator' }
+      authStore.token = 'a-token'
+      eventsStore.current.data = baseEvent(inProgressRange)
+      const wrapper = mountPage()
+      document.body.appendChild(wrapper.element)
+      const devices = wrapper.find('[data-testid="event-devices"]')
+      const toggle = devices.find('[data-testid="collapsible-toggle"]')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+
+      await wrapper.find('[data-testid="event-view-jump-to-items"]').trigger('click')
+      await flushPromises()
+
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(document.activeElement).toBe(devices.find('h2').element)
+      wrapper.element.remove()
+    })
+
+    it('folds a finished event\'s map behind View map on phones, and shows it with the outside link once tapped', async () => {
+      eventsStore.current.data = baseEvent({ start: '2020-01-01T10:00:00+00:00', end: '2020-01-01T12:00:00+00:00' })
+      const wrapper = mountPage()
+      const toggle = wrapper.find('[data-testid="event-view-map-toggle"]')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('#event-venue-map-wrap').classes()).toContain('d-none')
+
+      await toggle.trigger('click')
+
+      expect(wrapper.find('[data-testid="event-view-map-toggle"]').exists()).toBe(false)
+      expect(wrapper.find('#event-venue-map-wrap').classes()).not.toContain('d-none')
+      expect(wrapper.find('[data-testid="event-venue-map"]').exists()).toBe(true)
+      expect(wrapper.find('a[href*="openstreetmap.org"]').classes()).not.toContain('d-none')
+    })
+
+    it('leaves an upcoming event\'s map open', () => {
+      eventsStore.current.data = baseEvent()
+      const wrapper = mountPage()
+      expect(wrapper.find('[data-testid="event-view-map-toggle"]').exists()).toBe(false)
+      expect(wrapper.find('#event-venue-map-wrap').classes()).not.toContain('d-none')
+    })
+  })
 })

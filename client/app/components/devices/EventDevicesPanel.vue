@@ -1,6 +1,6 @@
 <script setup>
 import LoadingPlaceholder from '~/components/LoadingPlaceholder.vue'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EventDeviceTable from './EventDeviceTable.vue'
 import CollapsibleSection from '../CollapsibleSection.vue'
@@ -66,6 +66,25 @@ function round(n) {
   return Math.round(n || 0)
 }
 
+// Called by the event page's phone-only "Items at this event" button: open
+// the section if it is folded, bring it into view and move focus to its
+// heading. CollapsibleSection keeps its open state to itself, so this presses
+// its own toggle rather than reaching into it.
+const section = ref(null)
+const heading = ref(null)
+async function reveal() {
+  const root = section.value?.$el
+  const toggle = root?.querySelector('[data-testid="collapsible-toggle"]')
+  if (toggle && toggle.getAttribute('aria-expanded') === 'false') {
+    toggle.click()
+    await nextTick()
+  }
+  root?.scrollIntoView?.({ block: 'start' })
+  heading.value?.focus()
+}
+
+defineExpose({ reveal })
+
 function onAdded() {
   addingPowered.value = false
   addingUnpowered.value = false
@@ -73,9 +92,9 @@ function onAdded() {
 </script>
 
 <template>
-  <CollapsibleSection id="devices-section" collapsed-on-mobile data-testid="event-devices">
+  <CollapsibleSection id="devices-section" ref="section" collapsed-on-mobile data-testid="event-devices">
     <template #title>
-      <h2 class="mb-0 d-flex align-items-center">
+      <h2 ref="heading" tabindex="-1" class="mb-0 d-flex align-items-center">
         <!-- Gap 23: EventDevices.vue pairs the heading with a TV icon
              (desktop only - `d-none d-md-block` on the b-img itself). -->
         <img :src="'/images/tv.svg'" alt="" class="devices-title-icon d-none d-md-block me-2">

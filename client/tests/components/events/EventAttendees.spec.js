@@ -265,4 +265,24 @@ describe('components/events/EventAttendees', () => {
       expect(store.removeAttendee).toHaveBeenCalledWith(5, 7)
     })
   })
+
+  // Phone layout: an empty Invited tab and a "0 skills" line are hidden below
+  // md (by class, so wider screens keep live's layout).
+  describe('on phones', () => {
+    const invitedTab = (wrapper) => wrapper.find('[data-testid="event-attendees-tab-invited"]').element.closest('li').classList
+
+    it('hides an empty Invited tab unless it holds the invite link', () => {
+      expect(invitedTab(mountComponent({ canedit: true, upcoming: false, approved: true }))).toContain('d-none')
+      expect(invitedTab(mountComponent({ canedit: true, upcoming: true, approved: true }))).not.toContain('d-none')
+      expect(invitedTab(mountComponent({ invited: [confirmedAttendee({ id: 2, confirmed: false })] }))).not.toContain('d-none')
+    })
+
+    it('hides the skill count only when it is zero', () => {
+      const skilled = confirmedAttendee({ id: 2, user: 11, volunteer: { id: 11, name: 'Ann', user_skills: [{ skill_name: { skill_name: 'Soldering' } }] } })
+      const wrapper = mountComponent({ confirmed: [confirmedAttendee(), skilled] })
+
+      expect(wrapper.find('#event-attendee-skills-1').classes()).toContain('d-none')
+      expect(wrapper.find('#event-attendee-skills-2').classes()).not.toContain('d-none')
+    })
+  })
 })
