@@ -108,7 +108,7 @@ class BrokenLinkReportingTest extends TestCase
         $this->assertEquals($shape, ReportBrokenLinksToSentry::shape($path));
     }
 
-    public function shapes(): array
+    public static function shapes(): array
     {
         return [
             ['/outbound/info/group/1112', '/outbound/info/group/N'],

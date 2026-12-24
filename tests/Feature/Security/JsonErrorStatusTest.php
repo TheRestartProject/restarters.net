@@ -15,7 +15,7 @@ use Tests\TestCase;
  */
 class JsonErrorStatusTest extends TestCase
 {
-    public function provider(): array
+    public static function provider(): array
     {
         return [
             // Class names: data sets are serialised under process isolation, and exceptions can't be.
