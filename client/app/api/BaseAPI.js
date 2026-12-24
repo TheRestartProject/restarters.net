@@ -117,7 +117,13 @@ export default class BaseAPI {
 
       return result
     } catch (error) {
-      const status = error?.response?.status ?? error?.statusCode ?? null
+      let status = error?.response?.status ?? error?.statusCode ?? null
+
+      // "Network authentication required": the hotspot speaking, not the site.
+      if (services !== null && status === 511) {
+        status = null
+      }
+
       const data = error?.response?._data ?? error?.data ?? null
 
       // Only /session's 401 means "you are no longer logged in" - a 401 on

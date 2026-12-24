@@ -604,11 +604,13 @@ export function createDeviceOutbox({
   }
 
   async function completePhotoAdd(op) {
-    await run('readwrite', async (tx) => {
+    // First, so that a removal never finds the photo in neither place.
+    sentPhotos.set(op.photoId, op)
+
+    return run('readwrite', async (tx) => {
       await bumpGen(tx, op.eventId, null)
       await removeOp(tx, op)
     })
-    sentPhotos.set(op.photoId, op)
   }
 
   async function completePhotoRemove(op) {

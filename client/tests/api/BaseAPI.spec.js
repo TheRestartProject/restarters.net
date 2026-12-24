@@ -426,6 +426,14 @@ describe('BaseAPI with the offline layer', () => {
       expect(services.sync.noteSuccess).not.toHaveBeenCalled()
     })
 
+    it('is no answer either when it comes with status 511', async () => {
+      ofetchMock.mockRejectedValueOnce({ response: { status: 511, _data: page } })
+      const { api, services } = setup({ saved: savedCopy })
+
+      await expect(api.$get('/api/v2/groups')).resolves.toEqual(savedCopy.body)
+      expect(services.connectivity.reportResponse).not.toHaveBeenCalled()
+    })
+
     it('fails like a lost connection when nothing is saved, for a write as well', async () => {
       const { api } = setup()
 
