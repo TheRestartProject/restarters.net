@@ -205,4 +205,29 @@ describe('pages/fixometer', () => {
 
     expect(wrapper.text()).toContain(en.devices.search_text)
   })
+
+  // Phones fold the introduction after two lines; "Read more" (or tabbing into its forum link) opens it.
+  it('folds the introduction on phones until Read more is pressed', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+
+    const intro = wrapper.find('[data-testid="fixometer-intro"]')
+    const more = wrapper.find('[data-testid="fixometer-intro-more"]')
+    expect(intro.classes()).toContain('fixometer-intro--folded')
+    expect(intro.find('a').exists()).toBe(true)
+    expect(more.attributes('aria-expanded')).toBe('false')
+    expect(more.classes()).toContain('d-md-none')
+
+    await more.trigger('click')
+    expect(intro.classes()).not.toContain('fixometer-intro--folded')
+    expect(wrapper.find('[data-testid="fixometer-intro-more"]').exists()).toBe(false)
+  })
+
+  it('opens the introduction when focus moves into it', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+
+    await wrapper.find('[data-testid="fixometer-intro"]').trigger('focusin')
+    expect(wrapper.find('[data-testid="fixometer-intro"]').classes()).not.toContain('fixometer-intro--folded')
+  })
 })

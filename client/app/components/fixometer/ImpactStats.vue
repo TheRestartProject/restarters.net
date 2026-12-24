@@ -60,6 +60,17 @@ const { equivalentConsumer } = useCo2Equivalent()
 
 const wasteTonnes = computed(() => Math.round((props.impactData?.waste_total ?? 0) / 1000))
 const co2Tonnes = computed(() => Math.round((props.impactData?.co2_total ?? 0) / 1000))
+// Under a tonne the rounded figure reads "0 tonnes", so phones show kilograms there instead, as the stats
+// header does (LogoStatsHeader.vue). Wider screens keep tonnes, as on live.
+function phoneWeight(kg) {
+  const n = Number(kg ?? 0)
+
+  return n >= 1000
+    ? `${Math.round(n / 1000).toLocaleString()} ${t('client.fixometer.tonnes')}`
+    : `${Math.round(n).toLocaleString()} ${t('client.fixometer.kg')}`
+}
+const wastePhone = computed(() => phoneWeight(props.impactData?.waste_total))
+const co2Phone = computed(() => phoneWeight(props.impactData?.co2_total))
 const co2Equivalent = computed(() => equivalentConsumer(Math.round(props.impactData?.co2_total ?? 0)))
 // FixometerGlobalImpact.vue: Math.round(10 * hours_volunteered / 8766) / 10
 const yearsVolunteered = computed(() => Math.round((10 * (props.impactData?.hours_volunteered ?? 0)) / 8766) / 10)
@@ -82,13 +93,19 @@ const yearsVolunteered = computed(() => Math.round((10 * (props.impactData?.hour
 
         <div class="stat-card stat-grid__waste" data-testid="impact-stat-waste">
           <img src="/images/trash.svg" class="stat-card__icon" alt="">
-          <div class="stat-card__count">{{ wasteTonnes.toLocaleString() }} {{ t('client.fixometer.tonnes') }}</div>
+          <div class="stat-card__count">
+            <span class="d-none d-md-inline">{{ wasteTonnes.toLocaleString() }} {{ t('client.fixometer.tonnes') }}</span>
+            <span class="d-md-none" data-testid="impact-stat-waste-phone">{{ wastePhone }}</span>
+          </div>
           <div class="stat-card__label">{{ t('partials.waste_prevented') }}</div>
         </div>
 
         <div class="stat-card stat-grid__co2" data-testid="impact-stat-co2">
           <img src="/images/cloud-empty.svg" class="stat-card__icon" alt="">
-          <div class="stat-card__count">{{ co2Tonnes.toLocaleString() }} {{ t('client.fixometer.tonnes') }}</div>
+          <div class="stat-card__count">
+            <span class="d-none d-md-inline">{{ co2Tonnes.toLocaleString() }} {{ t('client.fixometer.tonnes') }}</span>
+            <span class="d-md-none" data-testid="impact-stat-co2-phone">{{ co2Phone }}</span>
+          </div>
           <!-- eslint-disable-next-line vue/no-v-html -->
           <div class="stat-card__label" v-html="t('partials.co2')" />
           <div v-if="co2Tonnes > 0" class="stat-card__description" data-testid="impact-stat-co2-equivalent">
@@ -237,6 +254,39 @@ const yearsVolunteered = computed(() => Math.round((10 * (props.impactData?.hour
 .stat-card__label {
   font-size: 0.9rem;
   font-weight: bold;
+}
+
+// Phones: smaller cards with every figure kept, the small ones three to a row, so Repair Records comes up
+// sooner. Live keeps the large cards at every width.
+@media (max-width: 767.98px) {
+  .stat-grid {
+    gap: 0.75rem;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-areas:
+      'latest latest latest latest latest latest'
+      'co2 co2 co2 co2 co2 co2'
+      'waste waste waste items items items'
+      'events events participants participants years years'
+      'powered powered powered unpowered unpowered unpowered';
+  }
+
+  .stat-card {
+    padding: 0.5rem 0.25rem;
+    gap: 0.15rem;
+  }
+
+  .stat-card__icon {
+    height: 24px;
+  }
+
+  .stat-card__count {
+    font-size: 1.35rem;
+  }
+
+  .stat-card__label {
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 .stat-card__description {

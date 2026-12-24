@@ -20,6 +20,9 @@ const fixometerStore = useFixometerStore()
 // and no-groups cases.
 const showAddData = ref(false)
 
+// Phones show the start of the introduction, with the rest (and its forum link) behind "Read more".
+const introOpen = ref(false)
+
 // Set by DevicesSearchTable once its filters narrow the records; null otherwise.
 const filteredDownloadUrl = ref(null)
 
@@ -76,13 +79,24 @@ onMounted(() => {
 
     <template v-else>
       <h2>{{ t('devices.global_impact') }}</h2>
-      <p>
+      <p id="fixometer-intro" :class="{ 'fixometer-intro--folded': !introOpen }" data-testid="fixometer-intro" @focusin="introOpen = true">
         <b>{{ t('devices.huge_impact') }}</b>
         <!-- The compiler condenses the whitespace between the two, so the space has to be explicit. -->
         {{ ' ' }}
         <!-- eslint-disable-next-line vue/no-v-html -->
         <span v-html="t('devices.huge_impact_2')" />
       </p>
+      <button
+        v-if="!introOpen"
+        type="button"
+        class="btn btn-link p-0 mb-3 d-md-none fixometer-intro-more"
+        aria-controls="fixometer-intro"
+        :aria-expanded="false"
+        data-testid="fixometer-intro-more"
+        @click="introOpen = true"
+      >
+        {{ t('partials.read_more') }}
+      </button>
 
       <ImpactStats
         :impact-data="fixometerStore.impactData.data"
@@ -134,6 +148,20 @@ onMounted(() => {
 .fixometer-hr {
   border-top: 5px solid #222;
   opacity: 1;
+}
+
+@media (max-width: 767.98px) {
+  .fixometer-intro--folded {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 0.25rem;
+  }
+
+  .fixometer-intro-more {
+    min-height: 44px;
+  }
 }
 
 .fixometer-doodle {

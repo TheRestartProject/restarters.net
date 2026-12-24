@@ -61,6 +61,12 @@ describe('components/fixometer/ImpactStats', () => {
     expect(wrapper.find('[data-testid="impact-stat-co2"]').text()).toContain('7')
   })
 
+  it('shows kilograms on phones when a total is under a tonne, and tonnes from a tonne up', () => {
+    const wrapper = mountComponent({ impactData: impactData({ waste_total: 106.4, co2_total: 2300 }) })
+    expect(wrapper.find('[data-testid="impact-stat-waste-phone"]').text()).toBe('106 kg')
+    expect(wrapper.find('[data-testid="impact-stat-co2-phone"]').text()).toBe('2 tonnes')
+  })
+
   it('renders powered/unpowered fixed item counts', () => {
     const wrapper = mountComponent({ impactData: impactData({ fixed_powered: 42, fixed_unpowered: 7 }) })
     expect(wrapper.find('[data-testid="impact-stat-powered"]').text()).toContain('42')
