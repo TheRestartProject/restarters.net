@@ -409,3 +409,4 @@ Greys, tints and one-offs that carry no brand identity stay as written for now. 
 | `--rs-status-unsent` and `--rs-status-unsent-text` | Something was not sent | The pale red surface and its text. Not `--rs-danger`, which is for text on white. |
 | `--rs-status-sent` and `--rs-status-sent-text` | Everything was sent | The pale green surface and its text. |
 | `--rs-status-quiet` and `--rs-status-quiet-text` | No signal, or nothing to say | The neutral grey surface and its text. |
+| `--rs-accent-soft-on` | Text on the soft accent | Words on a panel or card filled with `--rs-accent-soft`. Not `--rs-accent-on`: the soft accent is lighter, so what reads on the accent may not read on it. |
