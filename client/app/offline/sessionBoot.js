@@ -1,4 +1,4 @@
-import { hasNoAnswer } from './errors.js'
+import { WrongShapeError, hasNoAnswer } from './errors.js'
 import { clearSession, loadSession, saveSession, tokenIdOf } from './sessionCache.js'
 
 // Who is signed in when the app starts, or when the connection comes back.
@@ -57,6 +57,18 @@ function restoreSaved({ services, session }, saved) {
 
 const isCurrent = ({ auth }, tokenId) => tokenIdOf(auth.token) === tokenId
 
+// Only the site can say that nobody is signed in: a reply that is not a
+// session (a hotspot's page, say) says nothing about it.
+async function askSession({ fetchSession }) {
+  const data = await fetchSession()
+
+  if (data === null || typeof data !== 'object') {
+    throw new WrongShapeError()
+  }
+
+  return data
+}
+
 /**
  * App start. Returns 'live' (answered and saved), 'restored' (the saved copy
  * for this token), 'pending' (token kept, nothing to show yet), 'signed-out'
@@ -81,13 +93,13 @@ export async function bootSession(deps) {
   let data
 
   try {
-    data = await fetchSession()
+    data = await askSession(deps)
 
     if (!isCurrent(deps, tokenId)) {
       return 'unchanged'
     }
 
-    if (!data?.user) {
+    if (!data.user) {
       await signOut(deps)
       return 'signed-out'
     }
@@ -139,7 +151,7 @@ export async function bootSession(deps) {
  * 'signed-out' or 'unchanged' (no answer: stay as we are).
  */
 export async function retrySession(deps) {
-  const { auth, session, fetchSession } = deps
+  const { auth, session } = deps
 
   if (!auth.token) {
     return 'unchanged'
@@ -148,13 +160,13 @@ export async function retrySession(deps) {
   const tokenId = tokenIdOf(auth.token)
 
   try {
-    const data = await fetchSession()
+    const data = await askSession(deps)
 
     if (!isCurrent(deps, tokenId)) {
       return 'unchanged'
     }
 
-    if (!data?.user) {
+    if (!data.user) {
       await signOut(deps)
       return 'signed-out'
     }

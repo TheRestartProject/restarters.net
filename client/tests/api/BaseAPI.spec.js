@@ -412,12 +412,45 @@ describe('BaseAPI with the offline layer', () => {
     expect(services.cache.write).not.toHaveBeenCalled()
   })
 
-  it('returns a string body as is but never stores it', async () => {
-    ofetchMock.mockResolvedValueOnce('<html>portal</html>')
-    const { api, services } = setup({ saved: savedCopy })
+  describe("a hotspot's sign-in page in place of the answer", () => {
+    const page = '<html>Sign in to the hall Wi-Fi</html>'
 
-    await expect(api.$get('/api/v2/groups')).resolves.toBe('<html>portal</html>')
-    expect(services.cache.write).not.toHaveBeenCalled()
+    it('is no answer: the saved copy is shown, and the page is neither kept nor counted as being online', async () => {
+      ofetchMock.mockResolvedValueOnce(page)
+      const { api, services } = setup({ saved: savedCopy })
+
+      await expect(api.$get('/api/v2/groups')).resolves.toEqual(savedCopy.body)
+      expect(services.cache.write).not.toHaveBeenCalled()
+      expect(services.connectivity.reportResponse).not.toHaveBeenCalled()
+      expect(services.connectivity.reportNoResponse).toHaveBeenCalledTimes(1)
+      expect(services.sync.noteSuccess).not.toHaveBeenCalled()
+    })
+
+    it('fails like a lost connection when nothing is saved, for a write as well', async () => {
+      const { api } = setup()
+
+      for (const call of [() => api.$get('/api/v2/groups'), () => api.$post('/api/v2/devices', {})]) {
+        ofetchMock.mockResolvedValueOnce(page)
+        const error = await call().catch((e) => e)
+
+        expect(error).toBeInstanceOf(APIError)
+        expect(error.offline).toBe(true)
+      }
+    })
+
+    it('changes nothing on the website, where the layer is off', async () => {
+      ofetchMock.mockResolvedValueOnce(page)
+
+      await expect(new BaseAPI({ base: 'http://localhost:8001' }).$get('/api/v2/groups')).resolves.toBe(page)
+    })
+  })
+
+  it('an answer with no body is still an answer', async () => {
+    ofetchMock.mockResolvedValueOnce(undefined)
+    const { api, services } = setup()
+
+    await expect(api.$del('/api/v2/devices/1')).resolves.toBeUndefined()
+    expect(services.connectivity.reportResponse).toHaveBeenCalledTimes(1)
   })
 
   it('still signs out on a 401 from /session with the layer on', async () => {

@@ -90,6 +90,19 @@ describe('bootSession with a token', () => {
     expect(services.confirmSession).not.toHaveBeenCalled()
   })
 
+  it.each([['a page of HTML', undefined], ['a bare string', 'Welcome'], ['null', null]])(
+    '200 with %s where the session should be is no answer: nobody is signed out',
+    async (_, answer) => {
+      await saveSession(storage, '12', DATA)
+      fetchSession.mockResolvedValue(answer)
+
+      expect(await bootSession(deps())).toBe('restored')
+      expect(await retrySession(deps())).toBe('unchanged')
+      expect(auth.clear).not.toHaveBeenCalled()
+      expect(await loadSession(storage, '12')).toEqual(DATA)
+    },
+  )
+
   it('5xx with a saved session: restores it', async () => {
     await saveSession(storage, '12', DATA)
     fetchSession.mockRejectedValue(http(503))

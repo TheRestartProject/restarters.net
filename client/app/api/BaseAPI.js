@@ -1,5 +1,6 @@
 import { ofetch } from 'ofetch'
 import APIError from './APIError.js'
+import { WrongShapeError } from '../offline/errors.js'
 
 /**
  * Base class for API resource classes (SessionAPI, AuthAPI, ...).
@@ -98,12 +99,17 @@ export default class BaseAPI {
       const result = await ofetch(path, options)
 
       if (services !== null) {
+        // The API answers in JSON. Text is somebody else's page, usually a
+        // hotspot asking for a sign-in: handled below as no answer at all.
+        if (typeof result === 'string' && result !== '') {
+          throw new WrongShapeError()
+        }
+
         services.connectivity.reportResponse()
         // Any success counts for "something else worked", which is what turns
         // an item the site keeps refusing into one the person is told about.
         services.sync?.noteSuccess?.()
 
-        // Only parsed JSON is kept: a string is a captive portal's page.
         if (cacheable && result !== null && typeof result === 'object') {
           this._saveCopy(services, path, params, result, requestOwner)
         }
