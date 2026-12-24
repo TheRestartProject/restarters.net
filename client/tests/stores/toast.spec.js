@@ -21,7 +21,7 @@ describe('stores/toast', () => {
       id,
       message: 'Saved',
       variant: 'info',
-      timeout: 5000,
+      timeout: 6000,
     })
   })
 

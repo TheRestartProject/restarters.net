@@ -84,5 +84,14 @@ function toggle() {
   .collapsible-section__header {
     cursor: pointer;
   }
+
+  /* A 44px target round the 30px glyph (the toggle only shows on phones). */
+  .collapsible-section__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 </style>
