@@ -114,6 +114,21 @@ describe('pages/dashboard', () => {
     expect(wrapper.find('[data-testid="upcoming-events-empty"]').exists()).toBe(true)
   })
 
+  // Phones fold Getting started for people who already have a group, so their
+  // groups and events come first; newcomers still see it open.
+  it('starts Getting started folded on phones only for someone with a group', () => {
+    const toggle = () => mountDashboard().find('[data-testid="dashboard-getting-started"] [data-testid="collapsible-toggle"]')
+
+    dashboardStore.data = emptyData
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+
+    dashboardStore.data = {
+      ...emptyData,
+      your_groups: [{ id: 1, name: 'A Group', role: 4, archived: false, image_url: null }],
+    }
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+  })
+
   it('does not render the upcoming-events section at all when the user has no groups', () => {
     // Legacy DashboardYourGroups.vue only ever shows the events list
     // alongside the user's own groups (v-else branch) - a user with no

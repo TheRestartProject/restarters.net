@@ -15,6 +15,11 @@ import { useSsoBridge } from '~/composables/useSsoBridge.js'
 // on desktop, inside the orange panel on mobile (the photo/intro box is
 // desktop-only) - replicated here the same way rather than showing it twice
 // on desktop.
+defineProps({
+  // Passed through to the Getting started section (dashboard.vue decides).
+  collapsedOnMobile: { type: Boolean, default: false },
+})
+
 const { t } = useI18n()
 const { followTalkLink, isTalkUrl } = useSsoBridge()
 
@@ -53,7 +58,7 @@ onBeforeUnmount(() => bulletList.value?.removeEventListener('click', onBulletCli
     </div>
 
     <div class="panel panel__orange getting-started mt-3" data-testid="dashboard-getting-started">
-      <CollapsibleSection>
+      <CollapsibleSection :collapsed-on-mobile="collapsedOnMobile">
         <template #title>
           <div class="d-flex justify-content-between align-items-start">
             <h2>{{ t('dashboard.getting_the_most') }}</h2>

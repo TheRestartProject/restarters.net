@@ -155,6 +155,38 @@ describe('components/dashboard/DashboardUpcomingEvents', () => {
     expect(details.text()).toContain('-')
   })
 
+  // Phones list four events; "See all events" reaches the rest. Wider screens list them all.
+  it('marks events after the fourth as hidden on phones only', () => {
+    const events = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: n,
+      title: `Event ${n}`,
+      start: `2026-08-0${n}T10:00:00Z`,
+      online: false,
+      group: { id: 1, name: 'Group A' },
+    }))
+    const wrapper = mountComponent({ events })
+
+    const hidden = events.filter((e) => wrapper.find(`[data-testid="upcoming-event-${e.id}"]`).classes('beyond-phone-limit'))
+    expect(hidden.map((e) => e.id)).toEqual([5, 6])
+    expect(wrapper.find('[data-testid="upcoming-events-see-all"]').exists()).toBe(true)
+  })
+
+  it('drops the weekday on phones and shows the year only for another year', () => {
+    const thisYear = new Date().getFullYear()
+    const wrapper = mountComponent({
+      events: [
+        { id: 1, title: 'Soon', start: `${thisYear}-12-30T10:00:00Z`, online: false, group: { id: 1 } },
+        { id: 2, title: 'Later', start: `${thisYear + 1}-01-10T10:00:00Z`, online: false, group: { id: 1 } },
+      ],
+    })
+
+    const soon = wrapper.find('[data-testid="upcoming-event-short-date-1"]').text()
+    const later = wrapper.find('[data-testid="upcoming-event-short-date-2"]').text()
+    expect(soon).not.toContain(String(thisYear))
+    expect(soon).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun/)
+    expect(later).toContain(String(thisYear + 1))
+  })
+
   it('does not show an Attending badge or a group-name link (parity gap #8 - legacy DashboardEvent.vue has neither)', () => {
     const wrapper = mountComponent({
       events: [

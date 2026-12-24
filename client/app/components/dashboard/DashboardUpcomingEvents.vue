@@ -41,6 +41,22 @@ function dateLabel(iso) {
   })
 }
 
+// Phones depart from live: no weekday, and the year only when it is not this
+// year, so the line fits beside the date box.
+function shortDateLabel(iso) {
+  const date = new Date(iso)
+  const options = { day: 'numeric', month: 'short' }
+
+  if (date.getFullYear() !== new Date().getFullYear()) {
+    options.year = 'numeric'
+  }
+
+  return date.toLocaleDateString(locale.value, options)
+}
+
+// How many events a phone lists; "See all events" below reaches the rest.
+const PHONE_EVENT_LIMIT = 4
+
 function timeLabel(iso) {
   return new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
 }
@@ -51,7 +67,7 @@ function timeLabel(iso) {
     <div class="d-flex justify-content-between">
       <div>
         <h3>{{ t('dashboard.upcoming_events_title') }}</h3>
-        <p v-if="sortedEvents.length">{{ t('dashboard.upcoming_events_subtitle') }}</p>
+        <p v-if="sortedEvents.length" class="d-none d-md-block">{{ t('dashboard.upcoming_events_subtitle') }}</p>
         <p v-else data-testid="upcoming-events-empty">{{ t('events.no_upcoming_for_your_groups') }}.</p>
       </div>
       <div>
@@ -73,9 +89,10 @@ function timeLabel(iso) {
            /party/view/{id} - not just the title. Reproduced here as one
            NuxtLink wrapping the date box, title, timestamp and avatar. -->
       <li
-        v-for="event in sortedEvents"
+        v-for="(event, index) in sortedEvents"
         :key="event.id"
         class="border-bottom"
+        :class="{ 'beyond-phone-limit': index >= PHONE_EVENT_LIMIT }"
         :data-testid="`upcoming-event-${event.id}`"
       >
         <NuxtLink
@@ -100,7 +117,9 @@ function timeLabel(iso) {
               {{ t('events.online') }}
             </BBadge>
             <div class="small">
-              {{ dateLabel(event.start) }} {{ timeLabel(event.start) }}
+              <span class="d-none d-md-inline">{{ dateLabel(event.start) }}</span>
+              <span class="d-md-none" :data-testid="`upcoming-event-short-date-${event.id}`">{{ shortDateLabel(event.start) }}</span>
+              {{ timeLabel(event.start) }}
               <span v-if="event.end" class="d-none d-md-inline">- {{ timeLabel(event.end) }}</span>
             </div>
           </div>
@@ -125,6 +144,12 @@ function timeLabel(iso) {
 </template>
 
 <style scoped lang="scss">
+@media (max-width: 767.98px) {
+  .beyond-phone-limit {
+    display: none;
+  }
+}
+
 h3 {
   font-size: 1rem;
   font-weight: bold;
