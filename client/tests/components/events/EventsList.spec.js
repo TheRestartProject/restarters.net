@@ -138,6 +138,39 @@ describe('components/events/EventsList', () => {
       expect(order(wrapper)).toEqual(['event-card-1', 'event-card-2'])
     })
 
+    describe('on a phone, where one list stands in for the headers', () => {
+      const values = (wrapper) => wrapper.findAll('[data-testid="events-list-phone-sort-key"] option').map((o) => o.element.value)
+      const headers = (wrapper) =>
+        wrapper.findAll('th[data-testid^="events-list-sort-"]').map((th) => th.attributes('data-testid').replace('events-list-sort-', ''))
+
+      it.each([false, true])('offers every column that can be sorted (past: %s)', (past) => {
+        const wrapper = mountComponent({ events: EVENTS, sortable: true, past })
+
+        expect(values(wrapper)).toEqual(headers(wrapper))
+      })
+
+      it('sorts by the column chosen, and its button turns the order round', async () => {
+        const events = [
+          { ...EVENTS[0], title: 'Aardvark' },
+          { ...EVENTS[1], title: 'Zebra' },
+        ]
+        const wrapper = mountComponent({ events, sortable: true })
+
+        await wrapper.find('[data-testid="events-list-phone-sort-key"]').setValue('title')
+        expect(order(wrapper)).toEqual(['event-card-1', 'event-card-2'])
+
+        await wrapper.find('[data-testid="events-list-phone-sort-direction"]').trigger('click')
+        expect(order(wrapper)).toEqual(['event-card-2', 'event-card-1'])
+      })
+
+      it('is there only for a list that can be sorted and has something in it', () => {
+        const shown = (props) => mountComponent(props).find('[data-testid="events-list-phone-sort"]').exists()
+
+        expect(shown({ events: EVENTS })).toBe(false)
+        expect(shown({ events: [], sortable: true })).toBe(false)
+      })
+    })
+
     it('starts past events most recent first', () => {
       const wrapper = mountComponent({ events: [EVENTS[1], EVENTS[0]], sortable: true, past: true })
 

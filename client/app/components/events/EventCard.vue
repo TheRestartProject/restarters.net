@@ -87,6 +87,9 @@ const fixedDevices = computed(() => stats.value?.fixed_devices ?? null)
 const repairableDevices = computed(() => stats.value?.repairable_devices ?? null)
 const deadDevices = computed(() => stats.value?.dead_devices ?? null)
 
+// Phones show the time zone only to somebody who is in another one.
+const otherTimezone = computed(() => timezone.value && timezone.value !== Intl.DateTimeFormat().resolvedOptions().timeZone)
+
 const participantsDanger = computed(() => participants.value !== null && participants.value <= 0)
 const volunteersDanger = computed(() => pastVolunteers.value !== null && pastVolunteers.value <= 1)
 
@@ -138,7 +141,7 @@ async function onToggleAttendance() {
          `d-none d-md-inline` - plus a small clock-icon/timezone line).
          useEventComputed.js already derives all four fields; this column
          was never wired up to render them. -->
-    <td class="text-start" :data-testid="`event-card-datelong-${event.id}`">
+    <td class="text-start d-none d-md-table-cell" :data-testid="`event-card-datelong-${event.id}`">
       <div class="datelong">
         <div>{{ date }}</div>
         <div>{{ start }} <span class="d-none d-md-inline">- {{ end }}</span></div>
@@ -176,13 +179,27 @@ async function onToggleAttendance() {
           - {{ event.location }}
         </span>
       </div>
+
+      <!-- What the date and number columns say, where there is no room for them. -->
+      <div class="phone-facts d-md-none" :data-testid="`event-card-phone-${event.id}`">
+        <span>{{ date }} {{ start }}</span>
+        <span v-if="otherTimezone" class="text-muted">{{ timezone }}</span>
+        <template v-if="!past">
+          <span v-if="volunteers !== null">
+            <img class="icon" :src="'/images/participants.svg'" :alt="t('groups.volunteers_confirmed')"> {{ volunteers }}
+          </span>
+          <span v-if="invited !== null">
+            <img class="icon" :src="'/images/mail_ico.svg'" :alt="t('groups.volunteers_invited')"> {{ invited }}
+          </span>
+        </template>
+      </div>
     </td>
 
     <template v-if="!past">
-      <td class="text-center" :data-testid="`event-card-stat-invited-${event.id}`">
+      <td class="text-center d-none d-md-table-cell" :data-testid="`event-card-stat-invited-${event.id}`">
         {{ invited }}
       </td>
-      <td class="text-center" :data-testid="`event-card-stat-volunteers-${event.id}`">
+      <td class="text-center d-none d-md-table-cell" :data-testid="`event-card-stat-volunteers-${event.id}`">
         {{ volunteers }}
       </td>
     </template>
@@ -286,6 +303,25 @@ async function onToggleAttendance() {
 
 .datebox .month {
   line-height: 1rem;
+}
+
+@media (max-width: 767.98px) {
+  .datecell {
+    min-height: 0;
+    width: 60px;
+  }
+
+  .phone-facts {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+    font-size: 14px;
+  }
+
+  .phone-facts img {
+    height: 16px;
+    width: 16px;
+  }
 }
 
 /* GroupEventsScrollTableDateLong.vue's .date (with its pl-3). */

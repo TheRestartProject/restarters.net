@@ -1,6 +1,6 @@
 <script setup>
 import LoadingPlaceholder from '~/components/LoadingPlaceholder.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { sortAriaValue, sortHintKey } from '~/composables/useSortAria.js'
 import EventCard from './EventCard.vue'
@@ -171,6 +171,14 @@ function sortCaretClass(key) {
 function sortHint(key) {
   return t(sortHintKey(key, sortKey.value, sortDesc.value))
 }
+
+// Phones have no room for the headers, so one list offers every sort they do.
+const sortOptions = computed(() => [
+  { key: 'date', title: t('events.event_date') },
+  { key: 'title', title: t('events.field_event_name') },
+  ...numberColumns.value,
+])
+const phoneSortId = useId()
 </script>
 
 <template>
@@ -188,16 +196,38 @@ function sortHint(key) {
     <!-- eslint-disable-next-line vue/no-v-html -->
     <p v-else-if="!events.length" data-testid="events-list-empty" v-html="emptyMessage" />
 
+    <!-- Not in develop: its table squeezed four columns onto a phone. -->
+    <div v-if="sortable && !loading && events.length" class="phone-sort d-flex d-md-none align-items-center" data-testid="events-list-phone-sort">
+      <label :for="phoneSortId" class="text-nowrap me-2">{{ t('client.common.sort_by') }}</label>
+      <select :id="phoneSortId" v-model="sortKey" class="form-select" data-testid="events-list-phone-sort-key">
+        <option v-for="option in sortOptions" :key="option.key" :value="option.key">{{ option.title }}</option>
+      </select>
+      <button
+        type="button"
+        class="phone-sort__direction"
+        :aria-label="sortHint(sortKey)"
+        data-testid="events-list-phone-sort-direction"
+        @click="toggleSort(sortKey)"
+      >
+        <span class="sort-carets" :class="sortCaretClass(sortKey)" aria-hidden="true">
+          <span class="sort-caret sort-caret--up" />
+          <span class="sort-caret sort-caret--down" />
+        </span>
+      </button>
+    </div>
+
     <!-- GroupEventScrollTable.vue's b-table: sticky-header="50vh", so a long
          list scrolls inside its box under a header that stays in view. -->
-    <div v-else class="table-responsive events-scroll mt-2 ps-0 ps-md-3 pe-0 pe-md-3 pb-2 mb-2" data-testid="events-list-scroll">
+    <div v-if="!loading && events.length" class="table-responsive events-scroll mt-2 ps-0 ps-md-3 pe-0 pe-md-3 pb-2 mb-2" data-testid="events-list-scroll">
       <table class="table align-middle m-0" data-testid="events-list-items">
-        <thead>
+        <!-- On a phone an upcoming event is one block of text (EventCard.vue),
+             so there are no columns to head. -->
+        <thead :class="{ 'd-none d-md-table-header-group': !past }">
           <tr>
             <th scope="col" />
             <!-- Gap 1: date_long column header - GroupEventScrollTable.vue's
                  head(date_long) shows a clock icon rather than text. -->
-            <th scope="col" v-bind="sortAttrs('date')">
+            <th scope="col" v-bind="sortAttrs('date')" class="d-none d-md-table-cell">
               <img :src="'/images/clock.svg'" alt="" class="col-icon mt-3 ms-3">
               <span v-if="sortable" class="visually-hidden">{{ sortHint('date') }}</span>
               <span v-if="sortable" class="sort-carets" :class="sortCaretClass('date')" aria-hidden="true">
@@ -263,6 +293,36 @@ function sortHint(key) {
 .col-icon {
   width: 30px;
   height: 30px;
+}
+
+@media (max-width: 767.98px) {
+  .phone-sort {
+    font-size: 15px;
+    padding: 0.5rem;
+  }
+
+  .phone-sort .form-select {
+    min-height: 44px;
+  }
+
+  .phone-sort__direction {
+    background: none;
+    border: 0;
+    flex-shrink: 0;
+    height: 44px;
+    width: 44px;
+  }
+
+  /* The list above sorts. */
+  .events-scroll .sort-carets {
+    display: none;
+  }
+
+  .events-scroll .col-icon {
+    height: 20px;
+    margin-top: 0 !important;
+    width: 20px;
+  }
 }
 
 .sortable {
