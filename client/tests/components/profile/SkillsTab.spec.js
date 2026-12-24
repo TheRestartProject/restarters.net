@@ -49,6 +49,15 @@ describe('components/profile/SkillsTab', () => {
     expect(wrapper.find('[data-testid="skills-select"]').findAll('option')).toHaveLength(1)
   })
 
+  it('starts folded under its heading on phones', async () => {
+    profileStore.fetchSkills = vi.fn().mockResolvedValue(SKILLS_RESPONSE)
+    const wrapper = mountComponent()
+
+    const section = wrapper.find('[data-testid="skills-collapsible"]')
+    expect(section.find('h4').exists()).toBe(true)
+    expect(section.find('[data-testid="collapsible-toggle"]').attributes('aria-expanded')).toBe('false')
+  })
+
   it('saves the selected skill ids as {tags: [...]} on submit', async () => {
     profileStore.fetchSkills = vi.fn().mockResolvedValue(SKILLS_RESPONSE)
     profileStore.skills.data = SKILLS_RESPONSE

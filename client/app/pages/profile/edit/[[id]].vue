@@ -84,7 +84,7 @@ watch(targetId, load)
 <template>
   <div class="container py-4" data-testid="profile-edit-page">
     <div class="d-flex align-items-center flex-wrap mb-2">
-      <h1 class="mb-0 me-3">{{ t('profile.page_title') }}</h1>
+      <h1 class="mb-0 me-3 settings-page-title">{{ t('profile.page_title') }}</h1>
       <NuxtLink v-if="targetId !== null" :to="viewProfileUrl" class="btn btn-primary ms-auto" data-testid="profile-edit-view-link">
         {{ isOwnProfile ? t('profile.view_profile') : t('profile.view_user_profile') }}
       </NuxtLink>

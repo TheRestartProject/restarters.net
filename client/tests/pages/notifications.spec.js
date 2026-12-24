@@ -164,6 +164,21 @@ describe('pages/notifications', () => {
       expect(sidebar.find('[data-testid="notifications-sidebar-active"]').text()).toBe('Notifications')
     })
 
+    it('folds the sidebar behind a Notifications button on phones', async () => {
+      const wrapper = mountPage()
+      await flushPromises()
+      const toggle = wrapper.find('[data-testid="notifications-sidebar-toggle"]')
+      const sidebar = wrapper.find('[data-testid="notifications-sidebar"]')
+
+      expect(toggle.text()).toBe('Notifications')
+      expect(toggle.attributes('aria-controls')).toBe(sidebar.attributes('id'))
+      expect(sidebar.classes()).toContain('settings-menu--closed')
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      expect(sidebar.classes()).not.toContain('settings-menu--closed')
+    })
+
     it('hides the Repair Directory sidebar link until the store resolves it visible', async () => {
       const wrapper = mountPage()
       await flushPromises()
