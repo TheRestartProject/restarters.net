@@ -122,8 +122,13 @@ html[data-rs-custom] {
   // section of the front page, and the first statistics card. Modern fills
   // them with the wash instead, which its ink reads on.
   &:not([data-rs-theme='modern']) {
-    .device-form.add-device,
+    // The form's columns and headings set a colour of their own; its fields
+    // are white and keep theirs.
+    .device-form.add-device .device-form-card,
+    .device-form.add-device .device-form-card h3,
+    .device-form.add-device .form-label,
     .has-background-teal,
+    .has-background-teal h2,
     .stat-card--primary .stat-card__count,
     .stat-card--primary .stat-card__label {
       color: var(--rs-accent-soft-on);
