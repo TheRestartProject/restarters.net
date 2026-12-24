@@ -468,6 +468,8 @@ onBeforeUnmount(() => {
 
 .group-map {
   width: 100%;
+  /* Leaflet's buttons have a z-index of 1000; kept to the map, or they cover the bottom tabs. */
+  isolation: isolate;
 }
 
 // Phones: a shorter map, so the first groups in the list show without
