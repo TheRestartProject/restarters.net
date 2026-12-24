@@ -7,14 +7,14 @@
 // Bootstrap 5 keeps media-breakpoint-up unchanged (it takes the breakpoint the
 // range starts at), so those calls port verbatim - unlike media-breakpoint-down.
 .edit-panel {
-  background-color: #fff;
+  background-color: var(--rs-paper);
   // develop's Fixometer-only palette has $brand and $brand-black both
   // resolving to #222 - this app's own $brand is the teal brand colour
   // used elsewhere, so both are hardcoded to #222 here to match the
   // rendered near-black border/shadow rather than picking up teal.
-  border: 1px solid #222;
+  border: 1px solid var(--rs-edge);
   padding: 20px 20px 20px;
-  box-shadow: 5px 5px #222;
+  box-shadow: var(--rs-shadow-box);
   margin: 0 0 30px 0;
 
   @include media-breakpoint-up(lg) {
@@ -39,7 +39,7 @@
   }
 
   .btn-preferences {
-    color: #000;
+    color: var(--rs-black);
     text-decoration: underline;
 
     &:hover {

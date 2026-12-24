@@ -74,9 +74,11 @@ const colspan = computed(() => {
           </tr>
         </thead>
         <tbody>
+          <!-- Keyed by the item's own identity (client_uuid) when it has one, so an item made on
+               the phone keeps its row, and any open edit form, when the site gives it an id. -->
           <DeviceRow
             v-for="d in devices"
-            :key="d.id"
+            :key="d.key ?? d.id"
             :device="d"
             :event-id="eventId"
             :powered="powered"

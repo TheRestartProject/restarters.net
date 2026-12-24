@@ -7,9 +7,9 @@
 
 body,
 html {
-  background-color: $brand-grey !important;
-  font-family: $font-family-third !important;
-  font-size: 18px;
+  background-color: var(--rs-page) !important;
+  font-family: var(--rs-font-display) !important;
+  font-size: var(--rs-size-text);
 }
 
 // Live's `body { padding-bottom: 80px }` is deliberately not ported: live also
@@ -19,26 +19,26 @@ html {
 // fixed language bar reserves its own space (_navigation-bar.scss).
 
 @mixin font-default {
-  font-family: $font-family-third;
-  font-weight: 700 !important;
+  font-family: var(--rs-font-display);
+  font-weight: var(--rs-heading-weight) !important;
   font-stretch: normal;
   font-style: normal;
   letter-spacing: normal;
-  color: $black;
+  color: var(--rs-ink);
 }
 
 h1 {
   @include font-default;
 
-  font-size: 40px !important;
-  line-height: 45px;
+  font-size: var(--rs-size-h1) !important;
+  line-height: var(--rs-line-h1);
 }
 
 h2 {
   @include font-default;
 
-  font-size: 28px !important;
-  line-height: 32px;
+  font-size: var(--rs-size-h2) !important;
+  line-height: var(--rs-line-h2);
 }
 
 // Old Sass's @extend-based .Font-PatuaOne/.Font-OpenSans utility classes
@@ -63,26 +63,26 @@ h2 {
 
 .link-text {
   text-decoration: none !important;
-  border-bottom: 1px solid $black;
-  color: $black;
+  border-bottom: 1px solid var(--rs-edge);
+  color: var(--rs-ink);
 
   &:hover {
-    border-bottom: 2px solid $black;
-    color: $black;
+    border-bottom: 2px solid var(--rs-edge);
+    color: var(--rs-ink);
   }
 
   &:focus {
-    border-bottom: 3px solid $black;
-    color: $black;
+    border-bottom: 3px solid var(--rs-edge);
+    color: var(--rs-ink);
   }
 }
 
 .text-brand {
-  color: $brand;
+  color: var(--rs-accent-text);
 }
 
 .text-brand-light {
-  color: $brand-light;
+  color: var(--rs-accent-soft-text);
 }
 
 // Signature brand "brutalist" drop shadow, ported from
@@ -93,13 +93,13 @@ h2 {
 // here rather than kept as a separate cross-tree import). Used throughout
 // buttons, cards, table sections and modals.
 .box-shadow-offset {
-  box-shadow: 6px 6px 0 0 $black;
+  box-shadow: var(--rs-shadow-panel);
 }
 
 @each $breakpoint in map-keys(map-remove($grid-breakpoints, xs)) {
   @include media-breakpoint-up($breakpoint) {
     .offset-#{$breakpoint}-box-shadow {
-      box-shadow: 6px 6px 0 0 $black;
+      box-shadow: var(--rs-shadow-panel);
     }
   }
 }
@@ -110,7 +110,7 @@ h2 {
   grid-template-columns: 1fr;
   align-items: center;
   justify-items: center;
-  color: lightgrey;
+  color: var(--rs-placeholder);
   animation: pulsate 1s ease-out;
   animation-iteration-count: infinite;
   opacity: 0.5;
@@ -200,12 +200,12 @@ $sizes: (
 .hr {
   &-sm {
     height: 2px;
-    border-top: 2px solid $black;
+    border-top: 2px solid var(--rs-edge);
   }
 
   &-lg {
     height: 5px;
-    border-top: 5px solid #000;
+    border-top: 5px solid var(--rs-edge-black);
     margin-top: 50px;
     margin-bottom: 20px;
   }
@@ -228,7 +228,7 @@ $sizes: (
 // than re-declared in each component's scoped styles) per the "shared brand
 // pattern -> global" convention.
 .content-divider {
-  border-top: 3px dashed $black;
+  border-top: 3px var(--rs-rule-style) var(--rs-edge);
   margin-top: 1rem;
   padding-top: 1rem;
 }

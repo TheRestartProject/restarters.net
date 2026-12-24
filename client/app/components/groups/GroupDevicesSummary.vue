@@ -146,7 +146,7 @@ function printableCount(value) {
   margin-top: 20px;
 
   @media (min-width: 768px) {
-    border-top: 1px solid #222;
+    border-top: 1px solid var(--rs-edge);
   }
 }
 
@@ -174,18 +174,18 @@ function printableCount(value) {
   margin-top: 1rem;
   padding: 5px;
   text-align: center;
-  background: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px 0 0 #222;
+  background: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
 }
 
 // The total card is teal, with white text; the icon stays black, as on live.
 .stat-card--primary {
-  background: #4aaebc;
+  background: var(--rs-accent-soft);
 
   .stat-card__count,
   .stat-card__label {
-    color: #fff;
+    color: var(--rs-on-dark);
   }
 }
 
@@ -196,14 +196,14 @@ function printableCount(value) {
 }
 
 .stat-card__count {
-  font-family: 'Asap', sans-serif;
+  font-family: var(--rs-font-text);
   font-size: 36px;
   font-weight: bold;
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
 }
 
 .stat-card__label {
-  font-family: 'Asap', sans-serif;
+  font-family: var(--rs-font-text);
   font-size: 18px;
   font-weight: bold;
 }
@@ -228,9 +228,9 @@ function printableCount(value) {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  background: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px 0 0 #222;
+  background: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
   text-align: center;
   font-weight: bold;
 }
@@ -245,7 +245,7 @@ function printableCount(value) {
 
 .podium__count {
   font-size: 36px;
-  color: #0394a6;
+  color: var(--rs-accent-text);
 }
 
 .podium__name {
@@ -262,7 +262,7 @@ function printableCount(value) {
   align-items: center;
   padding-bottom: 0.5rem;
   margin-bottom: 0.5rem;
-  border-bottom: 1px solid #000;
+  border-bottom: 1px solid var(--rs-edge-black);
 }
 
 .podium-mobile__rosette {
@@ -273,7 +273,7 @@ function printableCount(value) {
 .podium-mobile__count {
   font-size: 36px;
   font-weight: bold;
-  color: var(--bs-primary, #0394a6);
+  color: var(--bs-primary, var(--rs-accent-text));
 }
 
 .podium-mobile__name {

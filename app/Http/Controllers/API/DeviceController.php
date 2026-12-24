@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use App\Barrier;
 use App\Device;
 use App\DeviceBarrier;
+use App\Images;
 use App\Events\DeviceCreatedOrUpdated;
 use App\Helpers\Fixometer;
 use App\Helpers\Tus;
@@ -16,6 +17,7 @@ use App\Party;
 use App\User;
 use App\Xref;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 use Notification;
 use Auth;
@@ -74,7 +76,7 @@ class DeviceController extends Controller {
      *      operationId="createDevice",
      *      tags={"Devices"},
      *      summary="Create Device",
-     *      description="Creates a device against an event. Requires edit-events-devices permission (typically the event's host) on the target event (`eventid`). 404 if that event does not exist.",
+     *      description="Creates a device against an event. Requires edit-events-devices permission (typically the event's host) on the target event (`eventid`). 404 if that event does not exist. If `client_uuid` is sent and a device with it already exists for this event, that device is returned (200) and nothing else happens, whatever else the body says; the same `client_uuid` for another event is a 422 on `client_uuid`.",
      *      security={{"apiToken":{}}},
      *     @OA\RequestBody(
      *         @OA\MediaType(
@@ -140,6 +142,10 @@ class DeviceController extends Controller {
      *                     property="reference",
      *                     ref="#/components/schemas/Device/properties/reference",
      *                ),
+     *                @OA\Property(
+     *                     property="client_uuid",
+     *                     ref="#/components/schemas/Device/properties/client_uuid",
+     *                ),
      *             )
      *         )
      *    ),
@@ -179,10 +185,28 @@ class DeviceController extends Controller {
      *      @OA\Response(response=422, ref="#/components/responses/ValidationError")
      *  )
      */
-    #[UserStory('As a Restarter, I can log a device repair at an event I attended', persona: 'Restarter', theme: 'Log & edit repairs')]
+    #[UserStory('As a Restarter, I can log a device repair at an event I attended, and sending the same repair twice (for example after a lost reply) logs it once', persona: 'Restarter', theme: 'Log & edit repairs')]
     public function createDevicev2(Request $request)
     {
         $user = $this->getUser();
+
+        $request->validate([
+            'client_uuid' => 'nullable|uuid',
+        ]);
+        $clientUuid = $request->input('client_uuid');
+        $event = null;
+
+        if ($clientUuid) {
+            // A repeat is answered from what is stored, before the rest of the body is validated: the
+            // first attempt was accepted, so a repeat must not fail on rules that have changed since.
+            $request->validate(['eventid' => 'required|integer']);
+            $event = $this->eventForDeviceChange($request->input('eventid'), $user);
+
+            $existing = Device::where('client_uuid', $clientUuid)->first();
+            if ($existing) {
+                return $this->existingDeviceResponse($existing, $event);
+            }
+        }
 
         list($eventid,
             $category,
@@ -207,12 +231,7 @@ class DeviceController extends Controller {
         // up.
         $draftId = $request->input('id');
 
-        $event = Party::findOrFail($eventid);
-
-        if (!Fixometer::userHasEditEventsDevicesPermission($eventid, $user->id)) {
-            // Hosts, network coordinators, admins and confirmed attendees of the event can add devices.
-            abort(403);
-        }
+        $event = $event ?? $this->eventForDeviceChange($eventid, $user);
 
         $data = [
             'event' => $eventid,
@@ -235,38 +254,59 @@ class DeviceController extends Controller {
             'repaired_by' => $user->id,
         ];
 
-        $device = Device::create($data);
+        if ($clientUuid) {
+            $data['client_uuid'] = $clientUuid;
+        }
+
+        try {
+            // The device and its barrier go in together, so a row that carries a client_uuid is always complete
+            // and a repeat can be answered from it.
+            $device = DB::transaction(function () use ($data, $barrier, $draftId) {
+                $device = Device::create($data);
+                $idDevice = $device->iddevices;
+
+                if ($barrier) {
+                    DeviceBarrier::create([
+                        'device_id' => $idDevice,
+                        'barrier_id' => $barrier
+                    ]);
+                }
+
+                // We might have some photos uploaded for this device.  Record them against this device instance.
+                // Each instance of a device shares the same underlying photo file.
+                $File = new \FixometerFile;
+                $images = $File->findImages(env('TBL_DEVICES'), $draftId);
+                foreach ($images as $image) {
+                    $xref = Xref::findOrFail($image->idxref);
+                    $xref->copy($idDevice);
+                }
+
+                return $device;
+            });
+        } catch (QueryException $e) {
+            // Two requests with one client_uuid raced and the other one inserted first: this is the repeat.
+            $existing = $clientUuid && $this->isDuplicateKey($e) ? Device::where('client_uuid', $clientUuid)->first() : null;
+
+            if (! $existing) {
+                throw $e;
+            }
+
+            return $this->existingDeviceResponse($existing, $event);
+        }
+
         $idDevice = $device->iddevices;
 
-        if ($idDevice) {
-            event(new DeviceCreatedOrUpdated($device));
+        event(new DeviceCreatedOrUpdated($device));
 
-            if ($barrier) {
-                DeviceBarrier::create([
-                    'device_id' => $idDevice,
-                    'barrier_id' => $barrier
-                ]);
-            }
-
-            // We might have some photos uploaded for this device.  Record them against this device instance.
-            // Each instance of a device shares the same underlying photo file.
-            $File = new \FixometerFile;
-            $images = $File->findImages(env('TBL_DEVICES'), $draftId);
-            foreach ($images as $image) {
-                $xref = Xref::findOrFail($image->idxref);
-                $xref->copy($idDevice);
-            }
-
-            // If the number of devices exceeds set amount then notify admins.
-            $deviceMiscCount = DB::table('devices')->where('category', env('MISC_CATEGORY_ID_POWERED'))->where('event', $eventid)->count() +
-                DB::table('devices')->where('category', env('MISC_CATEGORY_ID_UNPOWERED'))->where('event', $eventid)->count();
-            if ($deviceMiscCount == env('DEVICE_ABNORMAL_MISC_COUNT', 5)) {
-                $notify_users = Fixometer::usersWhoHavePreference('admin-abnormal-devices');
-                Notification::send($notify_users, new AdminAbnormalDevices([
-                    'event_venue' => $event->getEventName(),
-                    'event_url' => url('/party/edit/'.$eventid),
-                ]));
-            }
+        // If the number of devices exceeds set amount then notify admins.
+        $deviceMiscCount = DB::table('devices')->where('category', env('MISC_CATEGORY_ID_POWERED'))->where('event', $eventid)->count() +
+            DB::table('devices')->where('category', env('MISC_CATEGORY_ID_UNPOWERED'))->where('event', $eventid)->count();
+        if ($deviceMiscCount == env('DEVICE_ABNORMAL_MISC_COUNT', 5)) {
+            $notify_users = Fixometer::usersWhoHavePreference('admin-abnormal-devices');
+            Notification::send($notify_users, new AdminAbnormalDevices([
+                'event_venue' => $event->getEventName(),
+                'event_url' => url('/party/edit/'.$eventid),
+            ]));
         }
 
         // We return the device and the stats to save the client another API call to update its store.
@@ -276,6 +316,46 @@ class DeviceController extends Controller {
             'device' => \App\Http\Resources\Device::make($device),
             'stats' => $event->getEventStats()
         ]);
+    }
+
+    /**
+     * The event a device is being added to, or 404/403.  Hosts, network coordinators, admins and confirmed
+     * attendees of the event can add devices.
+     */
+    private function eventForDeviceChange($eventid, $user): Party
+    {
+        $event = Party::findOrFail($eventid);
+
+        if (!Fixometer::userHasEditEventsDevicesPermission($eventid, $user->id)) {
+            abort(403);
+        }
+
+        return $event;
+    }
+
+    /**
+     * Answer a create that has been seen before: the stored device, and nothing else happens.  The same
+     * client_uuid for a different event is not a repeat but a mistake, and is refused.
+     */
+    private function existingDeviceResponse(Device $existing, Party $event): JsonResponse
+    {
+        if ((int) $existing->event !== (int) $event->idevents) {
+            throw ValidationException::withMessages([
+                'client_uuid' => [__('devices.client_uuid_other_event')],
+            ]);
+        }
+
+        return response()->json([
+            'id' => $existing->iddevices,
+            'device' => \App\Http\Resources\Device::make($existing),
+            'stats' => $event->getEventStats()
+        ]);
+    }
+
+    private function isDuplicateKey(QueryException $e): bool
+    {
+        // MySQL/MariaDB report 1062; SQLSTATE 23000 covers the other engines' integrity errors.
+        return ($e->errorInfo[1] ?? null) === 1062 || $e->getCode() === '23000';
     }
 
     /**
@@ -366,7 +446,7 @@ class DeviceController extends Controller {
      *        response=200,
      *        description="Successful operation. Returns the device and the owning event's stats, to save the client another API call to update its store.",
      *        @OA\JsonContent(
-     *            @OA\Property(property="id", type="string", description="The id of the updated device"),
+     *            @OA\Property(property="id", type="integer", description="The id of the updated device"),
      *            @OA\Property(property="device", ref="#/components/schemas/Device"),
      *            @OA\Property(property="stats", type="object", description="Party::getEventStats() for the device's event - the same shape as the stats block on GET /api/v2/events/{id}.",
      *                @OA\Property(property="co2_powered", type="number"),
@@ -475,7 +555,8 @@ class DeviceController extends Controller {
         }
 
         return response()->json([
-            'id' => $iddevices,
+            // The route value is a string; create answers a number.
+            'id' => (int) $iddevices,
             'device' => \App\Http\Resources\Device::make($device),
             'stats' => $event->getEventStats()
         ]);
@@ -702,7 +783,10 @@ class DeviceController extends Controller {
      *      @OA\Parameter(name="id", required=true, in="path", @OA\Schema(type="integer")),
      *      @OA\RequestBody(
      *          required=true,
-     *          @OA\JsonContent(required={"upload_key"}, @OA\Property(property="upload_key", type="string"))
+     *          @OA\JsonContent(
+     *              @OA\Property(property="upload_key", type="string", description="Required unless `client_uuid` names a photo that was already attached."),
+     *              @OA\Property(property="client_uuid", type="string", format="uuid", nullable=true, description="Made up by the caller. Sending the same value again for the same device answers as the first time and adds no second photo; for another device it is a 422 on `client_uuid`.")
+     *          )
      *      ),
      *      @OA\Response(
      *          response=200,
@@ -717,7 +801,7 @@ class DeviceController extends Controller {
      *      @OA\Response(response=422, ref="#/components/responses/ValidationError")
      * )
      */
-    #[UserStory('As a Host, I can add a photo to a device', persona: 'Host', theme: 'Log & edit devices')]
+    #[UserStory('As a Host, I can add a photo to a device, and sending the same photo twice (for example after a lost reply) adds it once', persona: 'Host', theme: 'Log & edit devices')]
     public function uploadImagev2(Request $request, $iddevices): JsonResponse
     {
         $user = $request->user();
@@ -727,6 +811,73 @@ class DeviceController extends Controller {
             abort(403);
         }
 
+        $request->validate([
+            'client_uuid' => 'nullable|uuid',
+        ]);
+        $clientUuid = $request->input('client_uuid');
+
+        if (! $clientUuid) {
+            return $this->attachDeviceImage($request, $device, null);
+        }
+
+        try {
+            // The device row is locked so that two sends of one photo for one device run one after the other:
+            // the second finds the first one's image.
+            return DB::transaction(function () use ($request, $device, $clientUuid) {
+                Device::whereKey($device->iddevices)->lockForUpdate()->first();
+
+                $image = Images::where('client_uuid', $clientUuid)->first();
+
+                if (! $image) {
+                    return $this->attachDeviceImage($request, $device, $clientUuid);
+                }
+
+                // The first attempt's upload key is gone, so it is not validated here.  The new upload a repeat
+                // carries is not wanted any more.
+                $this->discardTusUpload($request->input('upload_key'));
+
+                return response()->json([
+                    'data' => [
+                        'image_url' => url('/uploads/mid_'.$this->imageForThisDevice($image, $device)->path),
+                    ],
+                ]);
+            });
+        } catch (QueryException $e) {
+            // Another device's send of the same client_uuid committed first.
+            if (! $this->isDuplicateKey($e)) {
+                throw $e;
+            }
+
+            throw ValidationException::withMessages([
+                'client_uuid' => [__('devices.client_uuid_other_device')],
+            ]);
+        }
+    }
+
+    /**
+     * An image that already carries a client_uuid counts as done for this device if it is attached to it,
+     * or is attached to no device at all: the photo was removed from this device afterwards (only this endpoint
+     * sets a client_uuid, and the device here has passed the permission check).  An image that is attached to
+     * other devices only was sent for one of those, which is a mistake.
+     */
+    private function imageForThisDevice(Images $image, Device $device): Images
+    {
+        $attachedTo = Xref::where('object', $image->idimages)
+            ->where('object_type', env('TBL_IMAGES'))
+            ->where('reference_type', env('TBL_DEVICES'))
+            ->pluck('reference');
+
+        if ($attachedTo->isNotEmpty() && ! $attachedTo->contains($device->iddevices)) {
+            throw ValidationException::withMessages([
+                'client_uuid' => [__('devices.client_uuid_other_device')],
+            ]);
+        }
+
+        return $image;
+    }
+
+    private function attachDeviceImage(Request $request, Device $device, ?string $clientUuid): JsonResponse
+    {
         $validated = $request->validate([
             'upload_key' => 'required|string',
         ]);
@@ -737,9 +888,7 @@ class DeviceController extends Controller {
         // $clear=false: devices support multiple photos, unlike a group/profile picture.
         $filename = $file->uploadLocalFile($filePath, 'image', $device->iddevices, env('TBL_DEVICES'), false, true, false);
 
-        $cache = Tus::buildCache();
-        $cache->delete($validated['upload_key']);
-        @unlink($filePath);
+        $this->discardTusUpload($validated['upload_key'], $filePath);
 
         if (! $filename) {
             throw ValidationException::withMessages([
@@ -747,11 +896,36 @@ class DeviceController extends Controller {
             ]);
         }
 
+        if ($clientUuid) {
+            // FixometerFile names the file but does not return the row, and its signatures are shared with other
+            // callers, so find the row it just made by that name.
+            Images::where('path', $filename)->orderByDesc('idimages')->limit(1)->update(['client_uuid' => $clientUuid]);
+        }
+
         return response()->json([
             'data' => [
                 'image_url' => url('/uploads/mid_'.$filename),
             ],
         ]);
+    }
+
+    /**
+     * Remove a tus upload and its cache entry.  Does nothing for a key that is not (or no longer) there.
+     */
+    private function discardTusUpload(mixed $uploadKey, ?string $filePath = null): void
+    {
+        // Mixed: a repeat's key is not validated, and a malformed one (an array) must not fail the repeat.
+        if (! is_string($uploadKey) || $uploadKey === '') {
+            return;
+        }
+
+        $cache = Tus::buildCache();
+        $filePath = $filePath ?? ($cache->get($uploadKey, true)['file_path'] ?? null);
+        $cache->delete($uploadKey);
+
+        if ($filePath) {
+            @unlink($filePath);
+        }
     }
 
     /**

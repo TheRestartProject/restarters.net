@@ -21,6 +21,9 @@
     </testsuite>
   </testsuites>
   <php>
+    <!-- Each test runs in its own process and sends a failure back with its call stack. With arguments in it, a stack
+         that holds a model stops the whole run in the parent ("A facade root has not been set.") and no test is named. -->
+    <ini name="zend.exception_ignore_args" value="1"/>
     <env name="APP_ENV" value="testing"/>
     <env name="SENTRY_LARAVEL_DSN" value="" force="true"/>
     <env name="BCRYPT_ROUNDS" value="4"/>

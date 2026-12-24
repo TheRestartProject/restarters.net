@@ -30,6 +30,13 @@ export default class GroupAPI extends BaseAPI {
     return this.$patch(`/api/v2/groups/${id}`, payload)
   }
 
+  // PATCH /api/v2/groups/{id}/theme - the group's own colours:
+  // {accent?, highlight?}, a null value removing that colour. Replies
+  // {data: {theme: {...} | null}}. Hosts, coordinators and administrators.
+  updateTheme(id, theme) {
+    return this.$patch(`/api/v2/groups/${id}/theme`, theme)
+  }
+
   // GET /api/v2/groups/names - {id, name, archived_at} for every group.
   // Currently the only field set (api-contracts-phase-b.md client notes);
   // the location/hosts/restarters/tags/next_event summary fields land with

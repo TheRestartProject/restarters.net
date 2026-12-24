@@ -71,4 +71,5 @@ return [
     'add_groups_warning_none_selected' => 'Pas de repair café(s) sélectionné(s)',
     'none' => 'Aucun',
   ],
+  'theme_logo_missing' => 'Téléversez d\'abord un logo avant de choisir de l\'afficher.',
 ];

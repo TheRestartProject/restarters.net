@@ -13,12 +13,12 @@
 
 .multiselect {
   position: relative;
-  font-family: $font-family-second;
+  font-family: var(--rs-font-form);
   margin: 2px 3px 2px 2px;
   outline: 3px;
 
   &.multiselect--active {
-    border: 3px solid $black !important;
+    border: 3px solid var(--rs-edge) !important;
     outline: 0 !important;
   }
 }
@@ -30,15 +30,15 @@
   gap: 0.25rem;
   min-height: 40px;
   padding: 8px 40px 0 8px;
-  background: #fff;
+  background: var(--rs-paper);
 
   // develop forces square corners on all four sides (_global.scss:547).
-  border-radius: 0 !important;
+  border-radius: var(--rs-radius-control) !important;
 
   // GroupsTable.vue's own rule: `.multiselect__tags { border: 2px solid #222
   // !important }`. Applied to every instance for consistency, as develop's
   // filter bars and forms all render with it.
-  border: 2px solid $black;
+  border: 2px solid var(--rs-edge);
 
   input {
     border: none;
@@ -51,16 +51,16 @@
   gap: 0.35rem;
   margin-bottom: 8px;
   padding: 4px 8px;
-  background: $brand-muted;
-  color: #fff;
-  border-radius: 0;
+  background: var(--rs-muted);
+  color: var(--rs-on-dark);
+  border-radius: var(--rs-radius);
   font-size: 0.9rem;
   line-height: 1.2;
 
   // Callers mark entries they consider invalid - the invite modals flag
   // malformed email addresses this way.
   &--invalid {
-    background: $danger;
+    background: var(--rs-danger);
   }
 }
 
@@ -97,8 +97,8 @@
   right: 0;
   max-height: 240px;
   overflow-y: auto;
-  background: #fff;
-  border: 2px solid $black;
+  background: var(--rs-paper);
+  border: 2px solid var(--rs-edge);
   border-top: none;
 }
 
@@ -116,29 +116,29 @@
   padding: 8px 10px 8px 10px !important;
 
   a {
-    color: #fff;
+    color: var(--rs-on-dark);
   }
 
   &.multiselect__option--highlight {
-    background-color: $brand-muted;
-    color: #fff;
+    background-color: var(--rs-muted);
+    color: var(--rs-on-dark);
 
     &.multiselect__option--selected,
     &::after {
-      background-color: $brand-muted !important;
+      background-color: var(--rs-muted) !important;
     }
   }
 
   &.multiselect__option--selected {
-    color: #fff;
-    background-color: $brand-muted;
+    color: var(--rs-on-dark);
+    background-color: var(--rs-muted);
   }
 
   // Group headings in a grouped list stay plain and bold.
   &.multiselect__option--group.multiselect__option--disabled {
-    background-color: #fff !important;
+    background-color: var(--rs-paper) !important;
     font-weight: bold !important;
-    color: $black !important;
+    color: var(--rs-ink) !important;
   }
 }
 

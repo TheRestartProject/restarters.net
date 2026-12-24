@@ -61,6 +61,8 @@ return [
   'image_delete_success' => 'Merci, l\'image a été supprimée',
   'image_delete_error' => 'Désolé, mais l\'image ne peut pas être supprimée.',
   'image_upload_error' => 'fail - l\'image n\'a pas pu être téléchargée',
+  'client_uuid_other_event' => 'Cette référence d\'objet a déjà été utilisée pour un autre événement.',
+  'client_uuid_other_device' => 'Cette référence de photo a déjà été utilisée pour un autre objet.',
   'unknown_item_type' => 'Vous créez un nouveau type d\'appareil. Etes-vous sûr(e) qu\'un type d\'appareil existant ne convient pas?',
   'unknown_brand' => 'Vous créez une nouvelle marque. Etes-vous sûr(e) qu\'une marque existante ne convient pas?',
   'tooltip_category' => 'Choisissez la catégorie qui correspond le mieux à cet objet. <a target=\'_blank\' rel=\'noopener noreferrer\' href=\'https://talk.restarters.net/t/fixometer-how-to-log-repair-data-from-your-event/1028#heading--category\'>Plus d\'infos à propos de ces catégories...</a>',

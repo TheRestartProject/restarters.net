@@ -463,7 +463,7 @@ label sup {
   background-image: none !important;
   border: none !important;
   border-bottom: 3px solid #b6b6b6 !important;
-  color: #000;
+  color: var(--rs-black);
   border-radius: 0;
   text-transform: none !important;
   letter-spacing: normal;
@@ -474,15 +474,15 @@ label sup {
 input[type='checkbox']:focus + .btn-checkbox {
   background-color: #e4e4e4;
   padding: 16px;
-  color: #000;
+  color: var(--rs-black);
   border-radius: 0;
 }
 
 input[type='checkbox']:checked + .btn-checkbox {
-  background-color: #ffbe5f !important;
+  background-color: var(--rs-highlight) !important;
   padding: 16px;
   border: 0 !important;
-  color: #222 !important;
+  color: var(--rs-highlight-on) !important;
   font-size: 16px;
   border-radius: 0;
 }

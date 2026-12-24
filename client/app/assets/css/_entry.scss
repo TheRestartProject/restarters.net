@@ -7,8 +7,8 @@
 // rounded box the source file suggests. These are the computed values from
 // live, so the Nuxt pages match what users see today.
 .entry-panel {
-  background-color: $white;
-  border: 1px solid rgba(34, 34, 34, 0.125);
+  background-color: var(--rs-paper);
+  border: 1px solid rgba(var(--rs-ink-rgb), 0.125);
   border-radius: 4.5px;
   padding: 40px 15px 50px;
   font-size: 15px;
@@ -30,12 +30,12 @@
   }
 
   a {
-    color: #000;
+    color: var(--rs-black);
   }
 
   .form-control {
-    background-color: $white;
-    font-family: $font-family-second;
+    background-color: var(--rs-paper);
+    font-family: var(--rs-font-form);
     font-size: 15px;
     line-height: 1.5;
   }
@@ -110,8 +110,8 @@
   .card__login.panel,
   .card__content.panel {
     border-radius: 4.5px;
-    border-color: #000;
-    box-shadow: 6px 6px 0 0 #000;
+    border-color: var(--rs-edge-black);
+    box-shadow: var(--rs-shadow-panel-black);
   }
 
   // The form panels (login, recover, reset) share live's 15px base type,
@@ -142,7 +142,7 @@
     }
 
     .form-control {
-      font-family: $font-family-second;
+      font-family: var(--rs-font-form);
       font-size: 15px;
       line-height: 1.5;
       height: 40px;

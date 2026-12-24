@@ -518,11 +518,11 @@ function sortCaretClass(key) {
 }
 
 .sort-carets--asc .sort-caret--up {
-  border-bottom-color: #000;
+  border-bottom-color: var(--rs-black);
 }
 
 .sort-carets--desc .sort-caret--down {
-  border-top-color: #000;
+  border-top-color: var(--rs-black);
 }
 
 .groups-table-photo-col {
@@ -533,7 +533,7 @@ function sortCaretClass(key) {
   width: 50px;
   height: 50px;
   object-fit: cover;
-  border: 1px solid #000;
+  border: 1px solid var(--rs-edge-black);
 }
 
 .tag-badge {

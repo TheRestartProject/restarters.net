@@ -511,7 +511,7 @@ defineExpose({ submit })
       <BCard v-if="canModerate || canNetwork" no-body class="group-admin group-form-admin mt-3">
         <BCardHeader class="d-flex align-items-center gap-2">
           <svg width="18" height="18" viewBox="0 0 15 15" xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd" clip-rule="evenodd" aria-hidden="true">
-            <g fill="#0394a6">
+            <g class="rs-fill-accent">
               <path d="M7.5 1.58a5.941 5.941 0 0 1 5.939 5.938A5.942 5.942 0 0 1 7.5 13.457a5.942 5.942 0 0 1-5.939-5.939A5.941 5.941 0 0 1 7.5 1.58zm0 3.04a2.899 2.899 0 1 1-2.898 2.899A2.9 2.9 0 0 1 7.5 4.62z" />
               <ellipse cx="6.472" cy=".217" rx=".274" ry=".217" />
               <ellipse cx="8.528" cy=".217" rx=".274" ry=".217" />
@@ -687,5 +687,10 @@ defineExpose({ submit })
     grid-row: 8 / 9;
     grid-column: 1 / 3;
   }
+}
+
+// The admin card's icon follows the brand accent.
+.rs-fill-accent {
+  fill: var(--rs-accent);
 }
 </style>

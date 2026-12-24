@@ -3,6 +3,7 @@ import LoadingPlaceholder from '~/components/LoadingPlaceholder.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '~/composables/useAuth.js'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 import { useEventsStore } from '~/stores/events.js'
 import { useGroupsStore } from '~/stores/groups.js'
 import EventForm from '~/components/events/EventForm.vue'
@@ -24,6 +25,11 @@ const eventsStore = useEventsStore()
 
 const initialGroupId = computed(() => (route.params.group_id ? Number(route.params.group_id) : null))
 const isAdmin = computed(() => hasRole('Administrator'))
+
+// A preselected group's colours show on the form; with none preselected the
+// page keeps the site's look.
+const preselectedGroup = ref(null)
+useGroupTheme(preselectedGroup)
 
 const groupOptions = ref([])
 const groupsLoading = ref(true)
@@ -63,6 +69,13 @@ async function load() {
 }
 
 onMounted(load)
+
+onMounted(async () => {
+  if (initialGroupId.value) {
+    // Best effort: without the group the page simply keeps the site's look.
+    preselectedGroup.value = await groupsStore.fetchDetails(initialGroupId.value)
+  }
+})
 
 function retry() {
   void load()

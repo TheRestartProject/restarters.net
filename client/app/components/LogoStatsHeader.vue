@@ -87,21 +87,21 @@ const stats = computed(() => {
   margin: 0 -15px 30px;
 
   &__stat {
-    border-right: 1px solid #000;
+    border-right: 1px solid var(--rs-edge-black);
     padding: 0 10px;
     white-space: nowrap;
     width: auto;
     flex: 0 0 auto;
 
     &:last-child {
-      border-right: 1px solid #000;
+      border-right: 1px solid var(--rs-edge-black);
     }
   }
 
   .stat-header {
     font-family: 'Open Sans', sans-serif;
     margin: 0;
-    color: #222;
+    color: var(--rs-ink);
     font-size: 14px;
     line-height: 1;
     white-space: nowrap;

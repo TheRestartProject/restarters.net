@@ -10,33 +10,33 @@
 
   .list-group-item {
     font-size: 20px;
-    color: $brand;
-    border: 1px solid #d9d9d9;
+    color: var(--rs-link);
+    border: 1px solid var(--rs-line);
     border-top: 0;
     border-radius: 0;
     margin: 0;
 
     &:hover {
       text-decoration: underline;
-      background-color: #fff;
+      background-color: var(--rs-paper);
     }
 
     &:focus,
     &:active {
       text-decoration: none;
-      outline: 2px solid #222;
-      background-color: #fff;
+      outline: 2px solid var(--rs-edge);
+      background-color: var(--rs-paper);
     }
 
     &:first-child {
-      border-top: 1px solid #d9d9d9;
+      border-top: 1px solid var(--rs-line);
     }
 
     &.active {
-      color: $brand;
-      outline: 2px solid #222;
-      background-color: $brand-orange;
-      border-color: $brand-orange;
+      color: var(--rs-accent-text);
+      outline: 2px solid var(--rs-edge);
+      background-color: var(--rs-highlight);
+      border-color: var(--rs-highlight);
       border-radius: 2px;
     }
   }

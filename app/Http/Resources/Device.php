@@ -191,6 +191,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *         maxLength=255,
  *         example="REP1234"
  *     ),
+ *     @OA\Property(
+ *         property="client_uuid",
+ *         title="client_uuid",
+ *         description="Made up by the app that created this device, so that sending the same create twice makes one device. Null for devices created any other way.",
+ *         type="string",
+ *         format="uuid",
+ *         nullable=true,
+ *         example="0b3a1d52-6d1f-4a0e-9f5e-2a0c9a6a3c11"
+ *     ),
  * )
  */
 
@@ -224,6 +233,7 @@ class Device extends JsonResource
             'short_problem' => $this->getShortProblem(),
             'notes' => $this->notes,
             'reference' => $this->reference,
+            'client_uuid' => $this->client_uuid,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->created_at->toIso8601String(),
         ];

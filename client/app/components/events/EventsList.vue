@@ -257,7 +257,7 @@ function sortHint(key) {
   position: sticky;
   top: 0;
   z-index: 2;
-  background-color: #fff;
+  background-color: var(--rs-paper);
 }
 
 .col-icon {
@@ -296,10 +296,10 @@ function sortHint(key) {
 }
 
 .sort-carets--asc .sort-caret--up {
-  border-bottom-color: #000;
+  border-bottom-color: var(--rs-black);
 }
 
 .sort-carets--desc .sort-caret--down {
-  border-top-color: #000;
+  border-top-color: var(--rs-black);
 }
 </style>

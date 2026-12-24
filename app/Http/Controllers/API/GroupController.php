@@ -19,6 +19,7 @@ use App\Notifications\NewGroupWithinRadius;
 use App\EventsUsers;
 use App\Party;
 use App\Role;
+use App\Services\ThemeSettings;
 use App\Rules\Timezone;
 use App\User;
 use App\UserGroups;
@@ -977,6 +978,14 @@ class GroupController extends Controller
 
                 foreach ($audit->getModified() as $attribute => $modified) {
                     $key = 'group-audits.'.$audit->event.'.modified.'.$attribute;
+
+                    if ($attribute === 'theme') {
+                        // Stored as JSON; shown as "accent #c2410c, highlight none".
+                        $modified = array_map(fn ($value) => ThemeSettings::describe(
+                            is_string($value) ? json_decode($value, true) : $value
+                        ), is_array($modified) ? $modified : []);
+                    }
+
                     // Both the old and new values are user-entered (a group name, an event description) and
                     // the line is rendered unescaped by the client.
                     $line = __($key, \App\Helpers\Fixometer::escapeTranslationValues(is_array($modified) ? $modified : []));
@@ -1601,5 +1610,61 @@ class GroupController extends Controller
             $email,
             $archived_at
         ];
+    }
+
+    /**
+     * @OA\Patch(
+     *      path="/api/v2/groups/{id}/theme",
+     *      operationId="updateGroupTheme",
+     *      tags={"Groups"},
+     *      summary="Set a group's own colours",
+     *      description="Sets or removes the group's accent and highlight colours, which show on the group's own pages. Send JSON; a null value removes that colour, and a group with no colours left has a null theme. Any other key is refused. An accent needs a contrast of at least 3:1 with white and a highlight at least 1.25:1. Requires an Administrator, a host of the group, or a coordinator of one of the group's networks.",
+     *      security={{"apiToken":{}}},
+     *      @OA\Parameter(name="id", description="Group id", required=true, in="path", @OA\Schema(type="integer")),
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\JsonContent(
+     *              @OA\Property(property="accent", type="string", nullable=true, example="#c2410c"),
+     *              @OA\Property(property="highlight", type="string", nullable=true, example="#ffbe5f")
+     *          )
+     *      ),
+     *      @OA\Response(
+     *          response=200,
+     *          description="The group's colours after the change",
+     *          @OA\JsonContent(@OA\Property(property="data", type="object",
+     *              @OA\Property(property="theme", type="object", nullable=true,
+     *                  @OA\Property(property="accent", type="string"),
+     *                  @OA\Property(property="highlight", type="string")
+     *              )
+     *          ))
+     *      ),
+     *      @OA\Response(response=401, ref="#/components/responses/Unauthenticated"),
+     *      @OA\Response(response=403, ref="#/components/responses/Forbidden"),
+     *      @OA\Response(response=404, ref="#/components/responses/NotFound"),
+     *      @OA\Response(response=415, description="The request was not sent as JSON"),
+     *      @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     * )
+     */
+    #[UserStory('As a Host, I can choose my group\'s colours', persona: 'Host', theme: 'Create & manage groups')]
+    public function updateGroupThemev2(Request $request, $idGroup): JsonResponse
+    {
+        $user = $this->getUser();
+
+        $group = Group::findOrFail($idGroup);
+
+        // The same people who may edit the group itself.
+        $isHostOfGroup = Fixometer::userHasEditGroupPermission($idGroup, $user->id);
+
+        if (! Fixometer::hasRole($user, 'Administrator') && ! $isHostOfGroup && ! $user->isCoordinatorForGroup($group)) {
+            abort(403);
+        }
+
+        abort_unless($request->isJson(), 415, 'Send the colours as JSON');
+
+        $changes = ThemeSettings::validate(ThemeSettings::GROUP, ThemeSettings::bodyFrom($request));
+        $group->theme = ThemeSettings::apply($group->theme, $changes);
+        $group->save();
+
+        return response()->json(['data' => ['theme' => $group->theme]]);
     }
 }

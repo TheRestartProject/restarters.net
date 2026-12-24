@@ -96,14 +96,14 @@ function download() {
    with !important, so without it the selected platform was white on white. */
 .stats-share-buttons :deep(.btn) {
   font-size: 12px;
-  color: #000 !important;
-  background-color: #fff !important;
+  color: var(--rs-black) !important;
+  background-color: var(--rs-paper) !important;
 }
 
 .stats-share-buttons :deep(.btn.active) {
-  color: #fff !important;
-  background-color: #000 !important;
-  box-shadow: 5px 5px 0 0 #222 !important;
+  color: var(--rs-on-dark) !important;
+  background-color: var(--rs-black) !important;
+  box-shadow: var(--rs-shadow-btn) !important;
 }
 
 @media (max-width: 575.98px) {

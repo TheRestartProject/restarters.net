@@ -235,12 +235,12 @@ async function confirmRemove() {
 
 /* develop's GroupVolunteer.vue .profile: 40x40 avatar with a thin border. */
 .volunteer-avatar {
-  border: 1px solid #000;
+  border: 1px solid var(--rs-edge-black);
 }
 
 /* develop's GroupVolunteer.vue .star/.faded. */
 .skill-star {
-  color: #6c757d;
+  color: var(--rs-muted);
 }
 
 .skill-star--faded {
@@ -251,7 +251,7 @@ async function confirmRemove() {
    badge/pill background. $brand-light is #4aaebc - NOT $brand/#0394a6. */
 .host-label {
   text-transform: uppercase;
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
 }
 
 /* develop's GroupVolunteer.vue .edit-dropdown: an icon-only, borderless

@@ -45,6 +45,9 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('wordpress:event:create_failed')->daily();
 
+        // Uploads that were never attached to anything would otherwise stay for ever.
+        $schedule->command('tus:purge')->daily();
+
         // Rebuilds at most daily; hourly so that a new machine gets the file soon after it starts.
         $schedule->command('export:repair-data')->hourly()->withoutOverlapping();
     }

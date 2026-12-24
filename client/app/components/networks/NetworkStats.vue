@@ -63,8 +63,8 @@ function formatWeight(value) {
 }
 
 .stat-box {
-  background: #fff;
-  border: 2px solid #000;
+  background: var(--rs-paper);
+  border: 2px solid var(--rs-edge-black);
   padding: 1rem;
   text-align: center;
 }
@@ -75,12 +75,12 @@ function formatWeight(value) {
   // $brand-light from app/assets/css/_variables.scss, hardcoded here as
   // other components already do in scoped styles (no global variable
   // import wired up for component <style> blocks).
-  color: #4aaebc;
+  color: var(--rs-accent-soft-text);
 }
 
 .stat-label {
   font-size: 0.875rem;
-  color: #6c757d;
+  color: var(--rs-muted);
   text-transform: uppercase;
 }
 </style>

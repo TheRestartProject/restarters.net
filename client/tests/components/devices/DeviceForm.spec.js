@@ -15,7 +15,7 @@ const BFormGroupStub = {
 const BAlertStub = { template: '<div><slot /></div>' }
 const BButtonStub = { template: '<button v-bind="$attrs"><slot /></button>' }
 const DevicePhotosStub = {
-  props: ['eventId', 'deviceId', 'images', 'readonly'],
+  props: ['eventId', 'deviceId', 'images', 'readonly', 'pendingImages', 'label'],
   template: '<div data-testid="device-photos-stub" :data-readonly="readonly" />',
 }
 // Same shape as DevicesSearchTable.spec.js's BModalStub.
@@ -870,5 +870,92 @@ describe('components/devices/DeviceForm', () => {
       expect(store.deleteDevice).not.toHaveBeenCalled()
       expect(wrapper.find('[data-modal-title]').exists()).toBe(false)
     })
+  })
+})
+
+describe('components/devices/DeviceForm with the offline layer', () => {
+  let store
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('useNuxtApp', () => ({ $api: { device: {} } }))
+    store = useDevicesStore()
+    seedMeta(store)
+  })
+
+  it('tells the store a form is open while it is mounted, so a refresh waits', async () => {
+    store.formOpened = vi.fn()
+    store.formClosed = vi.fn()
+
+    const wrapper = mountForm()
+    expect(store.formOpened).toHaveBeenCalledWith(5)
+    expect(store.formClosed).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+    expect(store.formClosed).toHaveBeenCalledWith(5)
+  })
+
+  it('a refresh asked for while the form is open runs when it closes', async () => {
+    store.refreshEvent = vi.fn().mockResolvedValue()
+    const wrapper = mountForm()
+    store.refreshWaiting[5] = true
+
+    wrapper.unmount()
+    await Promise.resolve()
+
+    expect(store.refreshEvent).toHaveBeenCalledWith(5)
+  })
+
+  it('a save kept for later behaves as any save: the form reports it saved', async () => {
+    store.addDevice = vi.fn().mockResolvedValue({ device: { id: -3, sync: 'queued' }, stats: null, queued: true })
+    const wrapper = mountForm()
+
+    await chooseOption(wrapper, 'device-form-category', '10')
+    await wrapper.find('[data-testid="device-form"]').trigger('submit')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('saved')[0][0]).toMatchObject({ id: -3 })
+    expect(wrapper.find('[data-testid="device-form-error"]').exists()).toBe(false)
+  })
+
+  it('with a quantity above 1 every create that is kept for later counts as saved', async () => {
+    store.addDevice = vi
+      .fn()
+      .mockResolvedValueOnce({ device: { id: -1 }, stats: null, queued: true })
+      .mockResolvedValueOnce({ device: { id: 101 }, stats: {} })
+      .mockResolvedValueOnce({ device: { id: -3 }, stats: null, queued: true })
+    const wrapper = mountForm()
+
+    await chooseOption(wrapper, 'device-form-category', '10')
+    await wrapper.find('[data-testid="device-form-quantity"]').setValue('3')
+    await wrapper.find('[data-testid="device-form"]').trigger('submit')
+    await wrapper.vm.$nextTick()
+
+    expect(store.addDevice).toHaveBeenCalledTimes(3)
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="device-form-error"]').exists()).toBe(false)
+  })
+
+  it('a refused save shows the form error and keeps what was typed', async () => {
+    store.updateDevice = vi.fn().mockRejectedValue({ status: 422 })
+    const wrapper = mountForm({ device: { id: -3, item_type: 'Kettle', category: { id: 10 }, images: [], sync: 'failed' } })
+
+    await wrapper.find('[data-testid="device-form-brand"]').setValue('Typed brand')
+    await wrapper.find('[data-testid="device-form"]').trigger('submit')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[data-testid="device-form-error"]').exists()).toBe(true)
+    expect(wrapper.emitted('saved')).toBeFalsy()
+    expect(wrapper.find('[data-testid="device-form-brand"]').element.value).toBe('Typed brand')
+  })
+
+  it('gives the photos the item\'s waiting photos and a name', () => {
+    const wrapper = mountForm({
+      device: { id: -3, item_type: 'Laptop', brand: 'Acer', category: { id: 10 }, images: [], pending_images: [{ photoId: 'p1', state: 'queued' }] },
+    })
+
+    const photos = wrapper.findComponent(DevicePhotosStub)
+    expect(photos.props('pendingImages')).toEqual([{ photoId: 'p1', state: 'queued' }])
+    expect(photos.props('label')).toBe('Laptop, Acer')
   })
 })

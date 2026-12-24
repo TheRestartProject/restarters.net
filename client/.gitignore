@@ -26,3 +26,6 @@ logs
 .env.*
 !.env.example
 test-results
+
+# Android build output (scripts/build-android.sh)
+dist-android

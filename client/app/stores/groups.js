@@ -512,6 +512,25 @@ export const useGroupsStore = defineStore('groups', {
       return returnedId
     },
 
+    // PATCH /api/v2/groups/{id}/theme: the group's own colours. The loaded
+    // group (and a cached details entry) takes the saved theme, which is what
+    // the page's useGroupTheme follows, so the page changes colour at once.
+    async updateTheme(id, theme) {
+      const { $api } = useNuxtApp()
+      const { data } = await $api.group.updateTheme(id, theme)
+      const saved = data.theme ?? null
+
+      if (this.current.data && this.current.data.id === id) {
+        this.current.data = { ...this.current.data, theme: saved }
+      }
+
+      if (this.details[id]) {
+        this.details = { ...this.details, [id]: { ...this.details[id], theme: saved } }
+      }
+
+      return data
+    },
+
     // GET /api/v2/groups/tags (already implemented server-side -
     // API\GroupController::listTagsv2). Role-filtered server-side.
     async fetchTags() {

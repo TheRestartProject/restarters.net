@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-11-24T15:06:02Z",
+    "generatedAt": "2026-12-09T14:31:52Z",
     "features": {
         "Administration": {
             "description": "Platform administration and configuration",
@@ -335,6 +335,10 @@
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDeviceResourceCarriesClientUuid"
+                        },
+                        {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
                             "test": "testGetDevice"
                         },
@@ -395,22 +399,91 @@
                     "tests": []
                 },
                 {
-                    "story": "As a Host, I can add a photo to a device",
+                    "story": "As a Host, I can add a photo to a device, and sending the same photo twice (for example after a lost reply) adds it once",
                     "persona": "Host",
                     "theme": "Log & edit devices",
                     "method": "DeviceController::uploadImagev2",
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testAttachingTwiceWithOneClientUuidLeavesOnePhotoAndCleansTheSecondUpload"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatAnswersWithoutAUsableUploadKey"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatWithAMalformedUploadKeyStillAnswersAsARepeat"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatAfterThePhotoWasRemovedFromTheDeviceDoesNotAttachItAgain"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testClientUuidAttachedToAnotherDeviceIsRefused"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testPermissionIsCheckedBeforeTheClientUuidLookup"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testAttachClientUuidMustBeAUuidAndIsOptional"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDevicePhotosCarryTheirClientUuidOrNull"
+                        }
+                    ]
                 },
                 {
-                    "story": "As a Restarter, I can log a device repair at an event I attended",
+                    "story": "As a Restarter, I can log a device repair at an event I attended, and sending the same repair twice (for example after a lost reply) logs it once",
                     "persona": "Restarter",
                     "theme": "Log & edit repairs",
                     "method": "DeviceController::createDevicev2",
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreatingTwiceWithOneClientUuidLeavesOneDeviceAndNoRepeatedSideEffects"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testSameClientUuidForAnotherEventIsRefusedOnClientUuid"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatWhoseOtherFieldsNoLongerValidateStillGetsTheExistingDevice"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testRepeatIsStillRefusedForSomeoneWithNoPermissionOnTheEvent"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreatingWithoutClientUuidIsUnchanged"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testClientUuidMustBeAUuid"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDeviceResourceCarriesClientUuid"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testLosingTheUniqueKeyRaceAnswersAsARepeat"
+                        },
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreateAndUpdateBothAnswerWithANumericId"
+                        },
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
                             "test": "testCreateWithUnknownCategory"
@@ -523,6 +596,10 @@
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testCreateAndUpdateBothAnswerWithANumericId"
+                        },
+                        {
                             "file": "tests/Feature/Devices/CategoryTest.php",
                             "test": "testCategoryChange"
                         },
@@ -552,6 +629,10 @@
                     "class": "App\\Http\\Controllers\\API\\DeviceController",
                     "file": "app/Http/Controllers/API/DeviceController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDeviceResourceCarriesClientUuid"
+                        },
                         {
                             "file": "tests/Feature/Devices/APIv2DeviceTest.php",
                             "test": "testGetDevice"
@@ -665,7 +746,12 @@
                     "method": "EventController::devicesv2",
                     "class": "App\\Http\\Controllers\\API\\EventController",
                     "file": "app/Http/Controllers/API/EventController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testDevicePhotosCarryTheirClientUuidOrNull"
+                        }
+                    ]
                 },
                 {
                     "story": "As a Guest, I can view event details via the API",
@@ -675,6 +761,10 @@
                     "class": "App\\Http\\Controllers\\API\\EventController",
                     "file": "app/Http/Controllers/API/EventController.php",
                     "tests": [
+                        {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
                         {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetEventsForGroup"
@@ -694,6 +784,10 @@
                         {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testEmptyNetworkData"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testEventEmbedsTheGroupThemeOnlyWhenSet"
                         }
                     ]
                 },
@@ -1403,6 +1497,10 @@
                     "file": "app/Http/Controllers/API/EventController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
+                        {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetEventsForGroup"
                         },
@@ -1421,6 +1519,10 @@
                         {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testEmptyNetworkData"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testEventEmbedsTheGroupThemeOnlyWhenSet"
                         }
                     ]
                 },
@@ -1469,6 +1571,10 @@
                         {
                             "file": "tests/Feature/Groups/GroupAuditsLimitTest.php",
                             "test": "testOnlyTheLatestHundredChangesAreSent"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testThemeChangeShowsInTheGroupLog"
                         }
                     ]
                 },
@@ -1606,6 +1712,10 @@
                     "file": "app/Http/Controllers/API/GroupController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
+                        {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetWithTheTokenInThePath"
                         },
@@ -1632,6 +1742,10 @@
                         {
                             "file": "tests/Feature/Groups/APIv2GroupTest.php",
                             "test": "testArchived"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testGroupResourceCarriesTheTheme"
                         }
                     ]
                 },
@@ -1824,6 +1938,60 @@
                     ]
                 },
                 {
+                    "story": "As a Host, I can choose my group's colours",
+                    "persona": "Host",
+                    "theme": "Create & manage groups",
+                    "method": "GroupController::updateGroupThemev2",
+                    "class": "App\\Http\\Controllers\\API\\GroupController",
+                    "file": "app/Http/Controllers/API/GroupController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testAdministratorCanSetColours"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testHostOfTheGroupCanSetColours"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testCoordinatorOfTheGroupsNetworkCanSetColours"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testOthersCannotSetColours"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testSignedOutCannotSetColours"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testBadThemesAreRefused"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testTheErrorNamesTheProblem"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testNullRemovesAKeyAndAnEmptyThemeIsNull"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testAnUnreadableBodyIsRefusedNotTreatedAsASave"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testAnEmptyObjectIsAHarmlessNoOp"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testAFormBodyIsRefusedAsUnsupportedMediaType"
+                        }
+                    ]
+                },
+                {
                     "story": "As a Host, I can update my group via the API",
                     "persona": "Host",
                     "theme": "Create & manage groups",
@@ -1898,6 +2066,10 @@
                         {
                             "file": "tests/Feature/Groups/GroupEditTest.php",
                             "test": "edit_email"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testEditingTheGroupDoesNotClearTheTheme"
                         },
                         {
                             "file": "tests/Feature/Users/GroupsNearbyTest.php",
@@ -2257,6 +2429,10 @@
                     "file": "app/Http/Controllers/API/GroupController.php",
                     "tests": [
                         {
+                            "file": "tests/Feature/Devices/APIv2DeviceRepeatSafeTest.php",
+                            "test": "testEventAndGroupImagePayloadsStillValidate"
+                        },
+                        {
                             "file": "tests/Feature/Events/APIv2EventTest.php",
                             "test": "testGetWithTheTokenInThePath"
                         },
@@ -2283,6 +2459,10 @@
                         {
                             "file": "tests/Feature/Groups/APIv2GroupTest.php",
                             "test": "testArchived"
+                        },
+                        {
+                            "file": "tests/Feature/Groups/GroupThemeTest.php",
+                            "test": "testGroupResourceCarriesTheTheme"
                         }
                     ]
                 },
@@ -2346,7 +2526,7 @@
                     ]
                 }
             ],
-            "storyCount": 48,
+            "storyCount": 49,
             "personas": [
                 "Admin",
                 "Guest",
@@ -2463,6 +2643,10 @@
                         {
                             "file": "tests/Feature/Networks/NetworkTest.php",
                             "test": "network_page"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testNetworkResourceCarriesTheTheme"
                         }
                     ]
                 },
@@ -2552,6 +2736,60 @@
                         {
                             "file": "tests/Feature/Networks/NetworkTest.php",
                             "test": "admins_can_edit"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testReportingUrlStaysAdministratorOnly"
+                        }
+                    ]
+                },
+                {
+                    "story": "As a NetworkCoordinator, I can choose my network's look and colours",
+                    "persona": "NetworkCoordinator",
+                    "theme": "Network management",
+                    "method": "NetworkController::updateThemev2",
+                    "class": "App\\Http\\Controllers\\API\\NetworkController",
+                    "file": "app/Http/Controllers/API/NetworkController.php",
+                    "tests": [
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testAdministratorCanSetTheLookAndColours"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testCoordinatorOfThatNetworkCanSetIt"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testOthersCannotSetIt"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testBadThemesAreRefused"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testLogoCanBeShownOnceUploaded"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testNullRemovesAKeyAndAnEmptyThemeIsNull"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testChangesAreLogged"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testAnUnreadableBodyIsRefusedNotTreatedAsASave"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testAnEmptyObjectIsAHarmlessNoOp"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testAFormBodyIsRefusedAsUnsupportedMediaType"
                         }
                     ]
                 },
@@ -2638,11 +2876,15 @@
                         {
                             "file": "tests/Feature/Networks/NetworkTest.php",
                             "test": "network_page"
+                        },
+                        {
+                            "file": "tests/Feature/Networks/NetworkThemeTest.php",
+                            "test": "testNetworkResourceCarriesTheTheme"
                         }
                     ]
                 }
             ],
-            "storyCount": 22,
+            "storyCount": 23,
             "personas": [
                 "Admin",
                 "Guest",
@@ -3366,6 +3608,34 @@
                         {
                             "file": "tests/Feature/Networks/SiteNetworkTest.php",
                             "test": "testLoadingTheMainSiteRecordsRestartersAsTheUsersNetwork"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testSiteWithNoThemeHasANullTheme"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testSiteCarriesItsThemeWithNullsForUnsetKeys"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testLogoIsTheUploadedOneOnlyWhenChosenAndPresent"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testUploadedLogoOnANetworkWithoutABuiltInLogo"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testTheAppKeepsTheUsersNetworkAndShowsItsSite"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testTheAppShowsRestartersWhenSignedOutOrUnset"
+                        },
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testWebOriginsBehaveAsBefore"
                         }
                     ]
                 },
@@ -3376,7 +3646,12 @@
                     "method": "SessionController::patchSessionv2",
                     "class": "App\\Http\\Controllers\\API\\SessionController",
                     "file": "app/Http/Controllers/API/SessionController.php",
-                    "tests": []
+                    "tests": [
+                        {
+                            "file": "tests/Feature/SessionSiteThemeTest.php",
+                            "test": "testPatchingTheSessionFromTheAppShowsTheUsersSite"
+                        }
+                    ]
                 },
                 {
                     "story": "As a Guest, I can view the registration page",
@@ -3859,7 +4134,7 @@
                 "Events",
                 "Groups"
             ],
-            "storyCount": 33
+            "storyCount": 34
         },
         "NetworkCoordinator": {
             "features": [
@@ -3867,7 +4142,7 @@
                 "Groups",
                 "Networks"
             ],
-            "storyCount": 12
+            "storyCount": 13
         },
         "RepairDirectoryAdmin": {
             "features": [
@@ -3899,7 +4174,7 @@
         }
     },
     "coverage": {
-        "annotatedStories": 256,
-        "storiesWithTests": 113
+        "annotatedStories": 258,
+        "storiesWithTests": 118
     }
 }

@@ -211,12 +211,12 @@ const yearsVolunteered = computed(() => Math.round((10 * (props.impactData?.hour
   height: 100%;
   padding: 1rem 0.5rem;
   text-align: center;
-  background-color: #fff;
+  background-color: var(--rs-paper);
   // Match the live site: near-black card border + offset shadow, with only
   // the value text in teal (legacy StatsValue.vue's .hasBorder uses $black).
   // $shadow (assets/css/_variables.scss) is 5px.
-  border: 1px solid #222;
-  box-shadow: 5px 5px 0 #222;
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -231,7 +231,7 @@ const yearsVolunteered = computed(() => Math.round((10 * (props.impactData?.hour
 .stat-card__count {
   font-size: 2rem;
   font-weight: bold;
-  color: var(--bs-primary, #0394a6);
+  color: var(--bs-primary, var(--rs-accent-text));
 }
 
 .stat-card__label {
@@ -240,7 +240,7 @@ const yearsVolunteered = computed(() => Math.round((10 * (props.impactData?.hour
 }
 
 .stat-card__description {
-  border-top: 3px dashed #222;
+  border-top: 3px var(--rs-rule-style) var(--rs-edge);
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   font-size: 0.85rem;

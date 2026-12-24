@@ -59,8 +59,16 @@ const activeTab = ref('powered')
 const addingPowered = ref(false)
 const addingUnpowered = ref(false)
 
+// Items kept on the phone and not yet on the site (rows carry `sync` only then).
+const unsentCount = computed(() => props.devices.filter((d) => d.sync).length)
+
 const powered = computed(() => props.devices.filter((d) => d.category?.powered))
 const unpowered = computed(() => props.devices.filter((d) => !d.category?.powered))
+
+// A section that holds a waiting item opens by itself on a phone, so the
+// "waiting to send" marks are seen without a tap.
+const poweredHasUnsent = computed(() => powered.value.some((d) => d.sync))
+const unpoweredHasUnsent = computed(() => unpowered.value.some((d) => d.sync))
 
 function round(n) {
   return Math.round(n || 0)
@@ -73,7 +81,7 @@ function onAdded() {
 </script>
 
 <template>
-  <CollapsibleSection id="devices-section" collapsed-on-mobile data-testid="event-devices">
+  <CollapsibleSection id="devices-section" :collapsed-on-mobile="unsentCount === 0" data-testid="event-devices">
     <template #title>
       <h2 class="mb-0 d-flex align-items-center">
         <!-- Gap 23: EventDevices.vue pairs the heading with a TV icon
@@ -82,6 +90,11 @@ function onAdded() {
         {{ t('devices.title_items_at_event') }}
         <span class="fw-normal ms-1">({{ devices.length }})</span>
       </h2>
+      <!-- In the title, not the body: on a phone the body is collapsed until
+           tapped, and this must be seen without opening anything. -->
+      <p v-if="unsentCount > 0" class="event-devices-notice mt-2" role="status" data-testid="event-devices-unsent-notice">
+        {{ t('client.offline.event_notice', { n: unsentCount }, unsentCount) }}
+      </p>
     </template>
 
     <!-- Stale-while-revalidate: only swap to the spinner when there is no
@@ -191,7 +204,7 @@ function onAdded() {
       </div>
 
       <div class="d-block d-md-none" data-testid="event-devices-mobile">
-        <CollapsibleSection collapsed-on-mobile data-testid="event-devices-powered-mobile">
+        <CollapsibleSection :collapsed-on-mobile="!poweredHasUnsent" data-testid="event-devices-powered-mobile">
           <template #title>
             <div class="d-flex justify-content-between align-items-center small">
               <div><b>{{ t('devices.title_powered') }}</b></div>
@@ -223,7 +236,7 @@ function onAdded() {
           />
         </CollapsibleSection>
 
-        <CollapsibleSection collapsed-on-mobile data-testid="event-devices-unpowered-mobile">
+        <CollapsibleSection :collapsed-on-mobile="!unpoweredHasUnsent" data-testid="event-devices-unpowered-mobile">
           <template #title>
             <div class="d-flex justify-content-between align-items-center small">
               <div><b>{{ t('devices.title_unpowered') }}</b></div>
@@ -260,6 +273,14 @@ function onAdded() {
 </template>
 
 <style scoped lang="scss">
+.event-devices-notice {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--rs-highlight);
+  background: var(--rs-highlight-wash);
+  color: var(--rs-ink);
+}
+
 .devices-title-icon {
   width: 20px;
 }
@@ -296,7 +317,7 @@ function onAdded() {
     display: grid;
     grid-template-columns: 1fr 1fr;
     padding-bottom: 0.3rem;
-    border-bottom: 1px solid #222;
+    border-bottom: 1px solid var(--rs-edge);
   }
 
   .event-devices-table :deep(tbody tr:not(.device-row-editing) > td) {

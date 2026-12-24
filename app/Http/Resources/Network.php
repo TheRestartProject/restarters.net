@@ -202,6 +202,18 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *          format="date-time",
  *     ),
  *     @OA\Property(
+ *          property="theme",
+ *          title="theme",
+ *          description="The network's own look, colours and logo choice, or null when it has set none.",
+ *          type="object",
+ *          nullable=true,
+ *          @OA\Property(property="preset", type="string", enum={"classic","modern"}),
+ *          @OA\Property(property="accent", type="string", example="#0f766e"),
+ *          @OA\Property(property="highlight", type="string", example="#ffbe5f"),
+ *          @OA\Property(property="logo", type="boolean", description="Show the uploaded logo in place of the Restarters wordmark"),
+ *          @OA\Property(property="groups", type="boolean", description="Whether the network's groups' own colours show")
+ *     ),
+ *     @OA\Property(
  *          property="coordinators",
  *          title="coordinators",
  *          description="The coordinators of this network.",
@@ -231,6 +243,7 @@ class Network extends JsonResource
             'reporting_url' => $this->reporting_url,
             'shortname' => $this->shortname,
             'default_language' => $this->default_language,
+            'theme' => $this->theme ?: null,
             // Calculating the stats walks every device of every past event in the network, so callers that
             // show the network before its stats (the network page) can leave them out and fetch them separately.
             'stats' => $this->when($request->boolean('includeStats', true), fn () => $this->resource->stats()),

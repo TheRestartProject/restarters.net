@@ -1,0 +1,140 @@
+{
+  "_comment": "Shared by the client's colour tests and the server's: each colour with whether it is acceptable as a group/network accent (contrast with #ffffff at least 3) and as a highlight (at least 1.25). Format is #rrggbb in either case.",
+  "colours": [
+    {
+      "hex": "#ffffff",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#fefefe",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#ffff00",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#ffd1dc",
+      "accentOk": false,
+      "highlightOk": true
+    },
+    {
+      "hex": "#ffbe5f",
+      "accentOk": false,
+      "highlightOk": true
+    },
+    {
+      "hex": "#0394a6",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#c2410c",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#7c3aed",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#000000",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#808080",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#949494",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#959595",
+      "accentOk": false,
+      "highlightOk": true
+    },
+    {
+      "hex": "#767676",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "#f0f0f0",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#e6e6e6",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#e5e5e5",
+      "accentOk": false,
+      "highlightOk": true
+    },
+    {
+      "hex": "#cccccc",
+      "accentOk": false,
+      "highlightOk": true
+    },
+    {
+      "hex": "#C2410C",
+      "accentOk": true,
+      "highlightOk": true
+    },
+    {
+      "hex": "red",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#fff",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#12345",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#1234567",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#gggggg",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "c2410c",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": "#c2410c ",
+      "accentOk": false,
+      "highlightOk": false
+    },
+    {
+      "hex": null,
+      "accentOk": false,
+      "highlightOk": false
+    }
+  ]
+}

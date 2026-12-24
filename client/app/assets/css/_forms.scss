@@ -13,14 +13,14 @@
 // resources/global/css/components/_forms.scss). Bootstrap 5's selects are
 // .form-select, which kept Bootstrap's grey rounded border instead.
 .form-select {
-  border-radius: 0;
-  border: 1px solid $black;
+  border-radius: var(--rs-radius-control);
+  border: 1px solid var(--rs-edge);
   background-image: url('/images/dropdown-arrow.svg');
   background-position: 96% 50%;
   background-size: auto;
 
   &:focus {
-    border: 3px solid $black;
+    border: var(--rs-border-focus) solid var(--rs-edge);
     box-shadow: none;
   }
 
@@ -74,12 +74,12 @@
     label.custom-control-label::after {
       width: 25px;
       height: 25px;
-      border-radius: 0;
+      border-radius: var(--rs-radius-control);
     }
 
     .custom-control-input:checked .custom-control-label::after {
       background-image: url('/images/tick.svg') !important;
-      background-color: white;
+      background-color: var(--rs-paper);
       background-size: 22px 22px;
     }
   }
@@ -87,18 +87,18 @@
 
 label.form-check-label {
   font-weight: 400;
-  font-family: $font-family-second;
+  font-family: var(--rs-font-form);
   font-size: 15px;
 }
 
 .card {
   .form-control {
-    border-radius: 0;
-    border: 1px solid $black !important;
+    border-radius: var(--rs-radius-control);
+    border: 1px solid var(--rs-edge) !important;
     margin: 2px;
 
     &:focus {
-      border: 3px solid $black !important;
+      border: var(--rs-border-focus) solid var(--rs-edge) !important;
       margin: 0;
       box-shadow: none;
       font-weight: normal;
@@ -109,13 +109,13 @@ label.form-check-label {
 // develop's _edit.scss, loaded on every page: `.form-control { font-size: 15px; font-family: $font-family-second }`.
 .form-control {
   font-size: 15px;
-  font-family: $font-family-second;
-  border-radius: 0;
-  border: 1px solid $black;
+  font-family: var(--rs-font-form);
+  border-radius: var(--rs-radius-control);
+  border: 1px solid var(--rs-edge);
 
   &:focus {
-    background-color: lighten($brand-orange, 25%);
-    border: 3px solid $black !important;
+    background-color: var(--rs-highlight-wash);
+    border: var(--rs-border-focus) solid var(--rs-edge) !important;
     box-shadow: none;
     font-weight: normal;
   }
@@ -152,7 +152,7 @@ label.form-check-label {
 
 // Non-select2 <select class="form-control"> arrow icon.
 select.form-control:not([class*='select2']) {
-  border-radius: 0 !important;
+  border-radius: var(--rs-radius-control) !important;
   appearance: none;
   background-position: 96% 50%;
   background-repeat: no-repeat;
@@ -186,8 +186,8 @@ label {
 
   .form-check-input:checked + .form-check-label::before {
     background-image: url('/images/check-tick.svg');
-    background-color: $white;
-    color: $white;
+    background-color: var(--rs-paper);
+    color: var(--rs-on-dark);
     background-repeat: no-repeat;
     background-position: center;
     background-size: 75%;
@@ -199,8 +199,8 @@ label {
 
     &::before {
       content: '';
-      background: $white;
-      border: 1px solid $black;
+      background: var(--rs-paper);
+      border: 1px solid var(--rs-edge);
       display: inline-block;
       vertical-align: middle;
       width: 30px;

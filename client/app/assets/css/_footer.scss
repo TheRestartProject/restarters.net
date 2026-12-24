@@ -10,8 +10,8 @@
 // separate scss entry files) and keeping its $blue usage exactly as-is —
 // $blue is pinned to #007bff in _variables.scss for this reason.
 #main-footer {
-  background-color: #f3f3f5;
-  color: #4d4d52; // darken(#f3f3f5, 40%)
+  background-color: var(--rs-footer-bg);
+  color: var(--rs-footer-text); // darken(#f3f3f5, 40%)
   position: relative;
   bottom: 0;
   width: 100%;
@@ -21,21 +21,21 @@
   padding-bottom: 25px;
 
   h3 {
-    color: $blue;
+    color: var(--rs-link-blue);
     font-family: 'Patua One', serif;
     font-weight: 400;
   }
 
   a {
-    color: $blue;
+    color: var(--rs-link-blue);
 
     &:hover {
-      color: darken($blue, 10%);
+      color: var(--rs-link-blue-hover);
     }
   }
 
   .blue {
-    color: $blue;
+    color: var(--rs-link-blue);
   }
 
   .footer-logo {

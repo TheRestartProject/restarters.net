@@ -107,7 +107,7 @@ onMounted(() => {
 .groups-table-filters {
   :deep(.form-control),
   :deep(.form-select) {
-    border: 2px solid #222;
+    border: 2px solid var(--rs-edge);
   }
 }
 </style>

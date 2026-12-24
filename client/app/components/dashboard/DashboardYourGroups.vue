@@ -161,7 +161,7 @@ h2 {
    develop's sass) - it renders at its native 52x76. */
 
 .group-avatar {
-  border: 1px solid #222;
+  border: 1px solid var(--rs-edge);
 }
 
 /* Bootstrap's .border-bottom utility is $enable-important-utilities (its
@@ -169,7 +169,7 @@ h2 {
    DashboardGroup.vue divides rows with a solid `<hr />` styled
    `border-top: 1px solid black`. */
 .border-bottom {
-  border-bottom-color: #000 !important;
+  border-bottom-color: var(--rs-edge-black) !important;
 }
 
 /* Doubled class: the global `.panel:not(.note-editor) a` rule (_panels.scss,
@@ -177,14 +177,14 @@ h2 {
    link's text black on the #222 background - only the white arrow showed. */
 .new-highlight.new-highlight {
   font-size: 0.85rem;
-  background-color: #222;
-  color: #fff;
+  background-color: var(--rs-fill-dark);
+  color: var(--rs-on-dark);
   text-decoration: none;
   line-height: 2.5rem;
   align-self: center;
 
   &:hover {
-    color: #fff;
+    color: var(--rs-on-dark);
   }
 }
 </style>

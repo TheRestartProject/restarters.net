@@ -10,6 +10,7 @@ use App\Http\Resources\TagCollection;
 use App\Http\Resources\Tag as TagResource;
 use App\Network;
 use App\Party;
+use App\Services\ThemeSettings;
 use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -1032,5 +1033,80 @@ class NetworkController extends Controller
         @unlink($tusPath);
 
         return response()->json(['data' => ['logo' => $network->logo]]);
+    }
+
+    /**
+     * @OA\Patch(
+     *      path="/api/v2/networks/{id}/theme",
+     *      operationId="updateNetworkTheme",
+     *      tags={"Networks"},
+     *      summary="Set a network's look and colours",
+     *      description="Sets or removes the network's look (preset), accent and highlight colours, whether its uploaded logo replaces the Restarters wordmark, and whether its groups' own colours show. Send JSON; a null value removes that setting, and a network with nothing left has a null theme. Any other key is refused. An accent needs a contrast of at least 3:1 with white and a highlight at least 1.25:1; logo can only be true once a logo has been uploaded. Requires an Administrator or a coordinator of this network.",
+     *      security={{"apiToken":{}}},
+     *      @OA\Parameter(name="id", description="Network id", required=true, in="path", @OA\Schema(type="integer")),
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\JsonContent(
+     *              @OA\Property(property="preset", type="string", nullable=true, description="classic or modern"),
+     *              @OA\Property(property="accent", type="string", nullable=true, example="#0f766e"),
+     *              @OA\Property(property="highlight", type="string", nullable=true, example="#ffbe5f"),
+     *              @OA\Property(property="logo", type="boolean", nullable=true),
+     *              @OA\Property(property="groups", type="boolean", nullable=true)
+     *          )
+     *      ),
+     *      @OA\Response(
+     *          response=200,
+     *          description="The network's theme after the change",
+     *          @OA\JsonContent(@OA\Property(property="data", type="object",
+     *              @OA\Property(property="theme", type="object", nullable=true,
+     *                  @OA\Property(property="preset", type="string"),
+     *                  @OA\Property(property="accent", type="string"),
+     *                  @OA\Property(property="highlight", type="string"),
+     *                  @OA\Property(property="logo", type="boolean"),
+     *                  @OA\Property(property="groups", type="boolean")
+     *              )
+     *          ))
+     *      ),
+     *      @OA\Response(response=401, ref="#/components/responses/Unauthenticated"),
+     *      @OA\Response(response=403, ref="#/components/responses/Forbidden"),
+     *      @OA\Response(response=404, ref="#/components/responses/NotFound"),
+     *      @OA\Response(response=415, description="The request was not sent as JSON"),
+     *      @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     * )
+     */
+    #[UserStory('As a NetworkCoordinator, I can choose my network\'s look and colours', persona: 'NetworkCoordinator', theme: 'Network management')]
+    public function updateThemev2(Request $request, $id): JsonResponse
+    {
+        $network = Network::findOrFail($id);
+        $user = Auth::user();
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        if (! $user->hasRole('Administrator') && ! $user->isCoordinatorOf($network)) {
+            return response()->json(['message' => 'You do not have permission to edit this network'], 403);
+        }
+
+        abort_unless($request->isJson(), 415, 'Send the look as JSON');
+
+        $changes = ThemeSettings::validate(ThemeSettings::NETWORK, ThemeSettings::bodyFrom($request));
+
+        if (($changes['logo'] ?? null) === true && ! $network->logo) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'logo' => [__('networks.theme_logo_missing')],
+            ]);
+        }
+
+        $network->theme = ThemeSettings::apply($network->theme, $changes);
+        $network->save();
+
+        \Illuminate\Support\Facades\Log::info('Network theme changed', [
+            'user_id' => $user->id,
+            'network_id' => $network->id,
+            'theme' => $network->theme,
+        ]);
+
+        return response()->json(['data' => ['theme' => $network->theme]]);
     }
 }

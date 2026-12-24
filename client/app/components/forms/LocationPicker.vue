@@ -272,7 +272,7 @@ function onLngInput(event) {
   width: 100%;
   max-height: 250px;
   overflow-y: auto;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--rs-shadow-overlay);
 }
 
 /* develop's GroupAddEdit.vue ::v-deep(.hasError) rule: a plain red border,
@@ -282,7 +282,7 @@ function onLngInput(event) {
    DashboardAddData.vue (no global variable import wired up for component
    <style> blocks). */
 .location-picker__input--error {
-  border: 2px solid #dc3545;
+  border: 2px solid var(--rs-danger);
   margin: 0;
 }
 </style>

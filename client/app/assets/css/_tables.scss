@@ -16,26 +16,26 @@
 
   &.table-striped {
     tbody tr {
-      background-color: $white;
-      border-bottom: 1px solid $black;
+      background-color: var(--rs-paper);
+      border-bottom: 1px solid var(--rs-edge);
 
       &:hover {
-        background-color: #f9f9f9;
+        background-color: var(--rs-surface-soft);
       }
     }
 
     tbody tr:nth-of-type(2n + 1) {
-      background-color: $white;
+      background-color: var(--rs-paper);
 
       &:hover {
-        background-color: #f9f9f9;
+        background-color: var(--rs-surface-soft);
       }
     }
   }
 
   th {
     border: 0;
-    border-bottom: 1px solid #000 !important;
+    border-bottom: 1px solid var(--rs-edge-black) !important;
     font-size: 16px;
     padding-top: 0;
     padding-left: 5px;
@@ -49,20 +49,20 @@
     font-size: 16px;
     border: none;
     vertical-align: middle;
-    font-family: $font-family-third;
+    font-family: var(--rs-font-text);
     padding: 9px 5px 13px;
-    border-bottom: 1px solid $black;
+    border-bottom: 1px solid var(--rs-edge);
 
     img:not(.icon) {
       width: 50px;
-      border: 1px solid $black;
+      border: 1px solid var(--rs-edge);
       height: auto;
       display: block;
     }
 
     a:not(.btn) {
       text-decoration: underline;
-      color: $black;
+      color: var(--rs-ink);
     }
   }
 
@@ -92,10 +92,10 @@
 
   &-section {
     padding: 20px;
-    background-color: $white;
+    background-color: var(--rs-paper);
     margin-bottom: 30px;
-    border: 1px solid $black;
-    box-shadow: 6px 6px 0 0 $black;
+    border: 1px solid var(--rs-edge);
+    box-shadow: var(--rs-shadow-panel);
 
     @extend .clear;
   }
@@ -103,7 +103,7 @@
   tr.active-row {
     td,
     th {
-      background-color: #f9f9f9;
+      background-color: var(--rs-surface-soft);
     }
   }
 }
@@ -117,7 +117,7 @@
 }
 
 .sort-column-asc {
-  color: #212529 !important;
+  color: var(--rs-text) !important;
 }
 
 .sort-column {
@@ -149,10 +149,10 @@
 .table-border-rows {
   tbody {
     tr {
-      border-top: 1px solid $black;
+      border-top: 1px solid var(--rs-edge);
 
       &:last-child {
-        border-bottom: 1px solid $black;
+        border-bottom: 1px solid var(--rs-edge);
       }
     }
   }
@@ -181,7 +181,7 @@
 }
 
 .cell-primary-heading {
-  background-color: #0394a6;
+  background-color: var(--rs-accent);
 }
 
 .cell-danger-heading {

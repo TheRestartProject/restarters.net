@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useNetworksStore } from '../../app/stores/networks.js'
+import { useSessionStore } from '../../app/stores/session.js'
 
 describe('stores/networks', () => {
   let mockApi
@@ -20,7 +21,9 @@ describe('stores/networks', () => {
         deleteTag: vi.fn(),
         stats: vi.fn(),
         associateGroups: vi.fn(),
+        updateTheme: vi.fn(),
       },
+      session: { fetch: vi.fn() },
     }
 
     vi.stubGlobal('useNuxtApp', () => ({ $api: mockApi }))
@@ -214,6 +217,62 @@ describe('stores/networks', () => {
       await expect(store.associateGroups(1, [9])).rejects.toStrictEqual(error)
       expect(mockApi.network.groups).not.toHaveBeenCalled()
       expect(store.groups.data).toEqual([{ id: 1, name: 'Existing' }])
+    })
+  })
+
+  describe('updateTheme', () => {
+    it('saves the look, updates the loaded network and refreshes the session', async () => {
+      const theme = { preset: 'modern', accent: '#c2410c' }
+      mockApi.network.updateTheme.mockResolvedValue({ data: { theme } })
+      mockApi.session.fetch.mockResolvedValue({
+        data: { user: null, config: null, flags: null, site: { name: 'Test London', theme, logo: null } },
+      })
+
+      const store = useNetworksStore()
+      store.current.data = { id: 1, name: 'Test London', theme: null }
+
+      const result = await store.updateTheme(1, theme)
+
+      expect(mockApi.network.updateTheme).toHaveBeenCalledWith(1, theme)
+      expect(result).toEqual({ theme })
+      expect(store.current.data.theme).toEqual(theme)
+      expect(mockApi.session.fetch).toHaveBeenCalledTimes(1)
+      expect(useSessionStore().site.theme).toEqual(theme)
+    })
+
+    it('leaves another loaded network alone', async () => {
+      mockApi.network.updateTheme.mockResolvedValue({ data: { theme: { accent: '#c2410c' } } })
+      mockApi.session.fetch.mockResolvedValue({ data: { user: null, config: null, flags: null } })
+
+      const store = useNetworksStore()
+      store.current.data = { id: 9, theme: null }
+
+      await store.updateTheme(1, { accent: '#c2410c' })
+
+      expect(store.current.data.theme).toBeNull()
+    })
+
+    it('still counts as saved when the session refresh fails', async () => {
+      mockApi.network.updateTheme.mockResolvedValue({ data: { theme: null } })
+      mockApi.session.fetch.mockRejectedValue(new Error('offline'))
+
+      const store = useNetworksStore()
+      store.current.data = { id: 1, theme: { accent: '#c2410c' } }
+
+      await expect(store.updateTheme(1, { accent: null })).resolves.toEqual({ theme: null })
+      expect(store.current.data.theme).toBeNull()
+    })
+
+    it('rethrows a refusal and changes nothing', async () => {
+      const error = { status: 422 }
+      mockApi.network.updateTheme.mockRejectedValue(error)
+
+      const store = useNetworksStore()
+      store.current.data = { id: 1, theme: null }
+
+      await expect(store.updateTheme(1, { accent: '#ffffff' })).rejects.toBe(error)
+      expect(store.current.data.theme).toBeNull()
+      expect(mockApi.session.fetch).not.toHaveBeenCalled()
     })
   })
 })

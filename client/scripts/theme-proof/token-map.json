@@ -1,0 +1,1642 @@
+{
+  "generatedBy": "scripts/theme-proof/build-token-map.mjs",
+  "summary": {
+    "colourSites": 612,
+    "converted": 529,
+    "definitions": 39,
+    "leaveAsLiteral": 44
+  },
+  "howToRead": [
+    "A converter works one declaration at a time. Find the literal (or Sass colour variable) under \"values\", then pick the entry whose howToRecognise matches the declaration (property, selector, what sits behind it).",
+    "Replace only the colour; keep the property, the width, the !important and the order. Composite shadows are replaced as a whole value.",
+    "After each file: node scripts/theme-proof/check.mjs <file>, then npm run theme:allowlist."
+  ],
+  "values": {
+    "#222": [
+      {
+        "role": "text, headings and icons",
+        "token": "--rs-ink",
+        "howToRecognise": "color, fill or stroke in ink: headings, body copy forced to ink, navigation, button labels, SVG icon fills.",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 38,
+        "examples": [
+          "app/assets/css/_alerts.scss:11",
+          "app/assets/css/_alerts.scss:68",
+          "app/assets/css/_alerts.scss:79",
+          "app/assets/css/_buttons.scss:54",
+          "app/assets/css/_buttons.scss:78"
+        ]
+      },
+      {
+        "role": "outline, divider or rule",
+        "token": "--rs-edge",
+        "howToRecognise": "Any border*/outline colour: 1px solid, 2px solid, dashed rules, table row rules. Keep the width; only the colour becomes var(--rs-edge). A dashed rule also takes var(--rs-rule-style) for \"dashed\".",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 96,
+        "examples": [
+          "app/assets/css/_alerts.scss:13",
+          "app/assets/css/_alerts.scss:70",
+          "app/assets/css/_buttons.scss:36",
+          "app/assets/css/_buttons.scss:51",
+          "app/assets/css/_buttons.scss:55"
+        ]
+      },
+      {
+        "role": "text on an amber fill",
+        "token": "--rs-highlight-on",
+        "howToRecognise": "color: ink in a rule whose background is amber (.btn-secondary, .panel__orange, chips, the active date-picker cell, checked .btn-checkbox).",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 6,
+        "examples": [
+          "app/assets/css/_buttons.scss:47",
+          "app/assets/css/_panels.scss:41",
+          "app/components/fixometer/DevicesSearchTable.vue:759",
+          "app/components/groups/GroupMultiSelect.vue:160",
+          "app/pages/user/consent.vue:485"
+        ]
+      },
+      {
+        "role": "hard shadow of a button",
+        "token": "--rs-shadow-btn",
+        "howToRecognise": "box-shadow: 5px 5px (0 0) <ink> on a button, nav button or button-like control (!important stays outside the token).",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 5,
+        "examples": [
+          "app/assets/css/_buttons.scss:66",
+          "app/assets/css/_buttons.scss:97",
+          "app/assets/css/_buttons.scss:159",
+          "app/assets/css/_buttons.scss:214",
+          "app/components/events/StatsShareImageModal.vue:106"
+        ]
+      },
+      {
+        "role": "solid dark fill with light text",
+        "token": "--rs-fill-dark",
+        "howToRecognise": "background/background-color: ink behind on-dark text (menus, call-to-action bar, active tab marker, checked checkbox label, new-highlight badge).",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 13,
+        "examples": [
+          "app/assets/css/_buttons.scss:114",
+          "app/assets/css/_buttons.scss:138",
+          "app/assets/css/_buttons.scss:168",
+          "app/assets/css/_buttons.scss:192",
+          "app/assets/css/_buttons.scss:229"
+        ]
+      },
+      {
+        "role": "ink at 50% (button focus ring)",
+        "token": "rgba(var(--rs-ink-rgb), 0.5)",
+        "howToRecognise": "rgba($black, 0.5) in a focus box-shadow becomes rgba(var(--rs-ink-rgb), .5).",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_buttons.scss:140"
+        ]
+      },
+      {
+        "role": "hard shadow of a box, card or panel",
+        "token": "--rs-shadow-box",
+        "howToRecognise": "box-shadow: 5px 5px <ink>, in any of its spellings (5px 5px #222, 5px 5px 0 #222, 5px 5px 0 0 #222): the check reads them as one shadow.",
+        "alsoWrittenAs": [],
+        "count": 12,
+        "examples": [
+          "app/assets/css/_edit.scss:17",
+          "app/components/dashboard/DashboardRightSidebar.vue:93",
+          "app/components/events/EventForm.vue:776",
+          "app/components/fixometer/ImpactStats.vue:219",
+          "app/components/fixometer/LatestRepairs.vue:111"
+        ]
+      },
+      {
+        "role": "hard shadow of a panel",
+        "token": "--rs-shadow-panel",
+        "howToRecognise": "box-shadow: 6px 6px 0 0 <ink>; replace the WHOLE value. Spelled $black or #222.",
+        "alsoWrittenAs": [
+          "$black"
+        ],
+        "count": 6,
+        "examples": [
+          "app/assets/css/_modal.scss:17",
+          "app/assets/css/_panels.scss:17",
+          "app/assets/css/_tables.scss:98",
+          "app/assets/css/_tabs.scss:414",
+          "app/assets/css/_type.scss:96"
+        ]
+      },
+      {
+        "role": "text on a teal fill",
+        "token": "--rs-accent-on",
+        "howToRecognise": "color: ink in a rule whose background is teal or light teal (.latest-repairs__card, tab/summary headers on $primary).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/fixometer/LatestRepairs.vue:108"
+        ]
+      },
+      {
+        "role": "hard shadow of a small chip",
+        "token": "--rs-shadow-chip",
+        "howToRecognise": "box-shadow: 2px 2px 0 0 <ink>.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/groups/GroupMultiSelect.vue:165"
+        ]
+      }
+    ],
+    "#fff4e4": [
+      {
+        "role": "tinted notice panel",
+        "token": "--rs-highlight-tint",
+        "howToRecognise": "background of .alert-success and .information-alert.",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/assets/css/_alerts.scss:12",
+          "app/assets/css/_alerts.scss:69"
+        ]
+      }
+    ],
+    "#fff": [
+      {
+        "role": "text, icon or mark on a dark/accent fill",
+        "token": "--rs-on-dark",
+        "howToRecognise": "color, fill or stroke in white: label on black/teal/muted fill, the white tick, icon on a hovered button.",
+        "alsoWrittenAs": [
+          "$white",
+          "white"
+        ],
+        "count": 47,
+        "examples": [
+          "app/assets/css/_alerts.scss:27",
+          "app/assets/css/_buttons.scss:59",
+          "app/assets/css/_buttons.scss:105",
+          "app/assets/css/_buttons.scss:122",
+          "app/assets/css/_buttons.scss:127"
+        ]
+      },
+      {
+        "role": "surface",
+        "token": "--rs-paper",
+        "howToRecognise": "background/background-color white: cards, panels, inputs, rows, menus, button faces (modern restates button states by rule).",
+        "alsoWrittenAs": [
+          "$white",
+          "white"
+        ],
+        "count": 61,
+        "examples": [
+          "app/assets/css/_buttons.scss:69",
+          "app/assets/css/_buttons.scss:100",
+          "app/assets/css/_buttons.scss:162",
+          "app/assets/css/_buttons.scss:279",
+          "app/assets/css/_buttons.scss:293"
+        ]
+      },
+      {
+        "role": "white hard shadow (tertiary button)",
+        "token": "--rs-shadow-btn-on-dark",
+        "howToRecognise": "box-shadow: 5px 5px 0 0 $white.",
+        "alsoWrittenAs": [
+          "$white"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_buttons.scss:199"
+        ]
+      },
+      {
+        "role": "border or line on a dark fill",
+        "token": "--rs-on-dark",
+        "howToRecognise": "White border colour drawn on a teal or black fill (device form card dividers, the black menu spacer).",
+        "alsoWrittenAs": [
+          "$white",
+          "white"
+        ],
+        "count": 5,
+        "examples": [
+          "app/assets/css/_buttons.scss:201",
+          "app/assets/css/_navigation-bar.scss:280",
+          "app/components/devices/DeviceForm.vue:1039",
+          "app/components/devices/DeviceForm.vue:1044",
+          "app/components/devices/DeviceForm.vue:1048"
+        ]
+      },
+      {
+        "role": "border that merges into the surface",
+        "token": "--rs-paper",
+        "howToRecognise": "White border on an ACTIVE tab or the active tab bottom: it hides the line between tab and pane, so it follows the surface.",
+        "alsoWrittenAs": [
+          "$white"
+        ],
+        "count": 4,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:300",
+          "app/assets/css/_tabs.scss:302",
+          "app/assets/css/_tabs.scss:447",
+          "app/assets/css/_tabs.scss:457"
+        ]
+      },
+      {
+        "role": "top bar, language bar and account menu surface",
+        "token": "--rs-nav-bg",
+        "howToRecognise": "background of .navbar-start, .language-bar and .nav-wrapper .dropdown-menu.",
+        "alsoWrittenAs": [],
+        "count": 4,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:534",
+          "app/assets/css/_navigation-bar.scss:593",
+          "app/assets/css/_navigation-bar.scss:752",
+          "app/components/LocaleSwitcher.vue:145"
+        ]
+      }
+    ],
+    "#000": [
+      {
+        "role": "text, fill or stroke in pure black",
+        "token": "--rs-black",
+        "howToRecognise": "color, background, fill or stroke in #000 / black (links, datebox, map pin stroke, .btn-primary alert override).",
+        "alsoWrittenAs": [
+          "black"
+        ],
+        "count": 29,
+        "examples": [
+          "app/assets/css/_alerts.scss:62",
+          "app/assets/css/_edit.scss:42",
+          "app/assets/css/_entry.scss:33",
+          "app/assets/css/_navigation-bar.scss:427",
+          "app/assets/css/_navigation-bar.scss:635"
+        ]
+      },
+      {
+        "role": "outline, divider or rule in pure black",
+        "token": "--rs-edge-black",
+        "howToRecognise": "Any border*/outline colour in #000 / black.",
+        "alsoWrittenAs": [
+          "black"
+        ],
+        "count": 35,
+        "examples": [
+          "app/assets/css/_entry.scss:113",
+          "app/assets/css/_tables.scss:38",
+          "app/assets/css/_tabs.scss:88",
+          "app/assets/css/_tabs.scss:343",
+          "app/assets/css/_tabs.scss:357"
+        ]
+      },
+      {
+        "role": "hard shadow of a panel, in pure black",
+        "token": "--rs-shadow-panel-black",
+        "howToRecognise": "box-shadow: 6px 6px 0 0 <black>; replace the whole value.",
+        "alsoWrittenAs": [
+          "black"
+        ],
+        "count": 3,
+        "examples": [
+          "app/assets/css/_entry.scss:114",
+          "app/pages/index.vue:202",
+          "app/pages/user/register.vue:489"
+        ]
+      },
+      {
+        "role": "hard shadow of a box, in pure black",
+        "token": "--rs-shadow-box-black",
+        "howToRecognise": "box-shadow: 5px 5px (0 0) <black>.",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/assets/css/_tabs.scss:344",
+          "app/components/groups/GroupsTabsNav.vue:78"
+        ]
+      },
+      {
+        "role": "arrow or caret glyph",
+        "token": "--rs-black",
+        "howToRecognise": "border-color triangles (#000 transparent transparent) and the active sort caret: they are glyphs, not outlines.",
+        "alsoWrittenAs": [],
+        "count": 5,
+        "examples": [
+          "app/components/devices/DeviceForm.vue:1191",
+          "app/components/events/EventsList.vue:299",
+          "app/components/events/EventsList.vue:303",
+          "app/components/groups/GroupsTable.vue:521",
+          "app/components/groups/GroupsTable.vue:525"
+        ]
+      }
+    ],
+    "lightgrey": [
+      {
+        "role": "loading placeholder",
+        "token": "--rs-placeholder",
+        "howToRecognise": "color/background lightgrey on .vue-placeholder and .placeholder.",
+        "alsoWrittenAs": [],
+        "count": 3,
+        "examples": [
+          "app/assets/css/_bootstrap.scss:110",
+          "app/assets/css/_type.scss:113",
+          "app/components/LoadingPlaceholder.vue:29"
+        ]
+      }
+    ],
+    "#ffbe5f": [
+      {
+        "role": "amber fill, border or mark",
+        "token": "--rs-highlight",
+        "howToRecognise": "background, border or icon colour in #ffbe5f / $brand-orange: secondary buttons, highlighted panels, chips, active list item, calendar accents.",
+        "alsoWrittenAs": [
+          "$brand-orange"
+        ],
+        "count": 14,
+        "examples": [
+          "app/assets/css/_buttons.scss:38",
+          "app/assets/css/_buttons.scss:53",
+          "app/assets/css/_buttons.scss:216",
+          "app/assets/css/_list-group.scss:38",
+          "app/assets/css/_list-group.scss:39"
+        ]
+      },
+      {
+        "role": "pale amber for focused fields",
+        "token": "--rs-highlight-wash",
+        "howToRecognise": "lighten($brand-orange, 25%) compiles to #fff2df: replace the whole function call.",
+        "alsoWrittenAs": [
+          "$brand-orange"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_forms.scss:117"
+        ]
+      }
+    ],
+    "gray": [
+      {
+        "role": "disabled button text and border",
+        "token": "--rs-disabled",
+        "howToRecognise": "color: grey !important and border-color: grey on .disabled buttons.",
+        "alsoWrittenAs": [
+          "grey"
+        ],
+        "count": 2,
+        "examples": [
+          "app/assets/css/_buttons.scss:181",
+          "app/assets/css/_buttons.scss:183"
+        ]
+      },
+      {
+        "role": "disabled button shadow",
+        "token": "--rs-shadow-btn-disabled",
+        "howToRecognise": "box-shadow: 5px 5px 0 0 grey !important (the grey keyword).",
+        "alsoWrittenAs": [
+          "grey"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_buttons.scss:182"
+        ]
+      }
+    ],
+    "#0394a6": [
+      {
+        "role": "link or other clickable text",
+        "token": "--rs-link",
+        "howToRecognise": "color in teal on an anchor, list item, dropdown item, nav link, sort header or button-like control.",
+        "alsoWrittenAs": [
+          "$brand"
+        ],
+        "count": 5,
+        "examples": [
+          "app/assets/css/_buttons.scss:280",
+          "app/assets/css/_list-group.scss:13",
+          "app/components/NotificationCard.vue:156",
+          "app/components/fixometer/DevicesSearchTable.vue:666",
+          "app/components/fixometer/FixometerSortHeader.vue:76"
+        ]
+      },
+      {
+        "role": "teal text that is not a link",
+        "token": "--rs-accent-text",
+        "howToRecognise": "color in teal on a count, figure or label.",
+        "alsoWrittenAs": [
+          "$brand"
+        ],
+        "count": 4,
+        "examples": [
+          "app/assets/css/_list-group.scss:36",
+          "app/assets/css/_type.scss:81",
+          "app/components/groups/GroupDevicesSummary.vue:248",
+          "app/components/groups/GroupStats.vue:357"
+        ]
+      },
+      {
+        "role": "fill, border, mark or icon",
+        "token": "--rs-accent",
+        "howToRecognise": "background, border*, fill or outline in teal: tab headers on $primary, card borders, button fills, icon paths.",
+        "alsoWrittenAs": [
+          "$brand",
+          "$primary"
+        ],
+        "count": 20,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:412",
+          "app/assets/css/_navigation-bar.scss:509",
+          "app/assets/css/_notifications.scss:86",
+          "app/assets/css/_tables.scss:184",
+          "app/assets/css/_tabs.scss:87"
+        ]
+      },
+      {
+        "role": "hard shadow in the brand teal",
+        "token": "--rs-shadow-box-accent",
+        "howToRecognise": "box-shadow: 5px 5px (0 0) #0394a6.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_tabs.scss:391"
+        ]
+      },
+      {
+        "role": "teal text from the Bootstrap fallback form",
+        "token": "--rs-accent-text",
+        "howToRecognise": "var(--bs-primary, #0394a6) becomes var(--bs-primary, var(--rs-accent-text)): keep Bootstrap's property first so the text stays identical.",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/components/fixometer/ImpactStats.vue:234",
+          "app/components/groups/GroupDevicesSummary.vue:276"
+        ]
+      }
+    ],
+    "#f9f9f9": [
+      {
+        "role": "hover row, zebra stripe, header band, inactive tab",
+        "token": "--rs-surface-soft",
+        "howToRecognise": "background #f9f9f9.",
+        "alsoWrittenAs": [],
+        "count": 6,
+        "examples": [
+          "app/assets/css/_buttons.scss:315",
+          "app/assets/css/_tables.scss:23",
+          "app/assets/css/_tables.scss:31",
+          "app/assets/css/_tables.scss:106",
+          "app/assets/css/_tabs.scss:366"
+        ]
+      }
+    ],
+    "rgba(34, 34, 34, 0.125)": [
+      {
+        "role": "ink at 12.5% (entry panel edge)",
+        "token": "rgba(var(--rs-ink-rgb), 0.125)",
+        "howToRecognise": "Write rgba(var(--rs-ink-rgb), .125).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_entry.scss:11"
+        ]
+      }
+    ],
+    "#f3f3f5": [
+      {
+        "role": "footer background",
+        "token": "--rs-footer-bg",
+        "howToRecognise": "#main-footer background.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_footer.scss:13"
+        ]
+      }
+    ],
+    "#4d4d52": [
+      {
+        "role": "footer text",
+        "token": "--rs-footer-text",
+        "howToRecognise": "#main-footer color (darken(#f3f3f5, 40%) as compiled).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_footer.scss:14"
+        ]
+      }
+    ],
+    "#007bff": [
+      {
+        "role": "blue navigation and footer link",
+        "token": "--rs-link-blue",
+        "howToRecognise": "color: $blue on footer headings and links and nav links.",
+        "alsoWrittenAs": [
+          "$blue"
+        ],
+        "count": 4,
+        "examples": [
+          "app/assets/css/_footer.scss:24",
+          "app/assets/css/_footer.scss:30",
+          "app/assets/css/_footer.scss:38",
+          "app/assets/css/_navigation-bar.scss:336"
+        ]
+      },
+      {
+        "role": "blue link hover",
+        "token": "--rs-link-blue-hover",
+        "howToRecognise": "darken($blue, 10%) compiles to #0062cc; use var(--rs-link-blue-hover) for the whole function call.",
+        "alsoWrittenAs": [
+          "$blue"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_footer.scss:33"
+        ]
+      }
+    ],
+    "#d9d9d9": [
+      {
+        "role": "light rule",
+        "token": "--rs-line",
+        "howToRecognise": "border* colour #d9d9d9 (also written #D9D9D9) between rows, sections, the language bar.",
+        "alsoWrittenAs": [],
+        "count": 11,
+        "examples": [
+          "app/assets/css/_list-group.scss:14",
+          "app/assets/css/_list-group.scss:32",
+          "app/assets/css/_navigation-bar.scss:393",
+          "app/assets/css/_navigation-bar.scss:432",
+          "app/assets/css/_navigation-bar.scss:459"
+        ]
+      }
+    ],
+    "#6c757d": [
+      {
+        "role": "muted text or fill",
+        "token": "--rs-muted",
+        "howToRecognise": "color or background in #6c757d / $brand-muted: secondary text, selected multiselect option fill.",
+        "alsoWrittenAs": [
+          "$brand-muted"
+        ],
+        "count": 8,
+        "examples": [
+          "app/assets/css/_multiselect.scss:54",
+          "app/assets/css/_multiselect.scss:123",
+          "app/assets/css/_multiselect.scss:128",
+          "app/assets/css/_multiselect.scss:134",
+          "app/components/devices/DeviceForm.vue:1197"
+        ]
+      }
+    ],
+    "#dc3545": [
+      {
+        "role": "error colour",
+        "token": "--rs-danger",
+        "howToRecognise": "border, text or fill in #dc3545 / $danger / $brand-danger: invalid fields, invalid tags.",
+        "alsoWrittenAs": [
+          "$danger"
+        ],
+        "count": 5,
+        "examples": [
+          "app/assets/css/_multiselect.scss:63",
+          "app/components/events/EventForm.vue:823",
+          "app/components/events/EventForm.vue:827",
+          "app/components/forms/LocationPicker.vue:285",
+          "app/components/forms/RichTextEditor.vue:259"
+        ]
+      }
+    ],
+    "#f45b69": [
+      {
+        "role": "notification badge fill",
+        "token": "--rs-badge",
+        "howToRecognise": "background of the bell badge ($brand-red).",
+        "alsoWrittenAs": [
+          "$brand-red"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:301"
+        ]
+      },
+      {
+        "role": "hovered map pin",
+        "token": "--rs-map-pin-hover",
+        "howToRecognise": "$map-pin-hover.",
+        "alsoWrittenAs": [
+          "$map-pin-hover"
+        ],
+        "count": 1,
+        "examples": [
+          "app/components/groups/GroupMap.vue:514"
+        ]
+      }
+    ],
+    "rgba(0, 0, 0, 0.15)": [
+      {
+        "role": "soft shadow under the account menu",
+        "token": "--rs-shadow-menu",
+        "howToRecognise": "box-shadow: 0 12px 12px rgba(0,0,0,.15).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:539"
+        ]
+      },
+      {
+        "role": "soft shadow under a floating list",
+        "token": "--rs-shadow-overlay",
+        "howToRecognise": "box-shadow: 0 4px 8px rgba(0,0,0,.15) (suggestion lists). Replace the whole value.",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/components/forms/LocationPicker.vue:275",
+          "app/components/groups/GroupMultiSelect.vue:182"
+        ]
+      },
+      {
+        "role": "soft shadow, other geometry",
+        "token": "rgba(var(--rs-black-rgb), 0.15)",
+        "howToRecognise": "Any other rgba(0,0,0,.15) shadow: keep the geometry, write the colour as rgba(var(--rs-black-rgb), .15).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/pages/networks/[id]/index.vue:300"
+        ]
+      }
+    ],
+    "rgba(0, 0, 0, 0.17)": [
+      {
+        "role": "shadow under the top bar",
+        "token": "--rs-shadow-bar",
+        "howToRecognise": "box-shadow: 2px 5px 5px rgba(0,0,0,.17).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:595"
+        ]
+      },
+      {
+        "role": "shadow beside the notification list",
+        "token": "--rs-shadow-bar-left",
+        "howToRecognise": "box-shadow: -2px 5px 5px rgba(0,0,0,.17).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_notifications.scss:31"
+        ]
+      }
+    ],
+    "#4aaebc": [
+      {
+        "role": "light teal text",
+        "token": "--rs-accent-soft-text",
+        "howToRecognise": "color in #4aaebc ($brand-light): counts, host labels, linkdrop captions.",
+        "alsoWrittenAs": [
+          "$brand-light"
+        ],
+        "count": 12,
+        "examples": [
+          "app/assets/css/_navigation-bar.scss:709",
+          "app/assets/css/_navigation-bar.scss:713",
+          "app/assets/css/_type.scss:85",
+          "app/components/devices/DeviceForm.vue:1059",
+          "app/components/devices/DeviceForm.vue:1247"
+        ]
+      },
+      {
+        "role": "light teal fill or border",
+        "token": "--rs-accent-soft",
+        "howToRecognise": "background or border-colour in #4aaebc.",
+        "alsoWrittenAs": [],
+        "count": 9,
+        "examples": [
+          "app/components/devices/DeviceForm.vue:1016",
+          "app/components/devices/DeviceForm.vue:1249",
+          "app/components/fixometer/DevicesSearchTable.vue:705",
+          "app/components/fixometer/LatestRepairs.vue:107",
+          "app/components/groups/GroupDevicesSummary.vue:184"
+        ]
+      },
+      {
+        "role": "hard shadow in the light teal",
+        "token": "--rs-shadow-box-accent-soft",
+        "howToRecognise": "box-shadow: 5px 5px 0 0 #4aaebc.",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/components/devices/DeviceForm.vue:1250",
+          "app/components/fixometer/DevicesSearchTable.vue:706"
+        ]
+      }
+    ],
+    "#f5f7fa": [
+      {
+        "role": "page background or a surface that matches it",
+        "token": "--rs-page",
+        "howToRecognise": "html background, notification list, event card \"attending\", details rows, tag chips.",
+        "alsoWrittenAs": [
+          "$brand-grey"
+        ],
+        "count": 7,
+        "examples": [
+          "app/assets/css/_notifications.scss:19",
+          "app/assets/css/_notifications.scss:32",
+          "app/assets/css/_type.scss:10",
+          "app/components/devices/DeviceForm.vue:1020",
+          "app/components/events/EventCard.vue:264"
+        ]
+      }
+    ],
+    "#155e67": [
+      {
+        "role": "deep teal underline",
+        "token": "--rs-accent-deep",
+        "howToRecognise": "border-bottom of the active page-link.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_pagination.scss:38"
+        ]
+      }
+    ],
+    "#00b0c6": [
+      {
+        "role": "bright teal hover",
+        "token": "--rs-accent-bright",
+        "howToRecognise": "background/border of a hovered or focused pagination link.",
+        "alsoWrittenAs": [],
+        "count": 3,
+        "examples": [
+          "app/assets/css/_pagination.scss:41",
+          "app/assets/css/_pagination.scss:45",
+          "app/assets/css/_pagination.scss:46"
+        ]
+      }
+    ],
+    "#0faca8": [
+      {
+        "role": "blue-green content panel",
+        "token": "--rs-panel-blue",
+        "howToRecognise": ".panel__blue background.",
+        "alsoWrittenAs": [
+          "$brand-blue"
+        ],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_panels.scss:35"
+        ]
+      }
+    ],
+    "#212529": [
+      {
+        "role": "Bootstrap body text colour",
+        "token": "--rs-text",
+        "howToRecognise": "color: #212529 (not #222).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/assets/css/_tables.scss:120"
+        ]
+      }
+    ],
+    "#555": [
+      {
+        "role": "inactive tab label",
+        "token": "--rs-text-soft",
+        "howToRecognise": "color #555 on inactive tabs.",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/assets/css/_tabs.scss:365",
+          "app/assets/css/_tabs.scss:437"
+        ]
+      }
+    ],
+    "rgba(255, 255, 255, 0.75)": [
+      {
+        "role": "white text on the dark cookie bar",
+        "token": "rgba(var(--rs-on-dark-rgb), 0.75)",
+        "howToRecognise": "Write rgba(var(--rs-on-dark-rgb), .75).",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/components/CookieConsent.vue:117",
+          "app/components/CookieConsent.vue:131"
+        ]
+      }
+    ],
+    "#dee2e6": [
+      {
+        "role": "Bootstrap border colour",
+        "token": "--rs-line-bs",
+        "howToRecognise": "border colour #dee2e6 in components (cookie categories, share accordion).",
+        "alsoWrittenAs": [],
+        "count": 2,
+        "examples": [
+          "app/components/CookieConsent.vue:179",
+          "app/components/events/EventShareStatsModal.vue:191"
+        ]
+      }
+    ],
+    "rgba(0, 0, 0, 0.4)": [
+      {
+        "role": "shadow above the language sheet",
+        "token": "--rs-shadow-sheet",
+        "howToRecognise": "box-shadow: 0 -10px 15px rgba(0,0,0,.4).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/LocaleSwitcher.vue:163"
+        ]
+      }
+    ],
+    "#81cad3": [
+      {
+        "role": "focus-edge teal",
+        "token": "--rs-accent-edge",
+        "howToRecognise": "background of the onboarding dots. Bootstrap's compiled focus border is the same colour and stays compiled.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/dashboard/DashboardOnboardingModal.vue:214"
+        ]
+      }
+    ],
+    "#d0dae6": [
+      {
+        "role": "info panel fill",
+        "token": "--rs-info",
+        "howToRecognise": "background of the intro text panel.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/dashboard/DashboardRightSidebar.vue:89"
+        ]
+      }
+    ],
+    "#fff2df": [
+      {
+        "role": "pale amber for focused fields",
+        "token": "--rs-highlight-wash",
+        "howToRecognise": "background #fff2df (the compiled lighten()).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/devices/DeviceForm.vue:1202"
+        ]
+      }
+    ],
+    "#dce3ec": [
+      {
+        "role": "deeper tone of the page",
+        "token": "--rs-page-deep",
+        "howToRecognise": "section header band in the devices search.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/fixometer/DevicesSearchTable.vue:715"
+        ]
+      }
+    ],
+    "#cdeaee": [
+      {
+        "role": "pale teal behind a selected thing",
+        "token": "--rs-accent-wash",
+        "howToRecognise": "background #cdeaee (note Bootstrap's own tint is #cdeaed, one unit different; do not merge them).",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/fixometer/DevicesSearchTable.vue:779"
+        ]
+      }
+    ],
+    "rgba(0, 0, 0, 0.3)": [
+      {
+        "role": "black at 30%",
+        "token": "rgba(var(--rs-black-rgb), 0.3)",
+        "howToRecognise": "Write rgba(var(--rs-black-rgb), .3). Black, not ink.",
+        "alsoWrittenAs": [],
+        "count": 1,
+        "examples": [
+          "app/components/forms/TusImageUpload.vue:328"
+        ]
+      }
+    ],
+    "#21a453": [
+      {
+        "role": "your group map pin",
+        "token": "--rs-map-pin-yours",
+        "howToRecognise": "GroupMap pin fill.",
+        "alsoWrittenAs": [
+          "$map-pin-yours"
+        ],
+        "count": 1,
+        "examples": [
+          "app/components/groups/GroupMap.vue:510"
+        ]
+      }
+    ],
+    "#fff396": [
+      {
+        "role": "map cluster, small",
+        "token": "--rs-map-cluster-small",
+        "howToRecognise": "GroupMap cluster bubble.",
+        "alsoWrittenAs": [
+          "$map-cluster-small"
+        ],
+        "count": 1,
+        "examples": [
+          "app/components/groups/GroupMap.vue:532"
+        ]
+      }
+    ],
+    "#ffd16a": [
+      {
+        "role": "map cluster, medium",
+        "token": "--rs-map-cluster-medium",
+        "howToRecognise": "GroupMap cluster bubble.",
+        "alsoWrittenAs": [
+          "$map-cluster-medium"
+        ],
+        "count": 1,
+        "examples": [
+          "app/components/groups/GroupMap.vue:536"
+        ]
+      }
+    ],
+    "#f18f01": [
+      {
+        "role": "map cluster, large",
+        "token": "--rs-map-cluster-large",
+        "howToRecognise": "GroupMap cluster bubble.",
+        "alsoWrittenAs": [
+          "$map-cluster-large"
+        ],
+        "count": 1,
+        "examples": [
+          "app/components/groups/GroupMap.vue:540"
+        ]
+      }
+    ]
+  },
+  "noncolour": [
+    {
+      "token": "--rs-rule-style",
+      "howToRecognise": "the word \"dashed\" in a divider: border-top: 3px var(--rs-rule-style) var(--rs-edge).",
+      "count": 10,
+      "examples": [
+        "app/assets/css/_alerts.scss:13 border: 3px dashed #222",
+        "app/assets/css/_alerts.scss:70 border: 3px dashed #222",
+        "app/assets/css/_type.scss:231 border-top: 3px dashed $black",
+        "app/components/dashboard/DashboardRightSidebar.vue:102 border-top: 3px dashed #222",
+        "app/components/fixometer/ImpactStats.vue:243 border-top: 3px dashed #222"
+      ]
+    },
+    {
+      "token": "--rs-radius",
+      "howToRecognise": "border-radius: 0 anywhere else (buttons, cards, alerts, panels).",
+      "count": 37,
+      "examples": [
+        "app/assets/css/_alerts.scss:14 border-radius: 0",
+        "app/assets/css/_alerts.scss:71 border-radius: 0",
+        "app/assets/css/_buttons.scss:39 border-radius: 0",
+        "app/assets/css/_buttons.scss:70 border-radius: 0",
+        "app/assets/css/_buttons.scss:203 border-radius: 0"
+      ]
+    },
+    {
+      "token": "--rs-font-text",
+      "howToRecognise": "font-family: $font-family-third / $font-family-sans-serif / 'Asap', sans-serif.",
+      "count": 12,
+      "examples": [
+        "app/assets/css/_alerts.scss:23 font-family: $font-family-third",
+        "app/assets/css/_alerts.scss:37 font-family: $font-family-third",
+        "app/assets/css/_buttons.scss:17 font-family: $font-family-third",
+        "app/assets/css/_buttons.scss:282 font-family: $font-family-third",
+        "app/assets/css/_navigation-bar.scss:44 font-family: $font-family-third"
+      ]
+    },
+    {
+      "token": "--rs-btn-size",
+      "howToRecognise": "font-size: 16px in the button rules of _buttons.scss.",
+      "count": 4,
+      "examples": [
+        "app/assets/css/_buttons.scss:40 font-size: 16px",
+        "app/assets/css/_buttons.scss:71 font-size: 16px",
+        "app/assets/css/_buttons.scss:115 font-size: 16px",
+        "app/assets/css/_buttons.scss:204 font-size: 16px"
+      ]
+    },
+    {
+      "token": "--rs-btn-weight",
+      "howToRecognise": "font-weight: bold in the three button blocks of _buttons.scss (not the dropdown items).",
+      "count": 4,
+      "examples": [
+        "app/assets/css/_buttons.scss:41 font-weight: bold",
+        "app/assets/css/_buttons.scss:72 font-weight: bold",
+        "app/assets/css/_buttons.scss:116 font-weight: bold",
+        "app/assets/css/_buttons.scss:205 font-weight: bold"
+      ]
+    },
+    {
+      "token": "--rs-btn-transform",
+      "howToRecognise": "text-transform: uppercase in _buttons.scss.",
+      "count": 4,
+      "examples": [
+        "app/assets/css/_buttons.scss:44 text-transform: uppercase",
+        "app/assets/css/_buttons.scss:75 text-transform: uppercase",
+        "app/assets/css/_buttons.scss:208 text-transform: uppercase",
+        "app/assets/css/_buttons.scss:281 text-transform: uppercase"
+      ]
+    },
+    {
+      "token": "--rs-btn-tracking",
+      "howToRecognise": "letter-spacing: 1.2px in _buttons.scss.",
+      "count": 6,
+      "examples": [
+        "app/assets/css/_buttons.scss:46 letter-spacing: 1.2px",
+        "app/assets/css/_buttons.scss:77 letter-spacing: 1.2px",
+        "app/assets/css/_buttons.scss:120 letter-spacing: 1.2px",
+        "app/assets/css/_buttons.scss:210 letter-spacing: 1.2px",
+        "app/assets/css/_tabs.scss:101 letter-spacing: 1.2px"
+      ]
+    },
+    {
+      "token": "--rs-font-form",
+      "howToRecognise": "font-family: $font-family-second / 'Open Sans', sans-serif (inputs, pagination, entry forms).",
+      "count": 8,
+      "examples": [
+        "app/assets/css/_entry.scss:38 font-family: $font-family-second",
+        "app/assets/css/_entry.scss:145 font-family: $font-family-second",
+        "app/assets/css/_forms.scss:90 font-family: $font-family-second",
+        "app/assets/css/_forms.scss:112 font-family: $font-family-second",
+        "app/assets/css/_multiselect.scss:16 font-family: $font-family-second"
+      ]
+    },
+    {
+      "token": "--rs-radius-control",
+      "howToRecognise": "border-radius: 0 in _forms.scss (inputs, selects).",
+      "count": 5,
+      "examples": [
+        "app/assets/css/_forms.scss:16 border-radius: 0",
+        "app/assets/css/_forms.scss:77 border-radius: 0",
+        "app/assets/css/_forms.scss:96 border-radius: 0",
+        "app/assets/css/_forms.scss:113 border-radius: 0",
+        "app/assets/css/_forms.scss:155 border-radius: 0 !important"
+      ]
+    },
+    {
+      "token": "--rs-border-focus",
+      "howToRecognise": "the 3px focus border on inputs: border: var(--rs-border-focus) solid var(--rs-edge) (and 3px link underline on focus).",
+      "count": 5,
+      "examples": [
+        "app/assets/css/_forms.scss:23 border: 3px solid $black",
+        "app/assets/css/_forms.scss:101 border: 3px solid $black !important",
+        "app/assets/css/_forms.scss:118 border: 3px solid $black !important",
+        "app/assets/css/_multiselect.scss:21 border: 3px solid $black !important",
+        "app/assets/css/_type.scss:75 border-bottom: 3px solid $black"
+      ]
+    },
+    {
+      "token": "--rs-nav-tracking",
+      "howToRecognise": "letter-spacing: 0.9px on the top-bar captions.",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_navigation-bar.scss:49 letter-spacing: 0.9px"
+      ]
+    },
+    {
+      "token": "--rs-nav-transform",
+      "howToRecognise": "text-transform: uppercase on the top-bar captions (> a:not(.btn)) in _navigation-bar.scss.",
+      "count": 4,
+      "examples": [
+        "app/assets/css/_navigation-bar.scss:50 text-transform: uppercase",
+        "app/assets/css/_navigation-bar.scss:276 text-transform: uppercase",
+        "app/assets/css/_navigation-bar.scss:291 text-transform: uppercase",
+        "app/assets/css/_navigation-bar.scss:606 text-transform: uppercase"
+      ]
+    },
+    {
+      "token": "--rs-nav-active-bar",
+      "howToRecognise": "the 7px bar under the current top-bar item (border-bottom: 7px solid). The 4px phone variant stays literal.",
+      "count": 2,
+      "examples": [
+        "app/assets/css/_navigation-bar.scss:98 border-bottom: 7px solid $black",
+        "app/assets/css/_navigation-bar.scss:117 border-bottom: 7px solid $black"
+      ]
+    },
+    {
+      "token": "--rs-font-display",
+      "howToRecognise": "font-family inside the font-default mixin (h1, h2): var(--rs-font-display).",
+      "count": 2,
+      "examples": [
+        "app/assets/css/_type.scss:11 font-family: $font-family-third !important",
+        "app/assets/css/_type.scss:22 font-family: $font-family-third"
+      ]
+    },
+    {
+      "token": "--rs-size-text",
+      "howToRecognise": "html/body font-size: 18px in _type.scss (only that one).",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_type.scss:12 font-size: 18px"
+      ]
+    },
+    {
+      "token": "--rs-heading-weight",
+      "howToRecognise": "font-weight: 700 !important in the font-default mixin only.",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_type.scss:23 font-weight: 700 !important"
+      ]
+    },
+    {
+      "token": "--rs-size-h1",
+      "howToRecognise": "h1 font-size: 40px !important (keep !important at the site).",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_type.scss:33 font-size: 40px !important"
+      ]
+    },
+    {
+      "token": "--rs-line-h1",
+      "howToRecognise": "h1 line-height: 45px.",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_type.scss:34 line-height: 45px"
+      ]
+    },
+    {
+      "token": "--rs-size-h2",
+      "howToRecognise": "h2 font-size: 28px !important.",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_type.scss:40 font-size: 28px !important"
+      ]
+    },
+    {
+      "token": "--rs-line-h2",
+      "howToRecognise": "h2 line-height: 32px.",
+      "count": 1,
+      "examples": [
+        "app/assets/css/_type.scss:41 line-height: 32px"
+      ]
+    }
+  ],
+  "composites": [
+    {
+      "token": "--rs-shadow-panel",
+      "replaces": [
+        "6px 6px 0 0 $black",
+        "6px 6px 0 0 #222"
+      ],
+      "note": "Panels, modals, table sections, .box-shadow-offset."
+    },
+    {
+      "token": "--rs-shadow-box",
+      "replaces": [
+        "5px 5px #222",
+        "5px 5px 0 #222",
+        "5px 5px 0 0 #222"
+      ],
+      "note": "Boxes, cards, edit panels, stat cards. The proof reads all spellings as one shadow, so any of them becomes the token."
+    },
+    {
+      "token": "--rs-shadow-btn",
+      "replaces": [
+        "5px 5px 0 0 $black",
+        "5px 5px 0 0 $black !important (keep !important at the site)"
+      ],
+      "note": "Buttons only (_buttons.scss, nav buttons)."
+    },
+    {
+      "token": "--rs-shadow-chip",
+      "replaces": [
+        "2px 2px 0 0 #222"
+      ],
+      "note": "The group multiselect chip."
+    },
+    {
+      "token": "--rs-shadow-panel-black",
+      "replaces": [
+        "6px 6px 0 0 #000",
+        "6px 6px 0 0 black"
+      ],
+      "note": "The .card__content.panel, registration step and landing section: pure black, not ink."
+    },
+    {
+      "token": "--rs-shadow-box-black",
+      "replaces": [
+        "5px 5px #000",
+        "5px 5px 0 0 #000"
+      ],
+      "note": "Tab boxes in pure black."
+    },
+    {
+      "token": "--rs-shadow-box-accent",
+      "replaces": [
+        "5px 5px #0394a6"
+      ],
+      "note": ".ourtabs-brand."
+    },
+    {
+      "token": "--rs-shadow-box-accent-soft",
+      "replaces": [
+        "5px 5px 0 0 #4aaebc"
+      ],
+      "note": "Light-teal cards (device search, edit-device tertiary button)."
+    },
+    {
+      "token": "--rs-shadow-btn-on-dark",
+      "replaces": [
+        "5px 5px 0 0 $white"
+      ],
+      "note": ".btn-tertiary."
+    },
+    {
+      "token": "--rs-shadow-btn-disabled",
+      "replaces": [
+        "5px 5px 0 0 grey !important"
+      ],
+      "note": "Disabled buttons. The keyword is \"grey\"; the value is #808080."
+    },
+    {
+      "token": "--rs-shadow-overlay",
+      "replaces": [
+        "0 4px 8px rgba(0, 0, 0, 0.15)"
+      ],
+      "note": "LocationPicker suggestions, GroupMultiSelect dropdown."
+    },
+    {
+      "token": "--rs-shadow-menu",
+      "replaces": [
+        "0 12px 12px rgba(0, 0, 0, 0.15)"
+      ],
+      "note": "The account dropdown."
+    },
+    {
+      "token": "--rs-shadow-bar",
+      "replaces": [
+        "2px 5px 5px rgba(0, 0, 0, 0.17)"
+      ],
+      "note": ".navbar-start."
+    },
+    {
+      "token": "--rs-shadow-bar-left",
+      "replaces": [
+        "-2px 5px 5px rgba(0, 0, 0, 0.17)"
+      ],
+      "note": "Notification list scroll area."
+    },
+    {
+      "token": "--rs-shadow-sheet",
+      "replaces": [
+        "0 -10px 15px rgba(0, 0, 0, 0.4)"
+      ],
+      "note": "The language switcher sheet."
+    },
+    {
+      "token": "--rs-shadow-focus",
+      "replaces": [
+        "0 0 0 0.25rem rgba(3, 148, 166, 0.25)"
+      ],
+      "note": "Bootstrap's focus ring. Compiled by Bootstrap from $focus-ring-*; no site in our own CSS spells it, so the token is for modern and custom looks. Do not convert Bootstrap's rule."
+    },
+    {
+      "token": "focus border",
+      "replaces": [
+        "border: 3px solid $black",
+        "border: 3px solid $black !important"
+      ],
+      "note": "Form focus: border: var(--rs-border-focus) solid var(--rs-edge). Width and colour are separate tokens; there is no composite."
+    }
+  ],
+  "alpha": [
+    {
+      "literal": "rgba($black, 0.5)",
+      "becomes": "rgba(var(--rs-ink-rgb), 0.5)",
+      "where": "_buttons.scss focus ring: box-shadow: 0 0 0 0.2rem rgba($black, 0.5) !important"
+    },
+    {
+      "literal": "rgba(34, 34, 34, 0.125)",
+      "becomes": "rgba(var(--rs-ink-rgb), 0.125)",
+      "where": "_entry.scss .entry-panel border"
+    },
+    {
+      "literal": "rgba(0, 0, 0, x)",
+      "becomes": "rgba(var(--rs-black-rgb), x)",
+      "where": "Seven shadows and one border: _notifications.scss, _navigation-bar.scss, LocationPicker, LocaleSwitcher, GroupMultiSelect, networks/[id]/index.vue, TusImageUpload. Black, never ink-rgb: ink would shift 34 levels."
+    },
+    {
+      "literal": "rgba(255, 255, 255, 0.75)",
+      "becomes": "rgba(var(--rs-on-dark-rgb), 0.75)",
+      "where": "CookieConsent.vue text on the dark bar"
+    },
+    {
+      "literal": "rgba(#fff, .85)",
+      "becomes": "(leave)",
+      "where": "_variables.scss $toast-background-color: Bootstrap consumes it at compile time."
+    },
+    {
+      "note": "Always the comma form rgba(var(--rs-x-rgb), a). Never rgb(var(--x) / a): Bootstrap needs commas and one syntax per token."
+    }
+  ],
+  "leaveAsLiteral": [
+    {
+      "literal": "#adb5bd",
+      "count": 4,
+      "files": {
+        "app/components/events/EventsList.vue": 2,
+        "app/components/groups/GroupsTable.vue": 2
+      }
+    },
+    {
+      "literal": "#e4e4e4",
+      "count": 4,
+      "files": {
+        "app/pages/user/consent.vue": 2,
+        "app/pages/user/register.vue": 2
+      }
+    },
+    {
+      "literal": "#f49292",
+      "count": 2,
+      "files": {
+        "app/assets/css/_alerts.scss": 1,
+        "app/pages/index.vue": 1
+      }
+    },
+    {
+      "literal": "#f3f3f3",
+      "count": 2,
+      "files": {
+        "app/assets/css/_navigation-bar.scss": 2
+      }
+    },
+    {
+      "literal": "#bec0c0",
+      "count": 2,
+      "files": {
+        "app/assets/css/_notifications.scss": 2
+      }
+    },
+    {
+      "literal": "#ffeed7",
+      "count": 2,
+      "files": {
+        "app/assets/css/_notifications.scss": 1,
+        "app/components/NotificationCard.vue": 1
+      }
+    },
+    {
+      "literal": "#ccc",
+      "count": 2,
+      "files": {
+        "app/assets/css/_notifications.scss": 1,
+        "app/components/AppNotifications.vue": 1
+      }
+    },
+    {
+      "literal": "#7e7e7e",
+      "count": 2,
+      "files": {
+        "app/assets/css/_notifications.scss": 1,
+        "app/components/AppNotifications.vue": 1
+      }
+    },
+    {
+      "literal": "#757575",
+      "count": 2,
+      "files": {
+        "app/pages/user/consent.vue": 1,
+        "app/pages/user/register.vue": 1
+      }
+    },
+    {
+      "literal": "#ff0000",
+      "count": 2,
+      "files": {
+        "app/pages/user/consent.vue": 1,
+        "app/pages/user/register.vue": 1
+      }
+    },
+    {
+      "literal": "#b6b6b6",
+      "count": 2,
+      "files": {
+        "app/pages/user/consent.vue": 1,
+        "app/pages/user/register.vue": 1
+      }
+    },
+    {
+      "literal": "#e9e9e9",
+      "count": 1,
+      "files": {
+        "app/assets/css/_navigation-bar.scss": 1
+      }
+    },
+    {
+      "literal": "#aaa",
+      "count": 1,
+      "files": {
+        "app/assets/css/_navigation-bar.scss": 1
+      }
+    },
+    {
+      "literal": "#ffcc81",
+      "count": 1,
+      "files": {
+        "app/assets/css/_navigation-bar.scss": 1
+      }
+    },
+    {
+      "literal": "#f8f8f8",
+      "count": 1,
+      "files": {
+        "app/assets/css/_notifications.scss": 1
+      }
+    },
+    {
+      "literal": "#fde5c3",
+      "count": 1,
+      "files": {
+        "app/assets/css/_tables.scss": 1
+      }
+    },
+    {
+      "literal": "#d1e5e6",
+      "count": 1,
+      "files": {
+        "app/assets/css/_tables.scss": 1
+      }
+    },
+    {
+      "literal": "#f6e3df",
+      "count": 1,
+      "files": {
+        "app/assets/css/_tables.scss": 1
+      }
+    },
+    {
+      "literal": "#f9bc67",
+      "count": 1,
+      "files": {
+        "app/assets/css/_tables.scss": 1
+      }
+    },
+    {
+      "literal": "#f05c4d",
+      "count": 1,
+      "files": {
+        "app/assets/css/_tables.scss": 1
+      }
+    },
+    {
+      "literal": "#ec7f00",
+      "count": 1,
+      "files": {
+        "app/components/AppNotifications.vue": 1
+      }
+    },
+    {
+      "literal": "#af6713",
+      "count": 1,
+      "files": {
+        "app/components/AppNotifications.vue": 1
+      }
+    },
+    {
+      "literal": "#333",
+      "count": 1,
+      "files": {
+        "app/components/CookieConsent.vue": 1
+      }
+    },
+    {
+      "literal": "#f9a33f",
+      "count": 1,
+      "files": {
+        "app/components/CookieConsent.vue": 1
+      }
+    },
+    {
+      "literal": "#646464",
+      "count": 1,
+      "files": {
+        "app/components/dashboard/DashboardTalkTopic.vue": 1
+      }
+    },
+    {
+      "literal": "#b7c0cc",
+      "count": 1,
+      "files": {
+        "app/components/fixometer/FixometerSortHeader.vue": 1
+      }
+    },
+    {
+      "literal": "#5a5a5a",
+      "count": 1,
+      "files": {
+        "app/components/forms/TusImageUpload.vue": 1
+      }
+    },
+    {
+      "literal": "#f8f9fa",
+      "count": 1,
+      "files": {
+        "app/components/groups/GroupsTable.vue": 1
+      }
+    },
+    {
+      "literal": "#80a4e0",
+      "count": 1,
+      "files": {
+        "app/pages/index.vue": 1
+      }
+    }
+  ],
+  "risky": [
+    {
+      "site": "_buttons.scss state blocks (about 40 declarations across rest, hover, focus, active, disabled; !important everywhere)",
+      "treatment": "Convert declaration by declaration and run check.mjs _buttons.scss after each block. Split $white by role: background of the button face -> --rs-paper; text after hover/focus/active on a dark fill -> --rs-on-dark; border on tertiary -> --rs-on-dark. Keep every !important. `grey` -> --rs-disabled / --rs-shadow-btn-disabled. Human sign-off on this file."
+    },
+    {
+      "site": "lighten($brand-orange, 25%) in _forms.scss:117",
+      "treatment": "Replace the whole call with var(--rs-highlight-wash) (#fff2df, the value the build compiles; the unminified Sass result rgb(255, 241.8, 222.5) rounds to the same colour)."
+    },
+    {
+      "site": "darken($blue, 10%) in _footer.scss:33",
+      "treatment": "Replace the whole call with var(--rs-link-blue-hover) (#0062cc). $blue itself in nav and footer -> --rs-link-blue."
+    },
+    {
+      "site": "#4d4d52 and #f3f3f5 in _footer.scss",
+      "treatment": "--rs-footer-text and --rs-footer-bg. The comment says darken(#f3f3f5, 40%): the literal is what ships."
+    },
+    {
+      "site": "The seven rgba(0,0,0,x) shadows and rgba(34,34,34,.125) (_notifications:31, _navigation-bar:539 and 595, LocationPicker:275, LocaleSwitcher:163, GroupMultiSelect:182, networks/[id]/index.vue:300, TusImageUpload:328; _entry.scss:11)",
+      "treatment": "Black uses --rs-black-rgb, never --rs-ink-rgb. Where the whole shadow has a token (overlay, menu, bar, bar-left, sheet) use it; otherwise keep the geometry and tokenise the colour only."
+    },
+    {
+      "site": "var(--bs-primary, #0394a6) in ImpactStats.vue:234 and GroupDevicesSummary.vue:276",
+      "treatment": "var(--bs-primary, var(--rs-accent-text)): keeps Bootstrap's property first, so the text and the cascade are unchanged. var(--bs-tertiary-bg, #f8f9fa) in GroupsTable.vue:546 stays literal (a Bootstrap-derived fallback)."
+    },
+    {
+      "site": "border-color: #000 transparent transparent (multiselect arrows, sort carets)",
+      "treatment": "Three-value border-color: tokenise the colour word only: var(--rs-black) transparent transparent. These are glyphs, so --rs-black, not --rs-edge-black."
+    },
+    {
+      "site": ".edit-panel in both _edit.scss and an unscoped <style> in ProfileTabs.vue",
+      "treatment": "Two copies of one rule leak globally. Convert both identically (same tokens, same order) and run check.mjs on both files; they must stay in agreement."
+    },
+    {
+      "site": "$map-* in GroupMap.vue (consumed through @use ../../assets/css/variables)",
+      "treatment": "Replace with var(--rs-map-*) and, once nothing else needs it, drop the @use. $map-pin-hover and $brand-red are the same colour but different roles: --rs-map-pin-hover vs --rs-badge."
+    },
+    {
+      "site": ":deep() third-party overrides (datepicker .mx-*, multiselect, Quill, leaflet-geocoder; about 20)",
+      "treatment": "Selectors stay exactly as written. Only values change. The proof compares :deep(...) as text, so a typo in a selector shows up."
+    },
+    {
+      "site": "!important rules (59 in components)",
+      "treatment": "Leave !important at the site, outside the token. The check compares it."
+    },
+    {
+      "site": "@extend .btn-primary consumers (.btn-outline-primary, .btn-checkbox), @extend .text-white / .text-dark",
+      "treatment": "Never touch the selector or the @extend; only values inside the rule."
+    },
+    {
+      "site": "SVG fills: LocaleSwitcher.vue:114, EventForm.vue:638 and 675, GroupForm.vue:514, NotificationCard.vue:95, EventShareStatsModal.vue:112 and 156, IconAdmin, ~40 fill:rgb(3,148,166) in CalendarsTab.vue",
+      "treatment": "In the template, not a <style> block, so the style proof cannot see them: replace fill=\"#0394a6\" by a class (.rs-fill-accent { fill: var(--rs-accent) }); rgb(3,148,166) is the same teal. Check the page visually."
+    },
+    {
+      "site": "Hex in JS (StatsShareImage canvas, GroupMap divIcon strings, DashboardTalkTopic #${category.color}, category.vue reliability colours) and inside <img src=*.svg> doodles",
+      "treatment": "Cannot see custom properties: leave, list in docs as \"does not follow a theme\"."
+    },
+    {
+      "site": "Bootstrap-consumed Sass variables ($primary, $black, $warning, $blue, $info, $success, $danger, $body-bg, $input-bg, ... in _variables.scss)",
+      "treatment": "Stay literal so Bootstrap compiles byte-identical output. The theme reaches Bootstrap through the --bs-* mapping block in _bootstrap.scss."
+    },
+    {
+      "site": "#fff as surface versus as text on a dark fill",
+      "treatment": "Decide per declaration, by property and by what sits behind it: background -> --rs-paper (--rs-nav-bg for the bar); color/fill/stroke on a dark or teal fill -> --rs-on-dark; border on an active tab -> --rs-paper."
+    },
+    {
+      "site": "#222 versus #000 versus #212529",
+      "treatment": "Three colours, three token families: --rs-ink/--rs-edge, --rs-black/--rs-edge-black, --rs-text. Never map #000 to ink or the body text to ink."
+    }
+  ],
+  "doNotConvert": [
+    "Sass variables Bootstrap consumes stay literal: $blue, $primary, $warning, $info, $success, $danger, $body-bg, $table-bg, $input-bg, $nav-tabs-link-active-bg, $dropdown-bg, $pagination-bg, $card-bg, $accordion-bg, $popover-bg, $modal-content-bg, $list-group-bg, $thumbnail-bg, $offcanvas-bg-color, $toast-background-color.",
+    "Hex inside data URIs (form-select arrow, checkbox tick) and inside url(...) strings: cannot be a var().",
+    "Colours Bootstrap compiles from its own variables (.form-check-input:checked, .form-control:focus border #81cad3 and shadow, .btn-primary --bs-btn-* blocks, .dropdown-item.active, .nav-pills, .progress-bar)."
+  ],
+  "definitions": {
+    "file": "app/assets/css/_variables.scss",
+    "count": 39
+  }
+}

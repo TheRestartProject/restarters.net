@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useEventsStore } from '~/stores/events.js'
 import { useGroupsStore } from '~/stores/groups.js'
 import { useAuth } from '~/composables/useAuth.js'
+import { useGroupTheme } from '~/composables/useGroupTheme.js'
 import { useEventPermissions, HOST_ROLE } from '~/composables/useEventPermissions.js'
 import EventForm from '~/components/events/EventForm.vue'
 
@@ -28,6 +29,8 @@ const { hasRole } = useAuth()
 
 const sourceId = computed(() => Number(route.params.id))
 const sourceEvent = computed(() => eventsStore.current.data)
+// The copy starts in the source event's group, so it wears that group's colours.
+useGroupTheme(() => (sourceEvent.value?.id === sourceId.value ? sourceEvent.value.group : null))
 
 const isAdmin = computed(() => hasRole('Administrator'))
 // Host status from the UNCAPPED memberships list (see useEventPermissions) -

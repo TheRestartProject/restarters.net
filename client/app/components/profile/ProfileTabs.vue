@@ -7,6 +7,7 @@ import SkillsTab from './SkillsTab.vue'
 import ProfilePhotoTab from './ProfilePhotoTab.vue'
 import PasswordTab from './PasswordTab.vue'
 import LanguageTab from './LanguageTab.vue'
+import AppearanceTab from './AppearanceTab.vue'
 import AdminSettingsTab from './AdminSettingsTab.vue'
 import DeleteAccountTab from './DeleteAccountTab.vue'
 import EmailPreferencesTab from './EmailPreferencesTab.vue'
@@ -180,6 +181,8 @@ watch(
         <!-- No id-scoped language endpoint - self-only, see the class doc
              comment above. -->
         <LanguageTab v-if="isOwnProfile" />
+        <!-- A per-device setting, so only for one's own profile. -->
+        <AppearanceTab v-if="isOwnProfile" />
         <AdminSettingsTab v-if="isAdmin" :target-id="targetId" />
         <DeleteAccountTab :target-id="targetId" :is-own-profile="isOwnProfile" />
       </div>
@@ -216,9 +219,9 @@ watch(
    unwrapped (docs/nuxt-migration/findings/parity-v2/profile-notifs-auth.md
    gap 8 was diffed against that stale baseline). */
 .edit-panel {
-  background-color: #fff;
-  border: 1px solid #222;
-  box-shadow: 5px 5px #222;
+  background-color: var(--rs-paper);
+  border: 1px solid var(--rs-edge);
+  box-shadow: var(--rs-shadow-box);
   padding: 20px;
   margin: 0 0 30px 0;
 }

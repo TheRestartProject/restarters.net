@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
-import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import DeviceRow from '../../../app/components/devices/DeviceRow.vue'
 import EventDeviceTable from '../../../app/components/devices/EventDeviceTable.vue'
 import en from '../../../i18n/locales/en.json'
 import clientEn from '../../../i18n/locales/client-en.json'
@@ -99,5 +102,53 @@ describe('components/devices/EventDeviceTable', () => {
 
     expect(powered.find('[data-testid="add-powered-device-desktop"] img').attributes('src')).toBe('/images/add-icon.svg')
     expect(unpowered.find('[data-testid="add-unpowered-device-desktop"] img').attributes('src')).toBe('/images/add-icon.svg')
+  })
+})
+
+describe('components/devices/EventDeviceTable rows keep their identity', () => {
+  it('an open edit form and its typed text survive the item made on the phone becoming the site\'s item', async () => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('useNuxtApp', () => ({ $api: { device: {}, event: {} } }))
+
+    // A form with state of its own, like the real one's typed fields.
+    const TypingForm = defineComponent({
+      props: ['eventId', 'device', 'powered'],
+      emits: ['saved', 'cancel'],
+      data: () => ({ text: '' }),
+      render() {
+        return h('input', { 'data-testid': 'typing', value: this.text, onInput: (e) => (this.text = e.target.value) })
+      },
+    })
+    const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: { ...en, ...clientEn } } })
+    const wrapper = mount(EventDeviceTable, {
+      props: {
+        devices: [device({ id: -4, key: 'uuid-1', item_type: 'Kettle', category: { id: 10, name: 'Kettle', powered: true }, sync: 'queued' })],
+        powered: true,
+        eventId: 5,
+        canedit: true,
+      },
+      global: {
+        plugins: [i18n],
+        stubs: { BButton: BButtonStub, BBadge: true, BModal: true, DeviceRow, DeviceForm: TypingForm },
+      },
+    })
+
+    await wrapper.find('[data-testid="event-device-edit--4"]').trigger('click')
+    await wrapper.find('[data-testid="typing"]').setValue('half a sentence')
+
+    // The sender gave the item its id on the site; the list is replaced.
+    await wrapper.setProps({ devices: [device({ id: 101, key: 'uuid-1', item_type: 'Kettle', category: { id: 10, name: 'Kettle', powered: true } })] })
+
+    expect(wrapper.find('[data-testid="event-device-editing-101"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="typing"]').element.value).toBe('half a sentence')
+    vi.unstubAllGlobals()
+  })
+
+  it('rows without a key still key by id', async () => {
+    const wrapper = mountTable({ devices: [device({ id: 1 })] })
+    await wrapper.setProps({ devices: [device({ id: 2 })] })
+
+    expect(wrapper.find('[data-testid="row-2"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="row-1"]').exists()).toBe(false)
   })
 })

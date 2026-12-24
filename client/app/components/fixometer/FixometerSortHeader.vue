@@ -73,6 +73,6 @@ const hint = computed(() => t(sortHintKey(props.sortKey, props.activeKey, props.
 }
 
 .sort-header__on {
-  color: #0394a6;
+  color: var(--rs-link);
 }
 </style>

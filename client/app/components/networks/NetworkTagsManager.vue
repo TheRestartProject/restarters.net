@@ -246,6 +246,6 @@ async function performDelete() {
 // components already do in scoped styles (no global variable import wired
 // up for component <style> blocks).
 .tag-item {
-  background: #f5f7fa;
+  background: var(--rs-page);
 }
 </style>

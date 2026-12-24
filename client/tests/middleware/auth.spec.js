@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import authMiddleware from '../../app/middleware/auth.global.ts'
+import { setOffline } from '../../app/offline/runtime.js'
 import { useAuthStore } from '../../app/stores/auth.js'
 
 describe('middleware/auth.global', () => {
@@ -175,6 +176,67 @@ describe('middleware/auth.global', () => {
 
       expect(result).toBeUndefined()
       expect(navigateToMock).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('offline layer', () => {
+    afterEach(() => setOffline(null))
+
+    function signedInWithNoUser() {
+      const authStore = useAuthStore()
+      authStore.token = '12|tok'
+      authStore.user = null
+    }
+
+    it('skips the role check while the session is pending', () => {
+      setOffline({ sessionPending: true })
+      signedInWithNoUser()
+
+      expect(authMiddleware(route({ auth: true, role: 'Administrator' }), route())).toBeUndefined()
+      expect(navigateToMock).not.toHaveBeenCalled()
+    })
+
+    it('still sends a guest to sign in while the session is pending', () => {
+      setOffline({ sessionPending: true })
+
+      authMiddleware(route({ auth: true, fullPath: '/dashboard' }), route())
+
+      expect(navigateToMock).toHaveBeenCalledWith('/login?redirect=%2Fdashboard')
+    })
+
+    it('checks roles as usual when the session is not pending', () => {
+      setOffline({ sessionPending: false })
+      const authStore = useAuthStore()
+      authStore.token = '12|tok'
+      authStore.user = { id: 1, role_name: 'Restarter' }
+
+      authMiddleware(route({ auth: true, role: 'Administrator' }), route())
+
+      expect(navigateToMock).toHaveBeenCalledWith('/forbidden')
+    })
+
+    it('does not skip checks for a known user even if the flag is stale', () => {
+      setOffline({ sessionPending: true })
+      const authStore = useAuthStore()
+      authStore.token = '12|tok'
+      authStore.user = { id: 1, role_name: 'Restarter' }
+
+      authMiddleware(route({ auth: true, role: 'Administrator' }), route())
+
+      expect(navigateToMock).toHaveBeenCalledWith('/forbidden')
+    })
+  })
+
+  describe('layer off', () => {
+    it('a null user with no layer still reaches the role check', () => {
+      setOffline(null)
+      const authStore = useAuthStore()
+      authStore.token = 'tok-1'
+      authStore.user = null
+
+      authMiddleware(route({ auth: true, role: 'Administrator' }), route())
+
+      expect(navigateToMock).toHaveBeenCalledWith('/forbidden')
     })
   })
 })

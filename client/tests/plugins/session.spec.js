@@ -1,5 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setOffline } from '../../app/offline/runtime.js'
+import { createMemoryStorage } from '../../app/offline/storage.js'
+import { saveSession } from '../../app/offline/sessionCache.js'
 import { useAuthStore } from '../../app/stores/auth.js'
 import { useSessionStore } from '../../app/stores/session.js'
 
@@ -20,7 +23,8 @@ describe('plugins/session (cold-boot bootstrap)', () => {
     localeChosen = false
     vi.stubGlobal('useNuxtApp', () => ({ $api: mockApi, $i18n: mockI18n }))
     vi.stubGlobal('useState', () => ({ value: localeChosen }))
-    vi.stubGlobal('defineNuxtPlugin', (fn) => fn)
+    // Object-syntax plugin: the stub hands back its setup function.
+    vi.stubGlobal('defineNuxtPlugin', (plugin) => (typeof plugin === 'function' ? plugin : plugin.setup))
   })
 
   async function runPlugin() {
@@ -135,5 +139,77 @@ describe('plugins/session (cold-boot bootstrap)', () => {
 
     expect(useAuthStore().token).toBeNull()
     expect(useAuthStore().loggedIn).toBe(false)
+  })
+
+  describe('with the offline layer on', () => {
+    let services
+
+    beforeEach(() => {
+      services = { storage: createMemoryStorage(), sessionPending: false, confirmSession: vi.fn() }
+      setOffline(services)
+    })
+
+    afterEach(() => setOffline(null))
+
+    const DATA = { user: { id: 7, name: 'Jane' }, config: {}, flags: {}, site: null }
+    const noResponse = () => Object.assign(new TypeError('Failed to fetch'))
+
+    it('keeps the token and signs in from the saved session when there is no signal', async () => {
+      useAuthStore().token = '12|tok'
+      await saveSession(services.storage, '12', DATA)
+      mockApi.session.fetch.mockRejectedValueOnce(noResponse())
+
+      await runPlugin()
+
+      expect(useAuthStore().token).toBe('12|tok')
+      expect(useSessionStore().user?.name).toBe('Jane')
+      expect(useSessionStore().loaded).toBe(true)
+      expect(services.confirmSession).not.toHaveBeenCalled()
+    })
+
+    it('keeps the token and marks the session pending when nothing is saved', async () => {
+      useAuthStore().token = '12|tok'
+      mockApi.session.fetch.mockRejectedValueOnce(noResponse())
+
+      await runPlugin()
+
+      expect(useAuthStore().token).toBe('12|tok')
+      expect(services.sessionPending).toBe(true)
+      expect(useSessionStore().loaded).toBe(false)
+    })
+
+    it('confirms a live answer and applies the network language', async () => {
+      useAuthStore().token = '12|tok'
+      mockApi.session.fetch.mockResolvedValueOnce({
+        data: { ...DATA, site: { shortname: 'repairtogether', default_language: 'fr-BE' } },
+      })
+
+      await runPlugin()
+
+      expect(services.confirmSession).toHaveBeenCalledWith(7)
+      expect(mockI18n.setLocale).toHaveBeenCalledWith('fr-BE')
+    })
+
+    it('still signs out on a 401', async () => {
+      useAuthStore().token = '12|tok'
+      mockApi.session.fetch.mockRejectedValueOnce(Object.assign(new Error('401'), { name: 'APIError', status: 401 }))
+
+      await runPlugin()
+
+      expect(useAuthStore().token).toBeNull()
+    })
+
+    it('declares that it runs after the offline plugin', async () => {
+      let declared
+      vi.stubGlobal('defineNuxtPlugin', (plugin) => {
+        declared = plugin
+        return plugin.setup
+      })
+      // Last in this block: a fresh module graph would detach the runtime holder the other cases share.
+      vi.resetModules()
+      await import('../../app/plugins/session.ts')
+
+      expect(declared.dependsOn).toEqual(['offline'])
+    })
   })
 })

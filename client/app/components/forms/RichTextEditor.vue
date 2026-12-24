@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
   &.has-error {
     :deep(.ql-toolbar),
     :deep(.ql-container) {
-      border-color: #dc3545 !important;
+      border-color: var(--rs-danger) !important;
     }
   }
 }

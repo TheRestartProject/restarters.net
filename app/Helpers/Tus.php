@@ -55,6 +55,48 @@ class Tus
     }
 
     /**
+     * Remove the cache entries that $isStale picks, and say how many.
+     *
+     * The library's own delete() reads the cache file, then writes all of it back without holding the lock in
+     * between, so progress that an upload records at that moment is lost.  This does it all under one lock, the
+     * same one set() takes.
+     */
+    public static function forgetUploads(callable $isStale): int
+    {
+        $handle = @fopen(self::buildCache()->getCacheFile(), 'r+b');
+
+        if (! $handle) {
+            return 0;
+        }
+
+        try {
+            if (! flock($handle, LOCK_EX)) {
+                return 0;
+            }
+
+            $all = json_decode((string) stream_get_contents($handle), true);
+
+            if (! is_array($all)) {
+                return 0;
+            }
+
+            $kept = array_filter($all, fn ($meta) => ! $isStale($meta));
+
+            if (count($kept) < count($all)) {
+                ftruncate($handle, 0);
+                rewind($handle);
+                fwrite($handle, json_encode($kept));
+                fflush($handle);
+            }
+
+            return count($all) - count($kept);
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
      * Build a tus-php Server configured identically wherever it's used (the
      * TusController that serves the protocol, and the API controller that
      * later looks up a completed upload by key). Using a shared factory keeps

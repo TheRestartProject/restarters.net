@@ -1,5 +1,7 @@
 import { useAuthStore } from '~/stores/auth.js'
 import { useSessionStore } from '~/stores/session.js'
+import { getOffline } from '~/offline/runtime.js'
+import { bootSession } from '~/offline/sessionBoot.js'
 
 // Cold-boot session bootstrap: the persisted auth token survives a full page
 // load, but the user/config context does not — without this, a reload showed
@@ -12,37 +14,62 @@ import { useSessionStore } from '~/stores/session.js'
 // Guests fetch it too: it says which network's site this is
 // (repairtogether.restarters.net etc.), for the logo, the newsletter sign-up
 // and the default language.
-export default defineNuxtPlugin(async () => {
-  const auth = useAuthStore()
-  const session = useSessionStore()
+export default defineNuxtPlugin({
+  name: 'session',
+  // The offline plugin registers the layer (or leaves it off) first.
+  dependsOn: ['offline'],
+  async setup() {
+    const auth = useAuthStore()
+    const session = useSessionStore()
 
-  if (session.loaded) {
-    return
-  }
-
-  try {
-    await session.fetch()
-
-    // Resolved, but with no user - a token that no longer maps to an
-    // account (common on preview apps, whose DB is periodically reset).
-    // Without this the token stays and loggedIn (=!!token) remains true, so
-    // the auth guard lets the dead session onto /dashboard, which then 401s
-    // and shows an error while the navbar - reading the null user - already
-    // says logged out.
-    if (auth.token && !session.user) {
-      auth.clear()
+    if (session.loaded) {
+      return
     }
-  } catch {
-    // Any failure establishing who we are means we are not logged in. Only a
-    // /session 401 clears auth via BaseAPI; a 500 (or the token mapping to a
-    // deleted user) does not, and would otherwise leave the token in place
-    // with loggedIn true. Clear it here so the whole app - guard, navbar,
-    // guest pages - treats it consistently as a guest.
-    auth.clear()
-    return
-  }
 
-  await applyNetworkLanguage(session.site)
+    const services = getOffline()
+    const { $api } = useNuxtApp()
+
+    if (services) {
+      // No signal must not sign anyone out: bootSession keeps the token and
+      // falls back to the session saved for this same token.
+      await bootSession({
+        services,
+        auth,
+        session,
+        fetchSession: async () => (await $api.session.fetch()).data,
+      })
+
+      if (session.loaded) {
+        await applyNetworkLanguage(session.site)
+      }
+
+      return
+    }
+
+    try {
+      await session.fetch()
+
+      // Resolved, but with no user - a token that no longer maps to an
+      // account (common on preview apps, whose DB is periodically reset).
+      // Without this the token stays and loggedIn (=!!token) remains true, so
+      // the auth guard lets the dead session onto /dashboard, which then 401s
+      // and shows an error while the navbar - reading the null user - already
+      // says logged out.
+      if (auth.token && !session.user) {
+        auth.clear()
+      }
+    } catch {
+      // Any failure establishing who we are means we are not logged in. Only a
+      // /session 401 clears auth via BaseAPI; a 500 (or the token mapping to a
+      // deleted user) does not, and would otherwise leave the token in place
+      // with loggedIn true. Clear it here so the whole app - guard, navbar,
+      // guest pages - treats it consistently as a guest.
+      auth.clear()
+      return
+    }
+
+    await applyNetworkLanguage(session.site)
+  },
 })
 
 // Live's CheckForRepairNetwork: on a network's own site, a visitor who hasn't

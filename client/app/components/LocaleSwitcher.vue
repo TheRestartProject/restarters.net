@@ -142,8 +142,8 @@ async function choose(code) {
 .language-bar {
   position: relative;
   z-index: 1;
-  background: #fff;
-  border-top: 2px solid #d9d9d9;
+  background: var(--rs-nav-bg);
+  border-top: 2px solid var(--rs-line);
   display: flex;
   align-content: center;
   justify-content: flex-start;
@@ -160,7 +160,7 @@ async function choose(code) {
     border-radius: 0;
     margin: 0;
     padding: 0;
-    box-shadow: 0 -10px 15px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--rs-shadow-sheet);
     background: transparent;
     bottom: 64px;
     transform: none !important;
@@ -185,7 +185,7 @@ async function choose(code) {
     display: block;
     width: 100%;
     text-align: left;
-    background: #fff;
+    background: var(--rs-paper);
     border: 0;
     color: inherit;
 
@@ -208,7 +208,7 @@ async function choose(code) {
   }
 
   button.dropdown-toggle {
-    color: #000;
+    color: var(--rs-black);
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -216,7 +216,7 @@ async function choose(code) {
     display: block;
 
     @media (min-width: 992px) {
-      border-left: 1px solid #d9d9d9 !important;
+      border-left: 1px solid var(--rs-line) !important;
       padding-left: 50px;
       padding-right: 50px;
     }
@@ -224,8 +224,8 @@ async function choose(code) {
     &:hover,
     &:focus,
     &:active {
-      background-color: #fff !important;
-      color: #000;
+      background-color: var(--rs-nav-bg) !important;
+      color: var(--rs-black);
       box-shadow: none !important;
       border: 0;
       outline: 0;
@@ -247,8 +247,8 @@ async function choose(code) {
 
   &.show {
     > .btn-outline-secondary.dropdown-toggle {
-      background-color: #fff !important;
-      color: #000;
+      background-color: var(--rs-nav-bg) !important;
+      color: var(--rs-black);
     }
 
     button.dropdown-toggle::after {

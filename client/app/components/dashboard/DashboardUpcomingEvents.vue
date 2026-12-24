@@ -140,7 +140,7 @@ h3 {
 }
 
 .group-avatar {
-  border: 1px solid #222;
+  border: 1px solid var(--rs-edge);
 }
 
 .nounderline {
@@ -152,7 +152,7 @@ h3 {
    DashboardEvent.vue divides rows with a solid `<hr />` styled
    `border-top: 1px solid black`. */
 .border-bottom {
-  border-bottom-color: #000 !important;
+  border-bottom-color: var(--rs-edge-black) !important;
 }
 
 /* The whole row is now the click target (see the template comment) -

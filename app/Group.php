@@ -55,14 +55,16 @@ class Group extends Model implements Auditable
         'phone',
         'network_data',
         'email',
-        'archived_at'
+        'archived_at',
+        'theme',
     ];
 
     protected $appends = ['ShareableLink', 'auto_approve'];
 
     protected $casts = [
         // JSON fields in the database should be converted to/from arrays.
-        'network_data' => 'array'
+        'network_data' => 'array',
+        'theme' => 'array',
     ];
 
     // The distance is not in the groups table; we add it on some queries from the select.

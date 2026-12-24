@@ -14,6 +14,10 @@ class Network extends Model
 {
     use HasFactory;
 
+    protected $casts = [
+        'theme' => 'array',
+    ];
+
     /**
      * Networks with their own site, keyed by a word in the site's host name, with the logo that site shows in
      * place of the Restarters wordmark.  Every other host is the Restarters site.
@@ -23,6 +27,17 @@ class Network extends Model
         'repairtogether' => ['shortname' => 'repairtogether', 'logo' => 'images/logos/repairtogether.png'],
         'hauts-de-france' => ['shortname' => 'hauts-de-france', 'logo' => 'images/logos/RC-Hauts-de-France.png'],
         'test-restarters' => ['shortname' => 'test', 'logo' => null],
+    ];
+
+    /**
+     * The origins the mobile app's web view calls the API from.  They are not any network's site, so a request from
+     * one says nothing about which network's site the person is on.  Compared whole, lower-case, without a trailing
+     * slash: a dev server such as http://localhost:8004 is a web origin and is deliberately not listed.
+     */
+    private const APP_ORIGINS = [
+        'https://localhost',
+        'http://localhost',
+        'capacitor://localhost',
     ];
 
     /**
@@ -49,6 +64,31 @@ class Network extends Model
         $originHost = parse_url((string) $request->headers->get('Origin'), PHP_URL_HOST);
 
         return self::forHost($originHost ?: $request->getHost());
+    }
+
+    /**
+     * Whether the request comes from the mobile app rather than from a network's website.
+     */
+    public static function isAppRequest(Request $request): bool
+    {
+        $origin = strtolower(rtrim(trim((string) $request->headers->get('Origin')), '/'));
+
+        return in_array($origin, self::APP_ORIGINS, true);
+    }
+
+    /**
+     * The site the session describes.  On a website it is the site the browser is on; in the app it is the signed-in
+     * person's network (the one whose site they last used in a browser, or registered through), and Restarters when
+     * they are signed out or have none.
+     */
+    public static function forSession(?User $user, Request $request): ?Network
+    {
+        if (! self::isAppRequest($request)) {
+            return self::forRequest($request);
+        }
+
+        return ($user && $user->repair_network ? self::find($user->repair_network) : null)
+            ?? self::forHost('');
     }
 
     /**

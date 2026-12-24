@@ -9,7 +9,7 @@
 
   a,
   .page-link {
-    color: $black;
+    color: var(--rs-ink);
     border: 0;
     text-decoration: none;
     border-width: 2px;
@@ -19,12 +19,12 @@
 
     &:focus {
       background-color: transparent;
-      color: $black;
+      color: var(--rs-ink);
     }
 
     &:hover {
       text-decoration: underline;
-      color: $black;
+      color: var(--rs-ink);
       font-weight: 700;
       background-color: transparent;
     }
@@ -33,24 +33,24 @@
   .active a.page-link {
     border: 1px solid red;
     text-decoration: none;
-    color: $black;
+    color: var(--rs-ink);
     border-radius: 3px;
-    border-bottom: 2px solid #155e67;
+    border-bottom: 2px solid var(--rs-accent-deep);
 
     &:focus {
-      background-color: #00b0c6;
+      background-color: var(--rs-accent-bright);
     }
 
     &:hover {
-      background-color: #00b0c6;
-      border-color: #00b0c6;
+      background-color: var(--rs-accent-bright);
+      border-color: var(--rs-accent-bright);
       text-decoration: underline;
     }
   }
 
   .active {
     .page-link {
-      color: $black;
+      color: var(--rs-ink);
       cursor: pointer;
       font-weight: 700;
     }

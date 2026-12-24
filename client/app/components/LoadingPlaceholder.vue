@@ -26,7 +26,7 @@ const { t } = useI18n()
   grid-template-columns: 1fr;
   align-items: center;
   justify-items: center;
-  color: lightgrey;
+  color: var(--rs-placeholder);
   animation: vue-placeholder-pulsate 1s ease-out infinite;
   opacity: 0.5;
 }

@@ -200,3 +200,87 @@ describe('components/devices/EventDevicesPanel', () => {
     })
   })
 })
+
+describe('components/devices/EventDevicesPanel with items kept on the phone', () => {
+  it('shows no notice when every item is on the site', () => {
+    const wrapper = mountPanel({ devices: [device({ id: 1 })] })
+
+    expect(wrapper.find('[data-testid="event-devices-unsent-notice"]').exists()).toBe(false)
+  })
+
+  it('says one item is saved on the phone, above the tabs', () => {
+    const wrapper = mountPanel({ devices: [device({ id: 1 }), device({ id: -2, sync: 'queued' })] })
+    const notice = wrapper.find('[data-testid="event-devices-unsent-notice"]')
+
+    expect(notice.text()).toBe("1 item is saved on this phone and not sent yet. The totals don't include it.")
+    expect(notice.attributes('role')).toBe('status')
+    // Before the tabs in the page, whichever layout is showing.
+    const html = wrapper.html()
+    expect(html.indexOf('event-devices-unsent-notice')).toBeLessThan(html.indexOf('event-devices-desktop'))
+    expect(html.indexOf('event-devices-unsent-notice')).toBeLessThan(html.indexOf('event-devices-mobile'))
+  })
+
+  it('counts waiting, sending and not-sent items together', () => {
+    const wrapper = mountPanel({
+      devices: [
+        device({ id: -1, sync: 'queued' }),
+        device({ id: -2, sync: 'sending' }),
+        device({ id: 3, sync: 'failed', category: { powered: false } }),
+      ],
+    })
+
+    expect(wrapper.find('[data-testid="event-devices-unsent-notice"]').text()).toBe(
+      "3 items are saved on this phone and not sent yet. The totals don't include them.",
+    )
+  })
+
+  it('leaves the tab counts as the list gives them (waiting rows included)', () => {
+    const wrapper = mountPanel({ devices: [device({ id: 1 }), device({ id: -2, sync: 'queued' })] })
+
+    expect(wrapper.find('[data-testid="event-devices-tab-powered"]').text()).toContain('(2)')
+  })
+
+  it('shows the notice even while the list is refreshing', () => {
+    const wrapper = mountPanel({ loading: true, devices: [device({ id: -2, sync: 'queued' })] })
+
+    expect(wrapper.find('[data-testid="event-devices-unsent-notice"]').exists()).toBe(true)
+  })
+
+  // On a phone the section bodies are collapsed until tapped; the notice and
+  // the rows' marks are what a host coming back must see first.
+  describe('on a phone, where the sections start collapsed', () => {
+    const bodyOf = (wrapper, testid) => wrapper.find(`[data-testid="${testid}"] [data-testid="collapsible-body"]`)
+    const hidden = (body) => body.classes().includes('d-none')
+
+    it('keeps the notice outside any collapsible body', () => {
+      const wrapper = mountPanel({ devices: [device({ id: -2, sync: 'queued' })] })
+      const notice = wrapper.find('[data-testid="event-devices-unsent-notice"]')
+
+      expect(notice.element.closest('[data-testid="collapsible-body"]')).toBeNull()
+    })
+
+    it('opens the section that holds a waiting item, and only that one', () => {
+      const wrapper = mountPanel({ devices: [device({ id: -2, sync: 'queued' }), device({ id: 3, category: { powered: false } })] })
+
+      expect(hidden(bodyOf(wrapper, 'event-devices'))).toBe(false)
+      expect(hidden(bodyOf(wrapper, 'event-devices-powered-mobile'))).toBe(false)
+      expect(hidden(bodyOf(wrapper, 'event-devices-unpowered-mobile'))).toBe(true)
+    })
+
+    it('opens it when the waiting item arrives after the page was shown', async () => {
+      const wrapper = mountPanel({ devices: [device({ id: 3, category: { powered: false } })] })
+      expect(hidden(bodyOf(wrapper, 'event-devices-powered-mobile'))).toBe(true)
+
+      await wrapper.setProps({ devices: [device({ id: -2, sync: 'queued' })] })
+
+      expect(hidden(bodyOf(wrapper, 'event-devices-powered-mobile'))).toBe(false)
+    })
+
+    it('stays collapsed when nothing is waiting', () => {
+      const wrapper = mountPanel({ devices: [device({ id: 1 })] })
+
+      expect(hidden(bodyOf(wrapper, 'event-devices'))).toBe(true)
+      expect(hidden(bodyOf(wrapper, 'event-devices-powered-mobile'))).toBe(true)
+    })
+  })
+})

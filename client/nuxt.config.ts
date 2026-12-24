@@ -1,4 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { themeBootScript } from './app/utils/themeBootScript.js'
+import { dropOfflinePrefetch } from './scripts/prefetch-hints.mjs'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
@@ -18,6 +21,21 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxt/eslint',
   ],
+
+  hooks: {
+    // The offline layer runs only in the app. Without this every visitor to
+    // the website would download its files in idle time and never use them.
+    'build:manifest'(manifest) {
+      dropOfflinePrefetch(manifest)
+    },
+  },
+
+  // On the web the login token lives in a cookie. An Android WebView drops
+  // session cookies when the app is closed, which would mean logging in every
+  // time the app is opened, so the app build keeps it in localStorage.
+  piniaPluginPersistedstate: {
+    storage: process.env.NUXT_PUBLIC_IS_APP === 'true' ? 'localStorage' : 'cookies',
+  },
 
   css: [
     // Global brand stylesheet: tokens, Bootstrap 5 overrides, nav, footer,
@@ -44,6 +62,9 @@ export default defineNuxtConfig({
       imageUpload: process.env.NUXT_PUBLIC_IMAGE_UPLOAD !== 'false',
       // Reserved for the future Capacitor build (design.md §1).
       isApp: process.env.NUXT_PUBLIC_IS_APP === 'true',
+      // 'on' | 'optin' | 'off': working without signal (saved pages, queued
+      // changes). The app build turns it on; 'optin' is for test web builds.
+      offline: process.env.NUXT_PUBLIC_OFFLINE || (process.env.NUXT_PUBLIC_IS_APP === 'true' ? 'on' : 'off'),
     },
   },
 
@@ -53,6 +74,12 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'en',
       },
+      script: [
+        // First paint in the right look and the site's colours, before the app
+        // mounts: no flash of classic. Inline so it blocks nothing and needs no
+        // request (see utils/themeBootScript.js for what it reads).
+        { innerHTML: themeBootScript, tagPosition: 'head', tagPriority: 'critical' },
+      ],
     },
   },
 

@@ -52,12 +52,12 @@ const ago = computed(() => (props.topic.created_at ? moment(props.topic.created_
 // paired with DashboardWhatsHappening.vue's border-spacing on the table so
 // each row reads as its own card.
 .talk-topic {
-  background-color: #fff;
+  background-color: var(--rs-paper);
   padding: 10px;
   border: 0;
 
   &:hover {
-    border: 1px solid #222;
+    border: 1px solid var(--rs-edge);
     box-shadow:
       5px 5px 0 0,
       1px 1px 0 0 inset,
@@ -67,10 +67,10 @@ const ago = computed(() => (props.topic.created_at ? moment(props.topic.created_
 
 .talk-topic__main {
   word-break: break-word;
-  color: #222;
+  color: var(--rs-ink);
 
   > a {
-    color: #222;
+    color: var(--rs-ink);
     text-decoration: none;
 
     &:hover {

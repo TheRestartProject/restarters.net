@@ -277,6 +277,31 @@ jobs:
           path: /tmp/test-results
           destination: client-test-results
 
+  # The Android app: the same Nuxt SPA wrapped with Capacitor. One script does
+  # the whole build; the debug APK is kept as a build artifact.
+  build-android:
+    docker:
+      - image: cimg/android:2025.10.1-node
+    resource_class: large
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - android-v1-{{ checksum "client/package-lock.json" }}-{{ checksum "client/android/variables.gradle" }}
+            - android-v1-
+      - run:
+          name: Build the debug APK
+          command: client/scripts/build-android.sh
+      - save_cache:
+          key: android-v1-{{ checksum "client/package-lock.json" }}-{{ checksum "client/android/variables.gradle" }}
+          paths:
+            - ~/.npm
+            - ~/.gradle/caches
+            - ~/.gradle/wrapper
+      - store_artifacts:
+          path: client/dist-android
+          destination: android
+
   # Closes the Coveralls build once the php and client parallel jobs have
   # uploaded, so Coveralls reports combined coverage.
   coverage-done:
@@ -596,6 +621,10 @@ workflows:
             branches:
               ignore: production
       - e2e-client:
+          filters:
+            branches:
+              ignore: production
+      - build-android:
           filters:
             branches:
               ignore: production
