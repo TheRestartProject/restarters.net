@@ -145,6 +145,7 @@ class RepairRecordsApiTest extends TestCase
             'id' => $imageId,
             'idxref' => $idxref,
             'path' => 'laptop.jpg',
+            'client_uuid' => null,
         ]], $laptop['images']);
     }
 }
