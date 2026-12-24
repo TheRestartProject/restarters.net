@@ -222,7 +222,7 @@ const phoneSortId = useId()
       <table class="table align-middle m-0" data-testid="events-list-items">
         <!-- On a phone an upcoming event is one block of text (EventCard.vue),
              so there are no columns to head. -->
-        <thead :class="{ 'd-none d-md-table-header-group': !past }">
+        <thead :class="{ 'no-headers-on-phone': !past }">
           <tr>
             <th scope="col" />
             <!-- Gap 1: date_long column header - GroupEventScrollTable.vue's
@@ -311,6 +311,10 @@ const phoneSortId = useId()
     flex-shrink: 0;
     height: 44px;
     width: 44px;
+  }
+
+  .no-headers-on-phone {
+    display: none;
   }
 
   /* The list above sorts. */
