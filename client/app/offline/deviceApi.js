@@ -75,7 +75,7 @@ export function createOfflineDeviceApi({
   // Sends the op and waits a little for the answer.
   async function settle(op) {
     const waiting = sync.waitFor(op.id, waitMs)
-    sync.kick('saved')
+    sync.kick()
     const outcome = await waiting
 
     if (outcome.status !== 'refused') {
@@ -277,7 +277,7 @@ export function createOfflineDeviceApi({
       throw error
     }
 
-    sync.kick('photo added')
+    sync.kick()
     await notify({ queued: true })
 
     return { opId: op.id, photoId: kept.id, queued: true }

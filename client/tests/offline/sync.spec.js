@@ -299,8 +299,8 @@ describe('order, lanes and one at a time', () => {
     s.api.script('createDevice', () => d.promise.then(() => noResponse()))
     const done = s.engine.flush()
     await vi.advanceTimersByTimeAsync(0)
-    s.engine.kick('a')
-    s.engine.kick('b')
+    s.engine.kick()
+    s.engine.kick()
     d.resolve()
     await done
 
@@ -1049,7 +1049,7 @@ describe('no signal', () => {
     await s.outbox.addCreate(5, PAYLOAD)
     await s.engine.flush()
     const waited = s.engine.waitFor((await s.ops())[0].id, 4000)
-    s.engine.kick('saved')
+    s.engine.kick()
     await expect(waited).resolves.toEqual({ status: 'pending' })
 
     expect(s.api.calls).toEqual([])
@@ -1064,7 +1064,7 @@ describe('no signal', () => {
     expect(s.api.calls).toEqual([])
 
     s.connectivity.online = true
-    await s.engine.kick('online')
+    await s.engine.kick()
 
     expect(s.api.count('createDevice')).toBe(1)
     expect(await s.ops()).toEqual([])
@@ -1089,13 +1089,13 @@ describe('no signal', () => {
     const s = setup()
     s.connectivity.online = false
     const op = await s.outbox.addCreate(5, PAYLOAD)
-    await s.engine.kick('saved')
+    await s.engine.kick()
     await s.outbox.addUpdate(5, op.localId, { ...PAYLOAD, brand: 'Edited' })
-    await s.engine.kick('saved')
+    await s.engine.kick()
     expect(s.api.calls).toEqual([])
 
     s.connectivity.online = true
-    await s.engine.kick('online')
+    await s.engine.kick()
 
     expect(s.api.names().filter((n) => n === 'createDevice' || n === 'updateDevice')).toEqual(['createDevice'])
     expect(s.api.callsOf('createDevice')[0].args[0].brand).toBe('Edited')
@@ -1105,13 +1105,13 @@ describe('no signal', () => {
     const s = setup()
     s.connectivity.online = false
     const op = await s.outbox.addCreate(5, PAYLOAD)
-    await s.engine.kick('saved')
+    await s.engine.kick()
     await s.outbox.addDelete(5, op.localId)
-    await s.engine.kick('saved')
+    await s.engine.kick()
 
     expect(await s.ops()).toEqual([])
     s.connectivity.online = true
-    await s.engine.kick('online')
+    await s.engine.kick()
     expect(s.api.calls.filter((c) => c.name !== 'getEvent' && c.name !== 'listDevices')).toEqual([])
   })
 

@@ -34,7 +34,7 @@ const workBuild = join(PROOF_DIR, 'work-build')
 if (!noBuild) {
   console.log('building the working tree (nuxi generate) ...')
   mkdirSync(PROOF_DIR, { recursive: true })
-  const r = spawnSync('npx', ['nuxi', 'generate'], {
+  const r = spawnSync('npx', ['nuxi', 'generate'], { // NOSONAR: a developer's tool, run from their own PATH
     cwd: CLIENT,
     env: buildEnv(),
     encoding: 'utf8',
@@ -87,7 +87,7 @@ const baseEntry = flatten((base.find((f) => f.entry) || { css: '' }).css)
 // hash of every version of a new file since BASE counts.
 function newComponentHashes() {
   const baseDir = baseAppDir()
-  const revs = execFileSync('git', ['-C', REPO, 'rev-list', `${BASE_COMMIT}..HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const revs = execFileSync('git', ['-C', REPO, 'rev-list', `${BASE_COMMIT}..HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean) // NOSONAR: a developer's tool, run from their own PATH
   const hashes = new Set()
   for (const f of walkFiles(appDir, (p) => p.endsWith('.vue'))) {
     const rel = relative(appDir, f)
@@ -95,7 +95,7 @@ function newComponentHashes() {
     const sources = [readFileSync(f, 'utf8')]
     for (const rev of revs) {
       try {
-        sources.push(execFileSync('git', ['-C', REPO, 'show', `${rev}:client/app/${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }))
+        sources.push(execFileSync('git', ['-C', REPO, 'show', `${rev}:client/app/${rel}`], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })) // NOSONAR: a developer's tool, run from their own PATH
       } catch {
         // not in that commit
       }
@@ -127,7 +127,7 @@ function verifiedRules() {
 // working build is of a committed tree that may have moved on: every version
 // since BASE counts.
 function hashFiles() {
-  const revs = execFileSync('git', ['-C', REPO, 'rev-list', `${BASE_COMMIT}..HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const revs = execFileSync('git', ['-C', REPO, 'rev-list', `${BASE_COMMIT}..HEAD`], { encoding: 'utf8' }).split('\n').filter(Boolean) // NOSONAR: a developer's tool, run from their own PATH
   return { base: scopeHashes([baseAppDir()]), work: scopeHashes([appDir, ...revs.map(appDirAt)]) }
 }
 

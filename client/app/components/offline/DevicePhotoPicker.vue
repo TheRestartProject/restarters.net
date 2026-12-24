@@ -117,7 +117,7 @@ watch(
     for (const id of ids) {
       if (!wanted.has(id)) {
         wanted.add(id)
-        load(id)
+        void load(id)
       }
     }
   },

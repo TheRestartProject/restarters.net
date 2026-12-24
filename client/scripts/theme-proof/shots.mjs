@@ -44,7 +44,7 @@ function buildWork() {
     throw new Error(`another build holds ${lock}`)
   }
   try {
-    execFileSync('npx', ['nuxi', 'generate'], {
+    execFileSync('npx', ['nuxi', 'generate'], { // NOSONAR: a developer's tool, run from their own PATH
       cwd: clientDir,
       stdio: 'inherit',
       env: buildEnv(),

@@ -45,7 +45,7 @@ export function serveBuild(root) {
   const absRoot = path.resolve(root)
   const server = http.createServer(async (req, res) => {
     try {
-      const urlPath = new URL(req.url, 'http://x').pathname
+      const urlPath = new URL(req.url, 'https://x').pathname
       const file = (await resolveFile(absRoot, urlPath)) || path.join(absRoot, '200.html')
       const body = await readFile(file)
       res.writeHead(200, {

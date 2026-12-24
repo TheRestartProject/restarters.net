@@ -22,7 +22,7 @@ export const MAX_EVENTS = 30
 // Thrown to unwind a run that must end at once (offline, signed out, rate limited).
 class StopRun extends Error {}
 
-function emptyRecord(owner = null) {
+function emptyRecord(owner) {
   return {
     owner,
     at: null,
@@ -77,7 +77,7 @@ export function createPrefetch({
       return
     }
     if (saved && typeof saved === 'object') {
-      record = { ...emptyRecord(), ...saved, calls: { ...(saved.calls || {}) } }
+      record = { ...emptyRecord(null), ...saved, calls: { ...(saved.calls || {}) } }
       // A run cannot still be going after a restart.
       if (record.state === 'running') {
         record.state = 'idle'

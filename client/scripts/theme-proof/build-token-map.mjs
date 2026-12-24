@@ -11,7 +11,7 @@
 // rerun it after a conversion.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { CLIENT, walkFiles } from './lib.mjs'
+import { CLIENT, byText, walkFiles } from './lib.mjs'
 import { declarations, fileLiterals, valueKey } from './literals.mjs'
 
 // It reads the stylesheets' literals, which are tokens now: run on the converted
@@ -204,7 +204,7 @@ for (const { value, rule, sites, writtenAs } of byRole.values()) {
     role: rule.role,
     token: rule.token,
     howToRecognise: rule.how,
-    alsoWrittenAs: [...writtenAs].sort(),
+    alsoWrittenAs: [...writtenAs].sort(byText),
     count: sites.length,
     examples: sites.slice(0, 5),
   })
@@ -233,7 +233,7 @@ for (const f of files) {
 }
 
 const leaveList = [...leave.entries()]
-  .map(([literal, m]) => ({ literal, count: [...m.values()].reduce((a, b) => a + b, 0), files: Object.fromEntries([...m.entries()].sort()) }))
+  .map(([literal, m]) => ({ literal, count: [...m.values()].reduce((a, b) => a + b, 0), files: Object.fromEntries([...m.entries()].sort(([a], [b]) => byText(a, b))) }))
   .sort((a, b) => b.count - a.count)
 
 // -------------------------------------------------------------- static sections

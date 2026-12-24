@@ -36,7 +36,7 @@
 // never had, carrying the scope attribute of a component file BASE does not
 // have: it cannot restyle old markup).
 import { createRequire } from 'node:module'
-import { canonDecl, flatten, fontFacesOf, fontFamilyUse, isLookScoped, prepareWorking } from './lib.mjs'
+import { byText, canonDecl, flatten, fontFacesOf, fontFamilyUse, isLookScoped, prepareWorking } from './lib.mjs'
 import { cmp, specificity, splitList } from './selectors.mjs'
 
 const require = createRequire(import.meta.url)
@@ -230,7 +230,7 @@ function assignGroups(base, work, fileOfBase, fileOfWork) {
   const wc = count(work)
   const bg = new Map()
   const wg = new Map()
-  for (const f of base) bg.set(f.name, bc.get(stem(f)) > 1 ? `${stem(f)}#${[...tokens(f, fileOfBase)].filter((t) => t.startsWith('c:')).sort().join('+') || bg.size}` : stem(f))
+  for (const f of base) bg.set(f.name, bc.get(stem(f)) > 1 ? `${stem(f)}#${[...tokens(f, fileOfBase)].filter((t) => t.startsWith('c:')).sort(byText).join('+') || bg.size}` : stem(f))
   const used = new Set()
   const bt = new Map(base.map((f) => [f.name, tokens(f, fileOfBase)]))
   const pending = []
@@ -313,7 +313,7 @@ function loadSide(files, { tokens, baseEntry, work, baseFonts, hashFiles, groups
         scopes.push(h)
         return '[data-v]'
       })
-      const unit = scopes.length ? 'c:' + [...new Set(scopes.map(fileOf))].sort().join('+') : 'u:' + r.group
+      const unit = scopes.length ? 'c:' + [...new Set(scopes.map(fileOf))].sort(byText).join('+') : 'u:' + r.group
       return { sel, scopes, unit }
     })
     if (!r.sels.length) r.sels = [{ sel: '', scopes: [], unit: 'u:' + r.group }]
@@ -390,8 +390,8 @@ export function compareSheets({ base, work, tokens, baseEntry, verified = [], ne
     }
     for (const [lh, l] of bk.longhands) {
       const wl = wk.longhands.get(lh)
-      const was = [...l.alts].sort().join(' / ')
-      const now = wl ? [...wl.alts].sort().join(' / ') : '(absent)'
+      const was = [...l.alts].sort(byText).join(' / ')
+      const now = wl ? [...wl.alts].sort(byText).join(' / ') : '(absent)'
       if (was !== now) differences.push(`${where(bk)} | ${lh} | ${was} -> ${now}`)
     }
     for (const [lh, wl] of wk.longhands) if (!bk.longhands.has(lh)) differences.push(`${where(wk)} | ${lh} | (absent) -> ${[...wl.alts].join(' / ')}`)

@@ -213,9 +213,8 @@ export function createOffline({
     const names = {}
 
     for (const id of new Set(eventIds)) {
-      const known =
-        (eventsStore?.current?.data?.id === id ? eventsStore.current.data : null) ||
-        (eventsStore?.myEvents?.data ?? []).find((event) => event.id === id)
+      const open = eventsStore?.current?.data
+      const known = open?.id === id ? open : (eventsStore?.myEvents?.data ?? []).find((event) => event.id === id)
 
       if (known?.title) {
         names[id] = known.title
@@ -330,7 +329,8 @@ export function createOffline({
       offlineStore.unavailable = change.storage
     }
 
-    refreshSummary()
+    // It answers null when it fails, and never rejects.
+    void refreshSummary()
   }
 
   function onPrefetch(state) {
@@ -377,7 +377,7 @@ export function createOffline({
     }
 
     try {
-      sync.kick('online')
+      sync.kick()
 
       if (auth.token && services.confirmedUserId === null) {
         await retrySession(sessionDeps())
@@ -424,7 +424,7 @@ export function createOffline({
     services.confirmedUserId = id
     services.sessionPending = false
 
-    sync.kick('session confirmed').catch(() => {})
+    sync.kick().catch(() => {})
     sessionChanged().catch(() => {})
 
     if (connectivity.online) {
@@ -448,7 +448,7 @@ export function createOffline({
   async function retry(opId) {
     await outbox.retry(opId)
     await refreshSummary()
-    sync.kick('retry').catch(() => {})
+    sync.kick().catch(() => {})
   }
 
   async function discard(opId) {
@@ -462,7 +462,7 @@ export function createOffline({
     }
 
     // Discarding an item that may have reached the server leaves a delete.
-    sync.kick('discard').catch(() => {})
+    sync.kick().catch(() => {})
 
     return done
   }

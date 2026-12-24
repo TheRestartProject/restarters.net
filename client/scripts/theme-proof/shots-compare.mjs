@@ -63,7 +63,7 @@ export async function compareLabels(shotsRoot, labelA, labelB, concurrency = 4) 
   const outDir = path.join(shotsRoot, `${labelA}-vs-${labelB}`)
   await mkdir(outDir, { recursive: true })
 
-  const keys = [...new Set([...A.keys(), ...B.keys()])].sort()
+  const keys = [...new Set([...A.keys(), ...B.keys()])].sort((a, b) => (a < b ? -1 : 1))
   const rows = []
   let next = 0
   async function worker() {

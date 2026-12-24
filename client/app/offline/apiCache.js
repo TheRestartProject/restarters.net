@@ -33,7 +33,8 @@ export function createApiCache({ storage, owner, now = () => Date.now() }) {
     const search = new URLSearchParams()
     const names = Object.keys(params || {})
       .filter((name) => name !== 'locale')
-      .sort()
+      // By character code, never by language: the order is part of the key of the saved copy.
+      .sort((a, b) => (a < b ? -1 : 1))
 
     for (const name of names) {
       const value = params[name]

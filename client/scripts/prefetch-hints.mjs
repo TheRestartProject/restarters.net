@@ -12,7 +12,7 @@
 // plugins/offline.client.ts loads. The build names its files from the `app`
 // folder: `offline/index.js`, `components/offline/OfflineStatus.vue`,
 // `../node_modules/@capacitor/app/...`.
-const OFFLINE_SOURCE = /^(app\/)?(offline|components\/offline)\/|(^|\/)node_modules\/@capacitor\/(app|core|network)\//
+const OFFLINE_SOURCE = /(?:^(app\/)?(offline|components\/offline)\/)|(?:(^|\/)node_modules\/@capacitor\/(app|core|network)\/)/
 
 export function isOfflineSource(key, meta = {}) {
   return OFFLINE_SOURCE.test(meta.src || key)

@@ -592,7 +592,7 @@ export function createSyncEngine({
     }
     timer = setTimer(() => {
       timer = null
-      kick('timer')
+      kick()
     }, TIMER_MS)
   }
 
@@ -647,12 +647,15 @@ export function createSyncEngine({
     }
   }
 
+  // Both can change while a run is under way: kick() asks for another, stop() ends the sender.
+  const runAgain = () => again && !stopped
+
   async function run() {
     try {
       do {
         again = false
         await (locks ? locks.request(LOCK_NAME, () => oneRun()) : oneRun())
-      } while (again && !stopped)
+      } while (runAgain())
     } catch {
       // flush() never rejects.
     } finally {
@@ -685,15 +688,15 @@ export function createSyncEngine({
         .catch(() => {
           // Whatever it found, the run below decides from the state it left.
         })
-        .then(() => kick('flush'))
+        .then(() => kick())
     }
 
-    return kick('flush')
+    return kick()
   }
 
   async function start() {
     if (started) {
-      return kick('start')
+      return kick()
     }
     started = true
     stopped = false
@@ -703,7 +706,7 @@ export function createSyncEngine({
       setProblem('storage', true)
     }
 
-    return kick('start')
+    return kick()
   }
 
   function pause() {
@@ -713,7 +716,7 @@ export function createSyncEngine({
   function resume() {
     paused = false
 
-    return kick('resume')
+    return kick()
   }
 
   function stop() {

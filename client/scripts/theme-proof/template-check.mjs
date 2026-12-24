@@ -28,7 +28,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { relative, join } from 'node:path'
 import { cmp, compoundsOf, matchSelector, specificity, splitList } from './selectors.mjs'
-import { canonDecl, canonValue, flatten, isLookScoped, resolveTokens, vueStyleAttrs, walkFiles } from './lib.mjs'
+import { byText, canonDecl, canonValue, flatten, isLookScoped, resolveTokens, vueStyleAttrs, walkFiles } from './lib.mjs'
 
 const require = createRequire(import.meta.url)
 const { parse: parseSfc } = require('@vue/compiler-sfc')
@@ -131,7 +131,7 @@ function colourSurface(el) {
 }
 
 // What identifies an element apart from its colours, for pairing BASE and working markup.
-const signature = (el) => el.tag + ' ' + Object.entries(el.attrs).filter(([k]) => !COLOUR_ATTRS.has(k)).map(([k, v]) => `${k}=${v}`).sort().join(' ')
+const signature = (el) => el.tag + ' ' + Object.entries(el.attrs).filter(([k]) => !COLOUR_ATTRS.has(k)).map(([k, v]) => `${k}=${v}`).sort(byText).join(' ')
 
 // Pairs the elements of two templates: same position when the markup has the
 // same shape, otherwise the longest common run of identical signatures.

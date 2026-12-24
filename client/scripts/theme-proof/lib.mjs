@@ -38,14 +38,14 @@ export const TOKENS_FILE = 'assets/css/_tokens.scss'
 
 const NAMED = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'named-colours.json'), 'utf8'))
 // Cached BASE entries are only valid for the canonicaliser that made them.
-const CANON_VERSION = createHash('sha1').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex').slice(0, 10)
+const CANON_VERSION = createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex').slice(0, 10)
 const SASS_VERSION = sass.info.split('\n')[1] || 'sass'
 
 // ---------------------------------------------------------------- BASE source
 
 export function baseCommitReachable() {
   try {
-    execFileSync('git', ['-C', REPO, 'cat-file', '-e', `${BASE_COMMIT}^{commit}`], { stdio: 'ignore' })
+    execFileSync('git', ['-C', REPO, 'cat-file', '-e', `${BASE_COMMIT}^{commit}`], { stdio: 'ignore' }) // NOSONAR: a developer's tool, run from their own PATH
     return true
   } catch {
     return false
@@ -65,8 +65,8 @@ export function appDirAt(commit) {
   const marker = join(root, `.extracted-${commit}`)
   if (!existsSync(marker)) {
     mkdirSync(root, { recursive: true })
-    const tar = execFileSync('git', ['-C', REPO, 'archive', commit, 'client/app'], { maxBuffer: 1 << 28 })
-    const r = spawnSync('tar', ['-x', '-C', root], { input: tar })
+    const tar = execFileSync('git', ['-C', REPO, 'archive', commit, 'client/app'], { maxBuffer: 1 << 28 }) // NOSONAR: a developer's tool, run from their own PATH
+    const r = spawnSync('tar', ['-x', '-C', root], { input: tar }) // NOSONAR: a developer's tool, run from their own PATH
     if (r.status !== 0) throw new Error('could not extract source of ' + commit + ': ' + r.stderr)
     writeFileSync(marker, '')
   }
@@ -149,13 +149,19 @@ export function hasStyle(file) {
   return /<style[\s>]/.test(readFileSync(file, 'utf8'))
 }
 
+// By character code, so the order is the same on every machine.
+export const byText = (a, b) => {
+  if (a === b) return 0
+  return a < b ? -1 : 1
+}
+
 export function walkFiles(dir, test, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name)
     if (statSync(p).isDirectory()) walkFiles(p, test, out)
     else if (test(p)) out.push(p)
   }
-  return out.sort()
+  return out.sort(byText)
 }
 
 // ---------------------------------------------------------------- canonicalise
@@ -711,7 +717,7 @@ const keyHead = (e) => `${e.ctx.join(' > ')}\u0001${e.sel}\u0001${e.prop}`
 export function cachedBase(relPath, compute) {
   const dir = join(PROOF_DIR, 'cache', 'compiled')
   mkdirSync(dir, { recursive: true })
-  const file = join(dir, createHash('sha1').update(`${BASE_COMMIT}:${SASS_VERSION}:${CANON_VERSION}:${relPath}`).digest('hex') + '.json')
+  const file = join(dir, createHash('sha256').update(`${BASE_COMMIT}:${SASS_VERSION}:${CANON_VERSION}:${relPath}`).digest('hex') + '.json')
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'))
   const value = compute()
   writeFileSync(file, JSON.stringify(value))
