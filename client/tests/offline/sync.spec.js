@@ -994,6 +994,35 @@ describe('an op that never gets an answer', () => {
   })
 })
 
+describe('changes behind one the site refused', () => {
+  it('a refused photo does not hold back a later edit of the same item', async () => {
+    const s = setup()
+    const photo = await seed(s, 'photo.add')
+    s.api.script('attachImage', apiError(422), apiError(422))
+    await s.engine.flush()
+    expect((await find(s, photo.id)).state).toBe('failed')
+
+    await s.outbox.addUpdate(5, 100, B)
+    await s.engine.flush()
+
+    expect(s.api.callsOf('updateDevice').map((c) => c.args[1].brand)).toEqual(['Other'])
+    expect((await s.ops()).map((o) => o.id)).toEqual([photo.id])
+  })
+
+  it('a refused item holds back its own photo, and nothing is woken to try it', async () => {
+    const s = setup()
+    const item = await s.outbox.addCreate(5, PAYLOAD)
+    s.photos.put('p1')
+    await s.outbox.addPhoto(5, item.localId, 'p1')
+    s.api.script('createDevice', apiError(422))
+    await s.engine.flush()
+
+    expect((await find(s, item.id)).state).toBe('failed')
+    expect(s.photos.uploads).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
 describe('the sign in and consent requests', () => {
   it('are dropped when someone else is signed in and has nothing to send', async () => {
     const s = setup()

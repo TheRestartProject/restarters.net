@@ -73,7 +73,7 @@ describe('create', () => {
     expect(await s.ops()).toEqual([])
   })
 
-  it('still throws, and leaves the item for the sheet, when other work depends on it', async () => {
+  it('still throws, and drops only the refused edit, when another change to the item is waiting', async () => {
     const s = build({ waitMs: 5000 })
     const gate = deferred()
     s.api.script('updateDevice', () => gate.promise)
@@ -84,8 +84,8 @@ describe('create', () => {
     gate.reject(apiError(422))
 
     await expect(pending).rejects.toMatchObject({ status: 422 })
-    const left = await s.ops()
-    expect(left.map((o) => [o.kind, o.state])).toContainEqual(['device.update', 'failed'])
+    await vi.waitFor(() => expect(s.api.count('deleteImage')).toBe(1))
+    expect((await s.ops()).map((o) => o.kind)).not.toContain('device.update')
   })
 
   it('answers "kept on the phone" when nothing came back in time', async () => {
@@ -321,14 +321,27 @@ describe('photos', () => {
     expect(s.photos.remove).toHaveBeenCalledWith('kept-1')
   })
 
-  it('removes a waiting photo without sending anything', async () => {
+  it('removes a photo that never left the phone without sending anything', async () => {
     const s = build()
-    s.api.script('attachImage', noResponse())
+    s.connectivity.online = false
+    await s.outbox.saveServerList(5, [serverRow(100)])
+    await s.wrapper.addPhoto(5, 100, { name: 'a.jpg' })
+
+    expect(await s.wrapper.removePhoto(5, 100, { photoId: 'kept-1' })).toEqual({ queued: false })
+    expect(await s.ops()).toEqual([])
+    expect(s.api.calls).toEqual([])
+  })
+
+  it('removes a photo that was sent while the screen still showed it as waiting', async () => {
+    const s = build()
     await s.outbox.saveServerList(5, [serverRow(100)])
     await s.wrapper.addPhoto(5, 100, { name: 'a.jpg' })
     await s.engine.flush()
+    const [, , clientUuid] = s.api.callsOf('attachImage')[0].args
+    s.api.script('listDevices', { data: [serverRow(100, { images: [{ idxref: 9, path: 'a.jpg', client_uuid: clientUuid }] })] })
 
     expect(await s.wrapper.removePhoto(5, 100, { photoId: 'kept-1' })).toEqual({ queued: false })
+    expect(s.api.callsOf('deleteImage')[0].args).toEqual([100, 9])
     expect(await s.ops()).toEqual([])
   })
 

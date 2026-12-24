@@ -290,6 +290,19 @@ describe('retry and discard', () => {
     expect(await h.storage.get('photos', 'p1')).toBeUndefined()
   })
 
+  it('discarding a refused photo leaves the later edit of the same item alone', async () => {
+    const h = harness()
+    await h.storage.put('photos', { id: 'p1', size: 1 })
+    const photo = await h.outbox.addPhoto(5, 40, 'p1')
+    const edit = await h.outbox.addUpdate(5, 40, laptop({ brand: 'later' }))
+    await h.outbox.markSending(photo)
+    await h.outbox.markRefused(photo, 'photo_refused', 422)
+
+    expect(await h.outbox.discard(photo.id)).toBe(true)
+    expect((await all(h)).map((o) => o.id)).toEqual([edit.id])
+    expect(await h.storage.get('photos', 'p1')).toBeUndefined()
+  })
+
   it('discarding a create that may be on the server queues its removal by client_uuid', async () => {
     const h = harness()
     const created = await h.outbox.addCreate(5, laptop())
@@ -323,6 +336,45 @@ describe('retry and discard', () => {
     await h.outbox.markRefused(b, 'invalid', 422)
     expect(await h.outbox.discardSilently(b.id)).toBe(false)
     expect(await all(h)).toHaveLength(2)
+  })
+})
+
+describe('removing a photo that has just been sent', () => {
+  async function sentPhoto(h) {
+    await h.storage.put('photos', { id: 'p1', size: 1 })
+    const op = await h.outbox.addPhoto(5, 40, 'p1')
+    await h.outbox.markSending(op)
+    await h.outbox.completePhotoAdd(op)
+
+    return op
+  }
+
+  it('queues its removal from the site: the screen still showed it as waiting', async () => {
+    const h = harness()
+    const op = await sentPhoto(h)
+
+    await h.outbox.removePhoto(5, 40, { photoId: 'p1' })
+
+    expect(await all(h)).toMatchObject([{ kind: 'photo.remove', deviceId: 40, clientUuid: op.clientUuid }])
+  })
+
+  it('queues it once, however often it is asked for', async () => {
+    const h = harness()
+    await sentPhoto(h)
+
+    await h.outbox.removePhoto(5, 40, { photoId: 'p1' })
+    await h.outbox.removePhoto(5, 40, { photoId: 'p1' })
+
+    expect(await all(h)).toHaveLength(1)
+  })
+
+  it('does nothing for the next person on the phone', async () => {
+    const h = harness()
+    await sentPhoto(h)
+    h.state.user = 8
+
+    expect(await h.outbox.removePhoto(5, 40, { photoId: 'p1' })).toBeNull()
+    expect(await all(h)).toEqual([])
   })
 })
 

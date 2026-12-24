@@ -286,8 +286,8 @@ export function createOfflineDeviceApi({
   async function removePhoto(eventId, deviceId, target) {
     const op = await outbox.removePhoto(eventId, deviceId, target)
 
-    if (!op || typeof target.photoId === 'string') {
-      // A photo that was still waiting is simply gone.
+    if (op?.kind !== 'photo.remove') {
+      // A photo that never left the phone is simply gone.
       await notify({ queued: false })
 
       return { queued: false }
@@ -302,7 +302,7 @@ export function createOfflineDeviceApi({
     }
 
     if (outcome.status === 'refused') {
-      await giveUp(op, outcome, `/api/v2/devices/${deviceId}/images/${target.idxref}`, 'DELETE')
+      await giveUp(op, outcome, `/api/v2/devices/${deviceId}/images/${target.idxref ?? target.photoId}`, 'DELETE')
     }
 
     await notify({ queued: true })

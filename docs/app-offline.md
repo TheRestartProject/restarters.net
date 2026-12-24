@@ -104,7 +104,13 @@ What each outcome means (`errors.js`, `classify`):
 | Other 4xx (such as 422)     | Refused. A photo gets one fresh upload first                       |
 
 Refused and failed changes stay on the phone and are shown to the person; they
-are never dropped silently.
+are never dropped silently. A refused item holds back its own edits and photos,
+which need it to exist, and discarding it discards them. A refused edit or photo
+holds nothing back and is discarded alone.
+
+A reply in plain text or HTML is never the API's: `BaseAPI` treats it as no
+answer for every request while the layer is on, so a hotspot's sign-in page
+neither counts as being online nor signs anybody out.
 
 ## The server's `client_uuid` contract
 

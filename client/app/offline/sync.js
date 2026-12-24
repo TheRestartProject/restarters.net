@@ -211,9 +211,16 @@ export function createSyncEngine({
           if (blocked.has(lane)) {
             continue
           }
+          // Given up on until the person decides. Later changes need the item
+          // to exist, so only a refused create holds them back.
+          if (op.state === 'failed') {
+            if (op.kind === 'device.create') {
+              blocked.add(lane)
+            }
+            continue
+          }
           const waitingOut = (backoff.get(lane)?.until ?? 0) > monotonicNow()
           if (
-            op.state === 'failed' ||
             attempted.has(op.id) ||
             waitingOut ||
             !canSend(op) ||
@@ -561,7 +568,12 @@ export function createSyncEngine({
 
   async function anythingSendable() {
     try {
-      return (await outbox.ops({ mine: true })).some((op) => op.state !== 'failed' && (canSend(op) || awaitingSession(op)))
+      const ops = await outbox.ops({ mine: true })
+      const refusedItems = new Set(ops.filter((o) => o.kind === 'device.create' && o.state === 'failed').map((o) => o.localId))
+
+      return ops.some(
+        (op) => op.state !== 'failed' && !refusedItems.has(op.localId) && (canSend(op) || awaitingSession(op)),
+      )
     } catch {
       return false
     }

@@ -57,6 +57,10 @@ export function createDeviceOutbox({
   const listKey = (eventId, forOwner = ownerId()) => `${forOwner}|${Number(eventId)}`
   const run = (mode, fn) => storage.transact(TOUCHED, mode, fn)
 
+  // Photos sent since the app started, by the id the screen knows them by. A
+  // photo can be sent between being shown as waiting and being removed.
+  const sentPhotos = new Map()
+
   // ---- reading inside a transaction -------------------------------------
 
   async function allOps(tx) {
@@ -365,6 +369,25 @@ export function createDeviceOutbox({
     })
   }
 
+  // The photo is, or may be, on the server: leave a removal that finds it by
+  // the id this phone gave it.
+  async function removeSentPhoto(tx, eventId, sent) {
+    const waiting = (await allOps(tx)).find((o) => o.kind === 'photo.remove' && o.clientUuid === sent.clientUuid)
+    if (waiting) {
+      return waiting
+    }
+
+    const op = newOp(sent.userId, await counter(tx, 'seq', 1, 1), eventId, {
+      kind: 'photo.remove',
+      deviceId: sent.deviceId,
+      localId: sent.localId,
+      clientUuid: sent.clientUuid,
+    })
+    await tx.put('outbox', op)
+
+    return op
+  }
+
   async function removePhoto(eventId, deviceRef, { photoId, idxref } = {}) {
     const user = userId()
 
@@ -372,10 +395,15 @@ export function createDeviceOutbox({
       if (photoId !== undefined && photoId !== null) {
         const op = (await allOps(tx)).find((o) => o.kind === 'photo.add' && o.photoId === photoId && o.userId === user)
         if (!op) {
-          // Already sent, or already removed: only the stored copy can be left.
           await tx.del('photos', photoId)
+          const sent = sentPhotos.get(photoId)
 
-          return null
+          // Already removed, or not this person's.
+          if (!sent || sent.userId !== user) {
+            return null
+          }
+
+          return removeSentPhoto(tx, eventId, sent)
         }
         if (op.state === 'sending') {
           throw new BusyError()
@@ -385,17 +413,7 @@ export function createDeviceOutbox({
           return op
         }
 
-        // The attachment may already be on the server: leave a removal that
-        // finds the photo by the id this phone gave it.
-        const gone = newOp(user, await counter(tx, 'seq', 1, 1), eventId, {
-          kind: 'photo.remove',
-          deviceId: op.deviceId,
-          localId: op.localId,
-          clientUuid: op.clientUuid,
-        })
-        await tx.put('outbox', gone)
-
-        return gone
+        return removeSentPhoto(tx, eventId, op)
       }
 
       const idMap = await readIdMap(tx)
@@ -436,9 +454,10 @@ export function createDeviceOutbox({
     })
   }
 
-  // Removes a failed op and everything queued behind it in its lane. A create
-  // that may have reached the server leaves a delete-by-client_uuid so no
-  // copy is left behind.
+  // Removes a failed op. Everything else waiting for an item needs the item to
+  // exist, so a create takes its whole lane with it; an edit or a photo goes
+  // alone. A create that may have reached the server leaves a
+  // delete-by-client_uuid so no copy is left behind.
   async function dropFailed(tx, opId, { alone }) {
     const op = await tx.get('outbox', opId)
     if (!op || op.state === 'sending') {
@@ -447,14 +466,15 @@ export function createDeviceOutbox({
     const idMap = await readIdMap(tx)
     const key = laneKeyOf(op, idMap)
     const lane = (await allOps(tx)).filter((o) => sameLane(o, key, idMap, op.userId))
-    const doomed = lane.filter((o) => o.seq >= op.seq)
-    if (alone && lane.length !== 1) {
+    const isCreate = op.kind === 'device.create'
+    const doomed = isCreate ? lane.filter((o) => o.seq >= op.seq) : [op]
+    if (alone && isCreate && lane.length !== 1) {
       return false
     }
 
     const label = laneLabel(doomed, null)
     await clearLane(tx, doomed)
-    if (op.kind === 'device.create' && op.mayBeOnServer) {
+    if (isCreate && op.mayBeOnServer) {
       const del = newOp(op.userId, await counter(tx, 'seq', 1, 1), op.eventId, {
         kind: 'device.delete',
         localId: op.localId,
@@ -584,10 +604,11 @@ export function createDeviceOutbox({
   }
 
   async function completePhotoAdd(op) {
-    return run('readwrite', async (tx) => {
+    await run('readwrite', async (tx) => {
       await bumpGen(tx, op.eventId, null)
       await removeOp(tx, op)
     })
+    sentPhotos.set(op.photoId, op)
   }
 
   async function completePhotoRemove(op) {
